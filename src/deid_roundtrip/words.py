@@ -1,0 +1,88 @@
+"""Words cut by OCR and numbers spelled out, in French and in English."""
+
+import re
+import unicodedata
+
+NUMBER_VALUES = {
+    # French, without accents
+    "zero": 0, "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6,
+    "sept": 7, "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "treize": 13,
+    "quatorze": 14, "quinze": 15, "seize": 16, "vingt": 20, "vingts": 20, "trente": 30,
+    "quarante": 40, "cinquante": 50, "soixante": 60, "cent": 100, "cents": 100, "mil": 1000,
+    "mille": 1000, "million": 10**6, "millions": 10**6, "milliard": 10**9, "milliards": 10**9,
+    # English
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "seven": 7, "eight": 8, "nine": 9,
+    "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30,
+    "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+    "hundred": 100, "thousand": 1000,
+}  # fmt: skip
+NUMBER_WORDS = set(NUMBER_VALUES)
+CONNECTORS = {"et", "and"}
+ORDINAL_VALUES = {
+    "premier": 1, "first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5, "sixth": 6,
+    "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10, "eleventh": 11, "twelfth": 12,
+    "thirteenth": 13, "fourteenth": 14, "fifteenth": 15, "sixteenth": 16, "seventeenth": 17,
+    "eighteenth": 18, "nineteenth": 19, "twentieth": 20, "thirtieth": 30,
+}  # fmt: skip
+
+WORD = re.compile(r"[^\W\d_]+")
+# Word cut at the end of a line by OCR: "QUA-⏎TRE", "nu-⏎méro".
+LINE_BREAK_HYPHEN = re.compile(r"-[ \t]*\r?\n[ \t]*")
+SPLIT_WORD = re.compile(r"([^\W\d_]+)-[ \t]*\r?\n[ \t]*([^\W\d_]+)")
+# Between two letters, OCR may cut the word at the end of a line ("Shawini-⏎gan").
+POSSIBLE_BREAK = r"(?:-[ \t]*\r?\n[ \t]*)?"
+
+
+def strip_accents(word: str) -> str:
+    decomposed = unicodedata.normalize("NFD", word)
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
+
+
+def any_word(words, accents: dict[str, str] | None = None) -> str:
+    """Pattern for any of these whole words, even cut by OCR; the longest is tried first."""
+    accents = accents or {}
+    options = (
+        POSSIBLE_BREAK.join(accents.get(c, re.escape(c)) for c in word)
+        for word in sorted(words, key=len, reverse=True)
+    )
+    return rf"(?<![^\W\d_])(?:{'|'.join(options)})(?![^\W\d_])"
+
+
+GAP = r"(?:\s+|-\s*)"
+_NUMBER_WORD = any_word(NUMBER_WORDS)
+# "QUATRE CENT CINQUANTE-CINQ MILLE", "twenty-six", "vingt et un".
+SPELLED_NUMBER = rf"{_NUMBER_WORD}(?:{GAP}(?:(?:et|and){GAP})?{_NUMBER_WORD})*"
+
+
+def number_from_words(text: str) -> int | None:
+    """Value of a number written in words; None if another word is mixed in."""
+    values = NUMBER_VALUES | ORDINAL_VALUES
+    words: list[str] = []
+    end = 0
+    for m in WORD.finditer(text):
+        word = strip_accents(m.group())
+        cut = words and LINE_BREAK_HYPHEN.fullmatch(text, end, m.start())
+        if cut and words[-1] + word in values:
+            words[-1] += word  # "SOI-⏎XANTE"
+        else:
+            words.append(word)
+        end = m.end()
+    total = current = 0
+    for word in words:
+        if word in CONNECTORS:
+            continue
+        if word not in values:
+            return None
+        n = values[word]
+        if n >= 1000:
+            total, current = total + max(current, 1) * n, 0
+        elif n == 100:
+            current = max(current, 1) * 100
+        elif word.startswith("vingt") and current % 100 == 4:
+            current += 76  # "quatre-vingt"
+        elif n >= 10 and 13 <= current <= 20:
+            current = current * 100 + n  # "nineteen ninety-seven"
+        else:
+            current += n
+    return total + current if words else None

@@ -7,7 +7,7 @@ A local tool that de-identifies a document, then restores the real values in the
 - **Fictitious data only**, never real client data, even de-identified. The notary's professional secrecy applies (Quebec's Notaries Act, s. 14.1).
 - **Everything runs on this Mac.** The only connection is to the local oMLX server; `local_model.py` refuses any other host. Never add a client for a remote AI.
 - **No text, label table or register in the repository.** Processed documents go to `~/Depersonnalisation/`, outside git, Syncthing and iCloud.
-- **Never commit a secret**: the server key and `DEID_KEY` live in `.env`, ignored by git. Never print them.
+- **Never commit a secret**: the server key lives in `.env`, ignored by git. Never print it.
 - **Say "de-identified", never "anonymized".** The label table makes the process reversible, so the output is still personal information (Quebec's private sector privacy Act, P-39.1, ss. 12 and 23).
 - **Quote the law word for word, never from memory.** Source: the canon in the Droit vault, `~/Workspace/Obsidian/Droit/canon/legislation/`, then LégisQuébec.
 - **The tool assists, the person decides**: nothing is handed over before a human has approved the copy.
@@ -31,6 +31,8 @@ uv run --env-file .env python -m deid_roundtrip.evaluation --set messages --dete
 
 The oMLX server does not start by itself: launch it from the app before any run with `--detector llm`.
 
+Run one measurement at a time: Qwen4 gives the same answer every time when it is alone, but its answers change when the server handles several texts at once.
+
 ## Method
 
 - Propose a plan before coding, then move in small, testable steps.
@@ -41,4 +43,4 @@ The oMLX server does not start by itself: launch it from the app before any run 
 
 ## Origin of the engine
 
-`masking.py`, `llm_detector.py` and `evaluation.py` were translated from Instrumentum (`~/Code/instrumentum`, commit `eebce96`) on 2026-12-25, with identical behaviour. The two copies are separate: a fix made here does not reach Instrumentum, and the reverse. If this tool proves itself, Instrumentum will use this engine and drop its own.
+`masking.py`, `llm_detector.py` and `evaluation.py` were translated from Instrumentum (`~/Code/instrumentum`, commit `eebce96`) on 2026-12-25, with identical behaviour at first (commit `76a276a`). Numbered labels, prices, dates and places came after, here only, and the prompt changed with them. The two copies are separate: a fix made here does not reach Instrumentum, and the reverse. If this tool proves itself, Instrumentum will use this engine and drop its own.

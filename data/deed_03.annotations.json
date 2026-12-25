@@ -59,6 +59,26 @@
     {
       "category": "MINUTE",
       "text": "SIX MILLE CINQ (6 005)"
+    },
+    {
+      "category": "PRIX",
+      "text": "CENT DIX-NEUF MILLE CINQ CENTS DOLLARS (119 500,00 $)"
+    },
+    {
+      "category": "DATE",
+      "text": "DEUX MILLE VINGT-SIX, le dix-neuf novembre"
+    },
+    {
+      "category": "DATE",
+      "text": "trois novembre deux mille vingt-six"
+    },
+    {
+      "category": "LIEU",
+      "text": "Rimouski"
+    },
+    {
+      "category": "LIEU",
+      "text": "rue des Goélands"
     }
   ]
 }

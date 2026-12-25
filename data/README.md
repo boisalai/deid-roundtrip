@@ -41,13 +41,16 @@ The numbers are those of the source files in Instrumentum (`acte_fictif_NN`), he
 | `SOCIETE` | Name of a legal person that is a party; not lenders, municipalities or public bodies |
 | `ADRESSE` | Civic number, street, apartment or office; neither the city, nor the province, nor a street without a number |
 | `CODE_POSTAL` | Any postal code, Canadian or foreign, even distorted by OCR |
+| `LIEU` | Name of a place: city, village or municipality, registration division, judicial district, township or parish, foreign city or country, and a street without a number. The name alone: neither "Ville de" nor "circonscription foncière de" |
 | `DATE_NAISSANCE` | Date of birth, as written |
 | `LOT` | Any lot number, in digits or spelled out and followed by the digits in parentheses |
 | `INSCRIPTION` | Registration number in the land register |
 | `MINUTE` | Minute number of a notary or land surveyor |
 | `NEQ`, `TAXE`, `DOSSIER`, `NAS`, `TELEPHONE`, `COURRIEL` | Enterprise number, GST and QST numbers, court file, social insurance number, phone, email |
+| `PRIX` | Any amount of money, the spelled-out form and the digits in parentheses together |
+| `DATE` | Day and month, with the year if there is one; in the heading, from the year to the month ("DEUX MILLE VINGT-SIX, le quatorze mars") |
 | `NUMERO` | Any other number that refers to a person or a file |
 
-Not annotated yet: prices, places and dates other than births. The plan masks them by default, so they must be annotated (`docs/plan.md`, step 5).
+Left readable on purpose: the province ("province de Québec", "(Québec)", "cadastre du Québec") and Canada, a time zone ("America/Toronto"), the name of a lender even if it holds a place, a range number ("rang 3"), a year alone ("pour l'année 2026"), a month alone, percentages and measures. The city of Québec is masked: its annotation needs a `context` that holds the city only.
 
 These rules are provisional: a notary has not validated them.

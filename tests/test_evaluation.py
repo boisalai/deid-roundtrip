@@ -107,11 +107,14 @@ def test_extra_masking_and_wrong_category():
 # --- Guard on the rules -------------------------------------------------------------------
 
 
-def test_rules_do_not_regress_on_numbers():
-    """Lots, registrations, minutes, NEQ and court files: all masked, nothing extra."""
-    numbers = ("LOT", "INSCRIPTION", "MINUTE", "NEQ", "DOSSIER")
+def test_rules_do_not_regress():
+    """Numbers and dates: all masked. Prices: one known miss. Nothing extra anywhere."""
+    numbers = ("LOT", "INSCRIPTION", "MINUTE", "NEQ", "DOSSIER", "DATE")
     for deed, annotations in DEEDS:
         text = deed.read_text(encoding="utf-8")
         score = score_masking(text, annotations, detect(text))
         assert score.recall(numbers) == 1.0, deed.name
         assert score.precision() == 1.0, deed.name
+        # Deed 22: a page header cuts the price in two; only the second half is recognized.
+        missed_prices = score.expected["PRIX"] - score.masked["PRIX"]
+        assert missed_prices == (1 if deed.stem == "deed_22" else 0), deed.name

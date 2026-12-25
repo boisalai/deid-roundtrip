@@ -47,6 +47,30 @@
     {
       "category": "MINUTE",
       "text": "SEPT MIL-\nLE DEUX CENT QUATRE (7 204)"
+    },
+    {
+      "category": "PRIX",
+      "text": "DEUX CENT SOI-\nXANTE-QUATRE MILLE NEUF CENTS DOLLARS (264 900,00 $)"
+    },
+    {
+      "category": "DATE",
+      "text": "DEUX MILLE VINGT-SIX, le cinq fé-\nvrier"
+    },
+    {
+      "category": "LIEU",
+      "text": "Drum-\nmondville"
+    },
+    {
+      "category": "LIEU",
+      "text": "Drummondville"
+    },
+    {
+      "category": "LIEU",
+      "text": "Saint-Cyrille-de-Wendover"
+    },
+    {
+      "category": "LIEU",
+      "text": "Drummond"
     }
   ]
 }

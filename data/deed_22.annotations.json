@@ -131,6 +131,131 @@
     {
       "category": "MINUTE",
       "text": "21 908"
+    },
+    {
+      "category": "PRIX",
+      "text": "61 233,40 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "1 288,05 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "3 864,15 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "251,72 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "412,96 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "DEUX CENT QUATRE-VINGT-",
+      "context": "prix de DEUX CENT QUATRE-VINGT-"
+    },
+    {
+      "category": "PRIX",
+      "text": "SEPT MILLE DOLLARS (287 000,00 $)"
+    },
+    {
+      "category": "PRIX",
+      "text": "QUINZE MILLE DOLLARS (15 000,00 $)"
+    },
+    {
+      "category": "PRIX",
+      "text": "DEUX CENT VINGT-NEUF\nMILLE SIX CENTS DOLLARS (229 600,00 $)"
+    },
+    {
+      "category": "PRIX",
+      "text": "282 200 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "301 954 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "287 000,00 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "301 954,00 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "3 529,08 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "DIX MILLE DOLLARS (10 000,00 $)"
+    },
+    {
+      "category": "PRIX",
+      "text": "0,00 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "224 065,59 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "150 000,00 $"
+    },
+    {
+      "category": "DATE",
+      "text": "DEUX MILLE VINGT-SIX, le treize mars"
+    },
+    {
+      "category": "DATE",
+      "text": "vingt-neuf avril deux mille vingt-\ncinq"
+    },
+    {
+      "category": "DATE",
+      "text": "dix octobre deux mille vingt-cinq"
+    },
+    {
+      "category": "DATE",
+      "text": "deux septembre mil neuf cent quatre-vingt-\ndix-sept"
+    },
+    {
+      "category": "DATE",
+      "text": "vingt février deux mille vingt-six"
+    },
+    {
+      "category": "DATE",
+      "text": "huit janvier deux mille vingt-six"
+    },
+    {
+      "category": "DATE",
+      "text": "2026-03-12"
+    },
+    {
+      "category": "DATE",
+      "text": "2019-06-04"
+    },
+    {
+      "category": "LIEU",
+      "text": "Trois-Rivières"
+    },
+    {
+      "category": "LIEU",
+      "text": "Trois-Riviè-\nres"
+    },
+    {
+      "category": "LIEU",
+      "text": "Trois-\nRivières"
+    },
+    {
+      "category": "LIEU",
+      "text": "Shawini-\ngan"
+    },
+    {
+      "category": "LIEU",
+      "text": "Saint-Maurice-des-Forges"
     }
   ]
 }

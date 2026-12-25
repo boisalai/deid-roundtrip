@@ -47,6 +47,27 @@
     {
       "category": "MINUTE",
       "text": "DEUX MILLE QUATRE CENT TRENTE-SEPT (2 437)"
+    },
+    {
+      "category": "PRIX",
+      "text": "TROIS CENT QUARANTE-CINQ MILLE DOLLARS (345 000,00 $)"
+    },
+    {
+      "category": "DATE",
+      "text": "DEUX MILLE VINGT-SIX, le quatorze mars"
+    },
+    {
+      "category": "DATE",
+      "text": "neuf juin deux mille dix-neuf"
+    },
+    {
+      "category": "LIEU",
+      "text": "Lévis"
+    },
+    {
+      "category": "LIEU",
+      "text": "Québec",
+      "context": "avenue du Petit-Bois, Québec"
     }
   ]
 }

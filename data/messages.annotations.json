@@ -7,6 +7,10 @@
         {
           "category": "PERSONNE",
           "text": "Julie FORTIN-LABBÉ"
+        },
+        {
+          "category": "DATE",
+          "text": "8 Dec 2026"
         }
       ]
     },
@@ -21,6 +25,10 @@
         {
           "category": "ADRESSE",
           "text": "12, rue des Érables"
+        },
+        {
+          "category": "LIEU",
+          "text": "Lévis"
         }
       ]
     },
@@ -72,6 +80,11 @@
         {
           "category": "PERSONNE",
           "text": "Nadia El-Khoury"
+        },
+        {
+          "category": "LIEU",
+          "text": "Québec",
+          "context": "chemin Sainte-Foy, Québec"
         }
       ]
     },
@@ -96,6 +109,10 @@
         {
           "category": "CODE_POSTAL",
           "text": "V6K 1N8"
+        },
+        {
+          "category": "LIEU",
+          "text": "Vancouver"
         }
       ]
     },
@@ -197,6 +214,14 @@
         {
           "category": "ADRESSE",
           "text": "77, rang Saint-Joseph"
+        },
+        {
+          "category": "DATE",
+          "text": "14 janvier 2026"
+        },
+        {
+          "category": "LIEU",
+          "text": "Saint-Lambert-de-Lauzon"
         }
       ]
     },
@@ -221,6 +246,10 @@
         {
           "category": "PERSONNE",
           "text": "Ahmed Benali"
+        },
+        {
+          "category": "DATE",
+          "text": "June 1st"
         }
       ]
     }

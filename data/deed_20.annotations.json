@@ -120,6 +120,123 @@
     {
       "category": "MINUTE",
       "text": "NEUF MILLE HUIT CENT SOIXANTE-TROIS (9 863)"
+    },
+    {
+      "category": "PRIX",
+      "text": "DEUX CENT CINQUANTE-CINQ MILLE DOLLARS (255 000,00 $)"
+    },
+    {
+      "category": "PRIX",
+      "text": "8 412,00 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "1 914,60 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "166,25 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "1 347,11 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "DEUX CENT SOIXANTE-HUIT MILLE DOLLARS (268 000,00 $)"
+    },
+    {
+      "category": "PRIX",
+      "text": "CENT TRENTE-QUATRE MILLE DOLLARS (134 000,00 $)"
+    },
+    {
+      "category": "PRIX",
+      "text": "241 300 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "248 539 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "268 000,00 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "2 990,00 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "262 000,00 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "255 000,00 $"
+    },
+    {
+      "category": "PRIX",
+      "text": "275 000,00 $"
+    },
+    {
+      "category": "DATE",
+      "text": "DEUX MILLE VINGT-SIX, le neuf avril"
+    },
+    {
+      "category": "DATE",
+      "text": "vingt mars deux mille vingt-six"
+    },
+    {
+      "category": "DATE",
+      "text": "quatorze septembre deux mille vingt-trois"
+    },
+    {
+      "category": "DATE",
+      "text": "dix janvier deux mille vingt-quatre"
+    },
+    {
+      "category": "DATE",
+      "text": "douze février deux mille vingt-six"
+    },
+    {
+      "category": "DATE",
+      "text": "premier juillet deux mille douze"
+    },
+    {
+      "category": "DATE",
+      "text": "dix-huit mars deux mille vingt-six"
+    },
+    {
+      "category": "DATE",
+      "text": "vingt et un mars deux mille vingt-six"
+    },
+    {
+      "category": "LIEU",
+      "text": "Roberval"
+    },
+    {
+      "category": "LIEU",
+      "text": "ROBERVAL"
+    },
+    {
+      "category": "LIEU",
+      "text": "Québec",
+      "context": "avenue des Cèdres-Bleus, Québec"
+    },
+    {
+      "category": "LIEU",
+      "text": "Lac-Saint-Jean-Ouest"
+    },
+    {
+      "category": "LIEU",
+      "text": "chemin du Rang-Trois"
+    },
+    {
+      "category": "LIEU",
+      "text": "Saint-Anselme-des-Bleuets"
+    },
+    {
+      "category": "LIEU",
+      "text": "Bellerive"
     }
   ]
 }

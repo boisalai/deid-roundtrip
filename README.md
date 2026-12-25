@@ -2,7 +2,7 @@
 
 De-identify a document on your own machine, use the copy with the AI of your choice, then restore the real values in the answer.
 
-1. The tool replaces names, addresses and numbers with labels such as `[PERSONNE_a3f9c1]`.
+1. The tool replaces names, addresses, places, numbers, prices and dates with labels such as `[PERSONNE_1]`.
 2. You read the copy, correct it and approve it.
 3. You give the approved copy to an AI. The tool plays no part in this step.
 4. The tool puts the real values back in the answer.
@@ -15,8 +15,9 @@ The masking engine and its evaluation work. The commands to mask, approve and re
 
 ## How it works
 
-- **Rules** find numbers and fixed forms: lots, land register numbers, minutes, postal codes, emails, phone numbers, social insurance numbers.
-- **A local LLM** (Qwen4, served by oMLX) finds names and addresses. It returns strings; the code locates them in the text.
+- **Rules** find numbers and fixed forms: lots, land register numbers, minutes, postal codes, emails, phone numbers, social insurance numbers, prices and dates. They also tell the city of Québec from the province.
+- **A local LLM** (Qwen4, served by oMLX) finds names, addresses and places. It returns strings; the code locates them in the text.
+- **Labels** keep one number per value and one letter per way of writing it: "TROIS CENT MILLE DOLLARS (300 000 $)" becomes `[PRIX_1]` and "300 000 $" becomes `[PRIX_1b]`. The restored text is identical, except for the case of a name and for line breaks.
 - **Verification** blocks the output if a detected value remains.
 
 Everything runs locally. The model connection refuses any host other than this machine.

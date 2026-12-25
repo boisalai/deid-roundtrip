@@ -1,27 +1,40 @@
-"""Masking engine: rules, stable labels, verification and restoration. No LLM here.
+"""Masking engine: rules, numbered labels, verification and restoration. No LLM here.
 
 The rules detect identifiers with a fixed form (emails, phone numbers, postal codes, social
-insurance numbers, GST and QST numbers, court files), the date that follows "né le", and the
-numbers that only their context tells apart: lot, land register registration, minute, enterprise
-(NEQ), in digits or spelled out, in French or in English. Each value gets a stable label, computed
-by HMAC with a local key; every occurrence is masked, and verification blocks the output if a
-detected value remains.
+insurance numbers, GST and QST numbers, court files), prices, dates, and the numbers that only
+their context tells apart: lot, land register registration, minute, enterprise (NEQ), in digits or
+spelled out, in French or in English. Every occurrence of a detected value is masked, and
+verification blocks the output if one remains.
 
-The labels keep French category names ([PERSONNE_…]) because the documents are in French.
+Labels are numbered per folder, in order of appearance: [PERSONNE_1], [PERSONNE_2], [PRIX_1]. The
+same value gets the same number in every document of the folder. Each way of writing a number, a
+price or a date has its own label: "TROIS CENT MILLE DOLLARS (300 000 $)" is [PRIX_1], "300 000 $"
+is [PRIX_1b], so the restored text is identical. A name keeps a single label, whatever its case.
+Category names stay in French because the documents are in French.
 
 Library use:
-    result = mask(text, key)                  # result.text, result.table
-    restored = restore(answer, result.table)
+    first = mask(text)                        # first.text, first.labels
+    second = mask(other_text, first.labels)   # same folder: the numbering goes on
+    restored = restore(answer, second.labels)
 """
 
-import hashlib
-import hmac
-import os
 import re
-import unicodedata
 from collections.abc import Callable
-from dataclasses import dataclass
-from typing import Literal
+from dataclasses import dataclass, field
+from typing import Literal, get_args
+
+from deid_roundtrip.places import QUEBEC, READABLE_PLACES, find_quebec_city, find_streets
+from deid_roundtrip.prices_dates import find_dates, find_prices
+from deid_roundtrip.words import (
+    CONNECTORS,
+    LINE_BREAK_HYPHEN,
+    NUMBER_WORDS,
+    POSSIBLE_BREAK,
+    SPLIT_WORD,
+    WORD,
+    number_from_words,
+    strip_accents,
+)
 
 Category = Literal[
     "COURRIEL",
@@ -34,18 +47,21 @@ Category = Literal[
     "NEQ",
     "TAXE",
     "DOSSIER",
+    "PRIX",
+    "DATE",
     # Spotted by an LLM (llm_detector), then located in the text by the code.
     "PERSONNE",
     "PROFESSIONNEL",
     "SOCIETE",
     "ADRESSE",
+    "LIEU",
     "DATE_NAISSANCE",
     "NUMERO",
 ]
 NUMERIC: set[str] = {"TELEPHONE", "NAS", "LOT", "INSCRIPTION", "MINUTE", "NEQ", "DOSSIER"}
 ALPHANUMERIC: set[str] = {"CODE_POSTAL", "TAXE"}
 TEXTUAL: set[str] = {
-    "PERSONNE", "PROFESSIONNEL", "SOCIETE", "ADRESSE", "DATE_NAISSANCE", "NUMERO",
+    "PERSONNE", "PROFESSIONNEL", "SOCIETE", "ADRESSE", "LIEU", "DATE_NAISSANCE", "NUMERO",
 }  # fmt: skip
 
 # A shorter string cannot be searched everywhere without masking just about anything.
@@ -54,6 +70,8 @@ MIN_STRING_LENGTH = 3
 # Below 4 digits, a value ("lot 245", "minute 812") is masked only where the context points to
 # it: searching for it everywhere would also mask amounts or years.
 MIN_DIGITS_TO_PROPAGATE = 4
+# A price is also searched without its "$", from 5 digits on: below, it would mask years.
+MIN_PRICE_DIGITS_TO_PROPAGATE = 5
 
 
 @dataclass(frozen=True)
@@ -61,50 +79,95 @@ class Entity:
     start: int
     end: int
     category: Category
-    # Normalized form: digits only, postal code in upper case, email in lower case.
+    # Normalized form: digits only, postal code in upper case, date as 2026-03-14, etc.
     value: str
-
-
-@dataclass(frozen=True)
-class Masked:
-    text: str
-    table: dict[str, str]  # label -> shortest original form met
-    entities: list[Entity]  # positions in the original text
 
 
 class IncompleteMasking(Exception):
     """A detected value remains in the masked text: nothing may leave."""
 
 
+class LabelConflict(Exception):
+    """The text already holds something that reads like a label: restoring it would be wrong."""
+
+
 # --- Labels -------------------------------------------------------------------------------
 
-LABEL = re.compile(r"\[[A-Z]+(?:_[A-Z]+)*_[0-9a-f]{6}\]")
-# When restoring, a label is also recognized without its brackets: a model sometimes drops them
-# ("PERSONNE_565eb9" as a search string). Only a label from the table counts.
-LABEL_TO_RESTORE = re.compile(
-    r"\[([A-Z]+(?:_[A-Z]+)*_[0-9a-f]{6})\]|(?<![\w\[])([A-Z]+(?:_[A-Z]+)*_[0-9a-f]{6})(?![\w\]])"
+_LABEL_NAME = (
+    rf"(?:{'|'.join(sorted(get_args(Category), key=len, reverse=True))})_[1-9]\d*[a-z]{{0,2}}"
 )
+LABEL = re.compile(rf"\[{_LABEL_NAME}\]")
+# When restoring, a label is also recognized without its brackets: a model sometimes drops them
+# ("PERSONNE_1" as a search string). Only a label from the table counts.
+LABEL_TO_RESTORE = re.compile(rf"\[({_LABEL_NAME})\]|(?<![\w\[])({_LABEL_NAME})(?![\w\]])")
 
 
-def label_name(m: re.Match) -> str:
-    """The label, brackets included, that a LABEL_TO_RESTORE match refers to."""
-    return f"[{m.group(1) or m.group(2)}]"
+def written_form(category: str, surface: str) -> str:
+    """What tells two ways of writing a value apart; line breaks and kinds of space do not count.
+
+    Empty for names, addresses and places: "Gérard PELLETIER" and "GÉRARD PELLETIER" share a label.
+    """
+    return "" if category in TEXTUAL else " ".join(rejoin_split_words(surface).split())
 
 
-def make_label(category: str, value: str, key: bytes) -> str:
-    """Same category, same value and same key: same label, from one document to the next."""
-    digest = hmac.new(key, f"{category}\x00{value}".encode(), hashlib.sha256).hexdigest()
-    return f"[{category}_{digest[:6]}]"
+def form_suffix(rank: int) -> str:
+    """Suffix of the nth form of a value: "", "b", "c"… "z", "aa", "ab"…"""
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    if rank < 26:
+        return letters[rank] if rank else ""
+    return letters[rank // 26 - 1] + letters[rank % 26]
 
 
-def key_from_env() -> bytes:
-    key = os.environ.get("DEID_KEY", "").strip()
-    if len(key) < 16:
-        raise SystemExit(
-            "DEID_KEY is missing or too short (at least 16 characters): generate one with "
-            '"openssl rand -hex 32" and put it in .env.'
-        )
-    return key.encode()
+@dataclass(frozen=True)
+class LabelEntry:
+    category: Category
+    value: str
+    surface: str  # original form, the one that is restored
+
+
+@dataclass
+class Labels:
+    """The label table of a folder. It holds the real values: it never leaves the machine."""
+
+    entries: dict[str, LabelEntry] = field(default_factory=dict)  # label -> what it stands for
+
+    def __post_init__(self) -> None:
+        self._names: dict[tuple[str, str, str], str] = {}  # category, value, form -> label
+        self._numbers: dict[tuple[str, str], str] = {}  # category, value -> number
+        self._counts: dict[str, int] = {}
+        for name, e in self.entries.items():
+            number = re.search(r"_(\d+)[a-z]*\]$", name).group(1)
+            self._names[e.category, e.value, written_form(e.category, e.surface)] = name
+            self._numbers[e.category, e.value] = number
+            self._counts[e.category] = max(int(number), self._counts.get(e.category, 0))
+
+    def add(self, category: Category, value: str, surface: str) -> str:
+        """The label of this value written this way: the one it already has in the folder, or a
+        new one, with the number of the value if another form of it has one."""
+        form = written_form(category, surface)
+        name = self._names.get((category, value, form))
+        if name is None:
+            name = self._names[category, value, form] = self._new_name(category, value)
+            self.entries[name] = LabelEntry(category, value, surface)
+        elif "\n" in self.entries[name].surface and "\n" not in surface:
+            self.entries[name] = LabelEntry(category, value, surface)  # without the OCR line break
+        return name
+
+    def _new_name(self, category: Category, value: str) -> str:
+        if (category, value) not in self._numbers:
+            self._counts[category] = self._counts.get(category, 0) + 1
+            self._numbers[category, value] = str(self._counts[category])
+        root, rank = f"{category}_{self._numbers[category, value]}", 0
+        while f"[{root}{form_suffix(rank)}]" in self.entries:
+            rank += 1
+        return f"[{root}{form_suffix(rank)}]"
+
+
+@dataclass(frozen=True)
+class Masked:
+    text: str
+    labels: Labels  # the folder's table, completed with this document
+    entities: list[Entity]  # positions in the original text
 
 
 # --- Fixed forms --------------------------------------------------------------------------
@@ -219,34 +282,12 @@ REGISTRATION_WORD = re.compile(
 # is not one: OCR cuts sentences.
 SENTENCE_END = re.compile(r"[.;!?](?=\s+[A-ZÀ-Ý])|\n\s*\n")
 
-NUMBER_WORDS = {
-    # French, without accents
-    "zero", "un", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf",
-    "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "vingt", "vingts",
-    "trente", "quarante", "cinquante", "soixante", "cent", "cents", "mil", "mille",
-    "million", "millions", "milliard", "milliards",
-    # English
-    "one", "two", "three", "four", "five", "seven", "eight", "nine", "ten", "eleven",
-    "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
-    "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
-    "hundred", "thousand",
-}  # fmt: skip
-CONNECTORS = {"et", "and"}
 # Words allowed between an anchor and the number it announces ("lots numéros 1 et 2").
 WORDS_BETWEEN = NUMBER_WORDS | CONNECTORS | {
     "numero", "numeros", "no", "nos", "n", "number", "numbers", "ou", "or", "partie", "parties",
     "du",
 }  # fmt: skip
-WORD = re.compile(r"[^\W\d_]+")
-# Word cut at the end of a line by OCR: "QUA-⏎TRE", "nu-⏎méro".
-LINE_BREAK_HYPHEN = re.compile(r"-[ \t]*\r?\n[ \t]*")
-SPLIT_WORD = re.compile(r"([^\W\d_]+)-[ \t]*\r?\n[ \t]*([^\W\d_]+)")
 TOKEN = re.compile(r"[^\W\d_]+|\d+|\S")
-
-
-def strip_accents(word: str) -> str:
-    decomposed = unicodedata.normalize("NFD", word)
-    return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
 
 
 def rejoin_split_words(text: str) -> str:
@@ -300,6 +341,13 @@ def extend(text: str, start: int, end: int) -> tuple[int, int]:
         return start, end
     words = spelled_out_start(text, start - 1)
     return (words, end + 1) if words < start - 1 else (start, end)
+
+
+def extend_price(text: str, start: int, end: int, value: str) -> tuple[int, int]:
+    """Extends "(300 000 $)" to the words before it, if they spell out the same amount."""
+    words_start, words_end = extend(text, start, end)
+    spelled = number_from_words(text[words_start : start - 1]) if words_start < start else None
+    return (words_start, words_end) if str(spelled) == value else (start, end)
 
 
 def is_tight_gap(gap: str) -> bool:
@@ -358,6 +406,14 @@ VARIANTS = {
 # appartement 12") or precedes it ("l'appartement 804 du 455, rue X").
 _UNIT = r"(?:app(?:ar-?\s*tement)?\.?|apt\.?|bureau|local|suite|apartment|unit)\s+[\w-]+"
 ADDRESS_SUFFIX = re.compile(r",?[ \t]*" + _UNIT, re.IGNORECASE)
+# A place is searched by its name alone, so that it keeps one label: the LLM sometimes adds
+# "circonscription foncière de", and "Les Îles-de-la-Madeleine" also reads "des Îles-…".
+PLACE_PREFIX = re.compile(
+    r"^\s*(?:(?:ville|municipalit[ée]|village|paroisse|canton|district(?:\s+judiciaire)?"
+    r"|circonscription(?:\s+fonci[èe]re)?|city|registration\s+division)\s+"
+    r"(?:de\s+|du\s+|des\s+|d['’]|of\s+))?(?:les?\s+)?",
+    re.IGNORECASE,
+)
 FINAL_UNIT = re.compile(r",?[ \t]*" + _UNIT + r"\s*$", re.IGNORECASE)
 UNIT_BEFORE = re.compile(_UNIT + r"(?:,?\s+(?:du|au|de\s+la|of))?,?\s*$", re.IGNORECASE)
 # The LLM sometimes cuts an address at the end of a line ("22, rue⏎", "Cerisiers-⏎") or stops at
@@ -368,8 +424,6 @@ UNFINISHED_ADDRESS = re.compile(
     re.IGNORECASE,
 )
 REST_OF_STREET = re.compile(r"\s*[^\d,;()\n]{1,40}(?=,)")
-# Between two letters, OCR may cut the word at the end of a line ("Shawini-⏎gan").
-POSSIBLE_BREAK = r"(?:-[ \t]*\r?\n[ \t]*)?"
 # In a number, OCR reads "O" for "0" and "l" for "1" ("61O" for "610").
 OCR_NUMBER = re.compile(r"\b(?=[\dol]*\d)[\dol]+\b")
 
@@ -444,6 +498,13 @@ def occurrence_pattern(category: str, value: str) -> re.Pattern:
             body = rf"(?:\+?1{separator})?{body}"
         # Whole number: no adjacent digit, no neighbouring group of thousands, no decimals.
         return re.compile(rf"(?<!\d)(?<!\d[ \u00a0\u202f]){body}(?![ \u00a0\u202f]?\d)(?![,.]\d)")
+    if category == "PRIX":
+        whole, _, cents = value.partition(".")
+        body = "[ ,\u00a0\u202f\n]?".join(whole)
+        decimals = rf"[.,]{cents.ljust(2, '0')}" if cents else r"(?:[.,]00?)?"
+        return re.compile(
+            rf"(?<!\d)(?<!\d[ .,\u00a0\u202f]){body}{decimals}(?![ \u00a0\u202f]?\d)(?![,.]\d)"
+        )
     if category in ALPHANUMERIC:
         body = "[ \u00a0-]?".join(re.escape(c) for c in value)
         return re.compile(rf"(?<![A-Za-z0-9]){body}(?![A-Za-z0-9])", re.IGNORECASE)
@@ -471,6 +532,14 @@ def _direct_candidates(text: str) -> list[Entity]:
     for m in BIRTH.finditer(text):
         if re.search(r"\d", m.group(1)) or MONTH.search(m.group(1)):
             add(m.start(1), m.end(1), "DATE_NAISSANCE")
+    for start, end, value in find_dates(text):  # after births, which win at the same place
+        found.append(Entity(start, end, "DATE", value))
+    for start, end, value in find_prices(text):
+        found.append(Entity(*extend_price(text, start, end, value), "PRIX", value))
+    for start, end, value in find_quebec_city(text):
+        found.append(Entity(start, end, "LIEU", value))
+    for start, end in find_streets(text):
+        add(start, end, "LIEU")
     for m in SIN.finditer(text):
         digits = m.group(1) + m.group(3) + m.group(4)
         context = SIN_CONTEXT.search(text[max(0, m.start() - 60) : m.start()])
@@ -484,15 +553,27 @@ def _direct_candidates(text: str) -> list[Entity]:
     return found
 
 
+def can_be_searched(category: str, value: str) -> bool:
+    """Can the value be searched everywhere without masking just about anything?"""
+    if category == "DATE" or (category, value) == ("LIEU", QUEBEC):
+        return False  # each spelling of a date is detected on its own; Québec is also a province
+    if category == "PRIX":
+        return len(value.partition(".")[0]) >= MIN_PRICE_DIGITS_TO_PROPAGATE
+    return category not in NUMERIC or len(value) >= MIN_DIGITS_TO_PROPAGATE
+
+
 def _propagate(text: str, direct: list[Entity]) -> list[Entity]:
     """Every other occurrence of the detected values, with the same category."""
     values = {(e.category, e.value) for e in direct}
     found = []
     for category, value in sorted(values):
-        if category in NUMERIC and len(value) < MIN_DIGITS_TO_PROPAGATE:
+        if not can_be_searched(category, value):
             continue
         for m in occurrence_pattern(category, value).finditer(text):
-            start, end = extend(text, m.start(), m.end())
+            if category == "PRIX":
+                start, end = extend_price(text, m.start(), m.end(), value)
+            else:
+                start, end = extend(text, m.start(), m.end())
             found.append(Entity(start, end, category, value))
     return found
 
@@ -537,8 +618,8 @@ def entities_from_strings(
 ) -> tuple[list[Entity], list[tuple[str, str]]]:
     """Locates in the text every string given by an LLM, with all its occurrences.
 
-    The LLM never gives positions: the code looks for them. Also returns the strings that were
-    not found or are too short, which mask nothing.
+    The LLM never gives positions: the code looks for them. Also returns the strings that mask
+    nothing: not found, too short, or a place that stays readable.
     """
     entities: list[Entity] = []
     rejected: list[tuple[str, str]] = []
@@ -546,9 +627,12 @@ def entities_from_strings(
         # An address is searched without its apartment, then attached to each occurrence: the
         # description of the immovable often writes the same address differently.
         searched = FINAL_UNIT.sub("", string) if category == "ADRESSE" else string
+        if category == "LIEU":
+            searched = PLACE_PREFIX.sub("", string)
         value = normalize(category, searched)
         found = []
-        if len(value.replace(" ", "")) >= MIN_STRING_LENGTH:
+        readable = category == "LIEU" and value in READABLE_PLACES
+        if len(value.replace(" ", "")) >= MIN_STRING_LENGTH and not readable:
             for m in occurrence_pattern(category, value).finditer(text):
                 if category == "ADRESSE":
                     # The value follows the completed address: the label must restore all of it.
@@ -576,13 +660,20 @@ def combine(*lists: list[Entity]) -> list[Entity]:
 
 def verify(masked_text: str, entities: list[Entity]) -> None:
     """Raises IncompleteMasking if a detected value remains, in any spelling."""
-    # The hexadecimal digest of a label may hold digits: it is set aside.
     without_labels = LABEL.sub("[]", masked_text)
     for e in entities:
-        if e.category in NUMERIC and len(e.value) < MIN_DIGITS_TO_PROPAGATE:
+        if not can_be_searched(e.category, e.value):
             continue
         if occurrence_pattern(e.category, e.value).search(without_labels):
             raise IncompleteMasking(f"a value of category {e.category} remains")
+    detected = {(e.category, e.value) for e in entities}
+    for category, finds in (
+        ("PRIX", find_prices),
+        ("DATE", find_dates),
+        ("LIEU", find_quebec_city),
+    ):
+        if any((category, value) in detected for _, _, value in finds(without_labels)):
+            raise IncompleteMasking(f"a value of category {category} remains")
     # A spelled-out number left before "[LOT_…]" or "([LOT_…])" would give the value away.
     for m in LABEL.finditer(masked_text):
         if not m.group().startswith(("[LOT_", "[INSCRIPTION_", "[MINUTE_", "[NEQ_", "[DOSSIER_")):
@@ -592,27 +683,34 @@ def verify(masked_text: str, entities: list[Entity]) -> None:
             raise IncompleteMasking("a spelled-out number remains before a label")
 
 
-def mask(text: str, key: bytes, detector: Callable[[str], list[Entity]] = detect) -> Masked:
-    """Masks the text; `detector` defaults to the rules alone (see llm_detector)."""
+def mask(
+    text: str, labels: Labels | None = None, detector: Callable[[str], list[Entity]] = detect
+) -> Masked:
+    """Masks the text with the folder's labels; `detector` defaults to the rules alone.
+
+    The table received is left as it is: the completed one is in the result, so a masking that
+    fails changes nothing.
+    """
+    if conflict := LABEL_TO_RESTORE.search(text):
+        raise LabelConflict(f"the text already contains {conflict.group()}")
     entities = detector(text)
-    table: dict[str, str] = {}
-    value_of: dict[str, tuple[str, str]] = {}
+    labels = Labels(dict(labels.entries) if labels else {})
     pieces, position = [], 0
     for e in entities:
-        name = make_label(e.category, e.value, key)
-        if value_of.setdefault(name, (e.category, e.value)) != (e.category, e.value):
-            raise IncompleteMasking(f"two distinct values share the label {name}")
-        surface = text[e.start : e.end]
-        if name not in table or len(surface) < len(table[name]):
-            table[name] = surface
+        name = labels.add(e.category, e.value, text[e.start : e.end])
         pieces += [text[position : e.start], name]
         position = e.end
     pieces.append(text[position:])
     result = "".join(pieces)
     verify(result, entities)
-    return Masked(result, table, entities)
+    return Masked(result, labels, entities)
 
 
-def restore(text: str, table: dict[str, str]) -> str:
+def restore(text: str, labels: Labels) -> str:
     """Puts the original values back; a label absent from the table stays as it is."""
-    return LABEL_TO_RESTORE.sub(lambda m: table.get(label_name(m), m.group()), text)
+
+    def original(m: re.Match) -> str:
+        entry = labels.entries.get(f"[{m.group(1) or m.group(2)}]")
+        return entry.surface if entry else m.group()
+
+    return LABEL_TO_RESTORE.sub(original, text)

@@ -1,4 +1,4 @@
-# Secrets: the server key and the label key live in .env, never committed
+# Secrets: the server key lives in .env, never committed
 .env
 
 # Processed documents never belong here (they go to ~/Depersonnalisation/)

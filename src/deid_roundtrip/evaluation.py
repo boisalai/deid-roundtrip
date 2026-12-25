@@ -233,7 +233,7 @@ def main(argv: list[str] | None = None) -> None:
             print(f"  {category:<15}{m:>4} / {n:<4}{rate(m / n):>6}")
     recall = total.recall()
     print(f"\nRecall, fixed forms and numbers: {rate(total.recall(RULE_CATEGORIES))}")
-    print(f"Recall, names and addresses    : {rate(total.recall(NAME_CATEGORIES))}")
+    print(f"Recall, names and places       : {rate(total.recall(NAME_CATEGORIES))}")
     print(f"Overall recall                 : {rate(recall)}")
     print(f"Precision                      : {rate(total.precision())}")
     if total.correct:

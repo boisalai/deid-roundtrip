@@ -1,6 +1,8 @@
 # Plan: de-identify a document, then restore the answer
 
-> Status on 2026-12-25: project created, engine copied from Instrumentum. None of the steps below has started.
+> Status on 2026-12-25: step 1 is done. Next: step 2, the command that masks a document.
+
+**Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in.
 
 **Goal**: a tool on the Mac replaces the real values with labels, then puts them back in the answer. It knows nothing about the AI used in between.
 
@@ -12,8 +14,12 @@
 
 ## What we build: text files first
 
-1. **Labels**: numbered per folder, such as `[PERSONNE_1]`. Today the engine uses a digest (`[PERSONNE_a3f9c1]`).
+1. **Labels**: numbered per folder, such as `[PERSONNE_1]`.
    - Prices, places and dates are masked by default. Statutes that are cited stay readable.
+   - [x] Numbered labels, prices, dates (rules alone).
+   - [x] Places: Qwen4 finds them. Rules handle the city of Québec, which must not be confused with the province, and French streets without a number.
+   - Measured with Qwen4 on the 8 deeds: 78 places out of 78, every name and address, nothing masked in excess. The prompt was tuned on these deeds, so the score is optimistic. On 8 other deeds of Instrumentum, a search for place clues and party names found nothing left.
+   - Known miss: in deed 22, a page header cuts a price in two, and its first words stay readable.
 2. **Mask**: a command that writes the copy and the label table. The original is never modified.
 3. **Approve**, in the terminal: mask a passage the tool missed, or reveal a price, a place or a date.
    - One line is added to the register: which copy, when, by whom, and what was changed. It holds no real value.

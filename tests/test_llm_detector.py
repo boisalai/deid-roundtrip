@@ -12,13 +12,10 @@ from deid_roundtrip.llm_detector import (
 from deid_roundtrip.masking import (
     LABEL,
     entities_from_strings,
-    make_label,
     mask,
     normalize_text,
     restore,
 )
-
-KEY = b"cle-de-test-seulement-0123456789"
 
 
 def surfaces(text: str, strings: list[tuple[str, str]]) -> list[str]:
@@ -33,7 +30,7 @@ def test_every_form_of_a_name_gets_the_same_label():
     text = "Camille PELLETIER, chercheuse […] CAMILLE PELLETIER, par son mandataire"
     entities, _ = entities_from_strings(text, [("PERSONNE", "Camille PELLETIER")])
     assert len(entities) == 2
-    assert len({make_label(e.category, e.value, KEY) for e in entities}) == 1
+    assert entities[0].value == entities[1].value
 
 
 def test_accents_apostrophes_and_ocr_line_breaks():
@@ -155,13 +152,26 @@ def test_rules_and_llm_merged_lender_rejected():
     assert detection.rejected == [("SOCIETE", "CAISSE D'ÉCONOMIE DES BOIS-FRANCS")]
 
 
+def test_places_masked_except_the_province_and_the_country():
+    text = "notaire à Lévis, province de Québec, Canada ; à LÉVIS ; à Québec ; Berlin, Allemagne"
+    places = ["Lévis", "Québec", "Canada", "Berlin", "Allemagne"]
+    output = {"renseignements": [{"categorie": "LIEU", "texte": p} for p in places]}
+    agent = create_masking_agent(TestModel(custom_output_args=output))
+    result = mask(text, detector=llm_detector(agent))
+    assert result.text == (
+        "notaire à [LIEU_1], province de Québec, Canada ; à [LIEU_1] ; à [LIEU_2] ; "
+        "[LIEU_3], [LIEU_4]"
+    )
+    assert detect_with_llm(text, agent).rejected == [("LIEU", "Québec"), ("LIEU", "Canada")]
+
+
 def test_mask_with_the_llm_then_restore():
-    result = mask(DEED, KEY, llm_detector(fake_agent()))
+    result = mask(DEED, detector=llm_detector(fake_agent()))
     for clear in ("MARCHAND", "ROUSSEAU", "Pins-Gris", "G6P", "4 377 219", "21 507 336"):
         assert clear not in result.text
     assert "CAISSE D'ÉCONOMIE DES BOIS-FRANCS" in result.text
     assert len(LABEL.findall(result.text)) == 6
-    assert restore(result.text, result.table) == DEED
+    assert restore(result.text, result.labels) == DEED
 
 
 def test_abbreviated_forms_of_names():

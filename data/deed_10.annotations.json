@@ -39,6 +39,22 @@
     {
       "category": "MINUTE",
       "text": "TWENTY THOUSAND FOUR HUNDRED AND THREE (20 403)"
+    },
+    {
+      "category": "PRIX",
+      "text": "SIX HUNDRED AND TWELVE THOUSAND DOLLARS ($612,000.00)"
+    },
+    {
+      "category": "DATE",
+      "text": "TWELFTH day of May, two thousand twenty-six"
+    },
+    {
+      "category": "LIEU",
+      "text": "Montréal"
+    },
+    {
+      "category": "LIEU",
+      "text": "Pointe-Claire"
     }
   ]
 }

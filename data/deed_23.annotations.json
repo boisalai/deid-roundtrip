@@ -99,6 +99,126 @@
     {
       "category": "MINUTE",
       "text": "FOURTEEN THOUSAND THREE HUNDRED NINETY-TWO (14 392)"
+    },
+    {
+      "category": "PRIX",
+      "text": "$402,118.64"
+    },
+    {
+      "category": "PRIX",
+      "text": "$34.95"
+    },
+    {
+      "category": "PRIX",
+      "text": "$9,814.26"
+    },
+    {
+      "category": "PRIX",
+      "text": "$1,102.48"
+    },
+    {
+      "category": "PRIX",
+      "text": "$3,418.22"
+    },
+    {
+      "category": "PRIX",
+      "text": "$1,062,400"
+    },
+    {
+      "category": "PRIX",
+      "text": "$588,900"
+    },
+    {
+      "category": "PRIX",
+      "text": "$473,500"
+    },
+    {
+      "category": "PRIX",
+      "text": "$1,189,888"
+    },
+    {
+      "category": "PRIX",
+      "text": "ONE MILLION ONE HUNDRED EIGHTY-FIVE THOUSAND DOLLARS ($1,185,000.00)"
+    },
+    {
+      "category": "PRIX",
+      "text": "FIFTY THOUSAND DOLLARS ($50,000.00)"
+    },
+    {
+      "category": "PRIX",
+      "text": "NINE HUNDRED FORTY-EIGHT THOUSAND DOLLARS ($948,000.00)"
+    },
+    {
+      "category": "PRIX",
+      "text": "$1,185,000.00"
+    },
+    {
+      "category": "PRIX",
+      "text": "$1,189,888.00"
+    },
+    {
+      "category": "PRIX",
+      "text": "$24,127.76"
+    },
+    {
+      "category": "PRIX",
+      "text": "$1,150,000.00"
+    },
+    {
+      "category": "PRIX",
+      "text": "$425,000.00"
+    },
+    {
+      "category": "PRIX",
+      "text": "$50,000.00"
+    },
+    {
+      "category": "PRIX",
+      "text": "$948,000.00"
+    },
+    {
+      "category": "PRIX",
+      "text": "$190,418.22"
+    },
+    {
+      "category": "PRIX",
+      "text": "$786,299.58"
+    },
+    {
+      "category": "DATE",
+      "text": "TWENTIETH day of the month of May, in the year two thousand twenty-six"
+    },
+    {
+      "category": "DATE",
+      "text": "twelfth day of May two thousand twenty-six"
+    },
+    {
+      "category": "DATE",
+      "text": "third day of March two thousand twenty"
+    },
+    {
+      "category": "DATE",
+      "text": "fourth day of April two thousand twenty-six"
+    },
+    {
+      "category": "DATE",
+      "text": "first day of June two thousand twenty-six"
+    },
+    {
+      "category": "DATE",
+      "text": "second day of April two thousand twenty-six"
+    },
+    {
+      "category": "DATE",
+      "text": "May 12, 2026"
+    },
+    {
+      "category": "LIEU",
+      "text": "Montréal"
+    },
+    {
+      "category": "LIEU",
+      "text": "Westmount"
     }
   ]
 }

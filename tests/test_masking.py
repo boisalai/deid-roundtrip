@@ -8,18 +8,23 @@ import pytest
 from deid_roundtrip.evaluation import load_deeds
 from deid_roundtrip.masking import (
     LABEL,
+    TEXTUAL,
     Entity,
     IncompleteMasking,
+    LabelConflict,
+    Labels,
+    combine,
     detect,
-    key_from_env,
-    make_label,
+    entities_from_strings,
+    form_suffix,
     mask,
+    normalize_text,
+    rejoin_split_words,
     restore,
     verify,
 )
 
 DATA = Path(__file__).parent.parent / "data"
-KEY = b"cle-de-test-seulement-0123456789"
 
 
 def categories(text: str) -> list[str]:
@@ -55,13 +60,14 @@ def test_date_of_birth_after_ne_le():
     texts = {
         "Léa GAUTHIER, mineure, née le trois juin deux mille onze, domiciliée": "trois juin deux "
         "mille onze",
-        "Kevin NGUYEN, né le 3 mars 1984 à Québec ;": "3 mars 1984",
+        "Kevin NGUYEN, né le 3 mars 1984 à Rimouski ;": "3 mars 1984",
         "The buyer, born on June 1, 1990, resides": "June 1, 1990",
     }
     for text, date in texts.items():
         entities = detect(text)
         assert [(e.category, text[e.start : e.end]) for e in entities] == [("DATE_NAISSANCE", date)]
-    for text in ("Il ne le sait pas, dit-il.", "Avis donné le 3 mars 2026.", "né le notaire"):
+    assert categories("Avis donné le 3 mars 2026.") == ["DATE"]
+    for text in ("Il ne le sait pas, dit-il.", "né le notaire"):
         assert categories(text) == []
 
 
@@ -81,10 +87,8 @@ def test_spelled_out_lot_masked_with_its_digits():
         "comme étant le lot numéro QUATRE MILLIONS TROIS CENT SOIXANTE-DIX-SEPT MILLE DEUX CENT "
         "DIX-NEUF (4 377 219) du cadastre du Québec."
     )
-    result = mask(text, KEY)
-    assert result.text == (
-        f"comme étant le lot numéro {make_label('LOT', '4377219', KEY)} du cadastre du Québec."
-    )
+    result = mask(text)
+    assert result.text == "comme étant le lot numéro [LOT_1] du cadastre du Québec."
 
 
 def test_lot_in_english():
@@ -92,7 +96,7 @@ def test_lot_in_english():
         "known as lot number TWO MILLION ONE HUNDRED SIXTY THOUSAND EIGHT HUNDRED AND FIVE "
         "(2 160 805) of the Cadastre of Québec"
     )
-    result = mask(text, KEY)
+    result = mask(text)
     assert "TWO" not in result.text and not present(result.text, "2160805")
 
 
@@ -113,7 +117,7 @@ def test_registration_minute_and_neq_are_told_apart():
         "entreprises sous le numéro 1178452291, ici représentée. DONT ACTE sous le numéro "
         "DEUX MILLE QUATRE CENT TRENTE-SEPT (2 437) des minutes de la notaire soussignée."
     )
-    assert categories(text) == ["INSCRIPTION", "MINUTE", "NEQ", "MINUTE"]
+    assert categories(text) == ["INSCRIPTION", "DATE", "MINUTE", "NEQ", "MINUTE"]
 
 
 def test_registration_in_a_list_or_an_index():
@@ -121,15 +125,16 @@ def test_registration_in_a_list_or_an_index():
     assert categories(text) == ["INSCRIPTION", "INSCRIPTION"]
 
 
-def test_amounts_measures_and_civic_numbers_stay():
+def test_measures_and_civic_numbers_stay():
     text = (
         "Le lot 4 377 219, d'une superficie de 22 400 m², portant le numéro 77, rue des "
         "Pins-Gris, est vendu pour 335 000,00 $ ; solde de l'hypothèque : 88 412,57 $."
     )
-    result = mask(text, KEY)
-    for untouched in ("22 400 m²", "le numéro 77, rue", "335 000,00 $", "88 412,57 $"):
-        assert untouched in result.text
-    assert [e.category for e in result.entities] == ["LOT"]
+    result = mask(text)
+    assert result.text == (
+        "Le lot [LOT_1], d'une superficie de 22 400 m², portant le numéro 77, rue des "
+        "Pins-Gris, est vendu pour [PRIX_1] ; solde de l'hypothèque : [PRIX_2]."
+    )
 
 
 def test_ocr_line_breaks():
@@ -138,7 +143,7 @@ def test_ocr_line_breaks():
         "(5 870 412) du cadastre ; DONT ACTE sous le numéro SEPT MIL-\nLE DEUX CENT QUATRE "
         "(7 204) des minutes ; certificat sous le numéro 21 908 de ses minu-\ntes."
     )
-    result = mask(text, KEY)
+    result = mask(text)
     assert [e.category for e in result.entities] == ["LOT", "MINUTE", "MINUTE"]
     for word in ("CINQ", "QUA-", "SEPT", "MIL-", "21 908"):
         assert word not in result.text
@@ -147,52 +152,165 @@ def test_ocr_line_breaks():
 # --- Labels, consistency, verification, restoration ---------------------------------------
 
 
-def test_labels_are_stable_and_specific_to_the_key():
-    first = mask("lot 4 377 219", KEY).text
-    assert re.fullmatch(r"lot \[LOT_[0-9a-f]{6}\]", first)
-    # Another document, another spelling of the same value: same label.
-    assert mask("le lot 4377219 du cadastre", KEY).text == f"le {first} du cadastre"
-    assert first != mask("lot 4 377 219", b"une-autre-cle-de-test-987654").text
+def test_labels_are_numbered_in_order_of_appearance():
+    result = mask("Le lot 4 377 219 et le lot 4 377 220, puis la minute 7 204 et le lot 4377219.")
+    assert (
+        result.text
+        == "Le lot [LOT_1] et le lot [LOT_2], puis la minute [MINUTE_1] et le lot [LOT_1b]."
+    )
+
+
+def test_a_folder_keeps_its_labels_from_one_document_to_the_next():
+    first = mask("le lot 4 377 219")
+    second = mask("le lot 4 377 220, voisin du lot 4 377 219 ou 4377219", first.labels)
+    assert second.text == "le lot [LOT_2], voisin du lot [LOT_1] ou [LOT_1b]"
+    assert list(first.labels.entries) == ["[LOT_1]"]  # the table received is left as it was
+    # A table read back from a file gives the same labels.
+    again = mask("lots 4377219, 4 377 219 et 4377220", Labels(second.labels.entries))
+    assert again.text == "lots [LOT_1b], [LOT_1] et [LOT_2b]"
+    # It goes on with the next number, even with a gap.
+    del second.labels.entries["[LOT_1]"]
+    assert mask("lot 5 000 111", Labels(second.labels.entries)).text == "lot [LOT_3]"
 
 
 def test_every_spelling_of_a_value_is_masked():
     text = "Le lot 4 377 219 est vendu. Voir le plan 4377219 annexé."
-    result = mask(text, KEY)
-    name = make_label("LOT", "4377219", KEY)
-    assert result.text == f"Le lot {name} est vendu. Voir le plan {name} annexé."
+    assert mask(text).text == "Le lot [LOT_1] est vendu. Voir le plan [LOT_1b] annexé."
 
 
 def test_verification_blocks_a_remaining_value():
-    entity = Entity(4, 13, "LOT", "4377219")
     with pytest.raises(IncompleteMasking):
-        verify("lot [LOT_000000] ; rappel : 4377219", [entity])
+        verify("lot [LOT_1] ; rappel : 4377219", [Entity(4, 13, "LOT", "4377219")])
+    with pytest.raises(IncompleteMasking):
+        verify("signé le [DATE_1], soit le 14 mars 2026", [Entity(9, 20, "DATE", "2026-03-14")])
 
 
 def test_verification_blocks_a_remaining_spelled_out_number():
     with pytest.raises(IncompleteMasking, match="spelled-out"):
-        verify("le lot numéro QUATRE MILLIONS ([LOT_abc123])", [])
+        verify("le lot numéro QUATRE MILLIONS ([LOT_1])", [])
+
+
+def test_a_text_that_already_holds_a_label_is_refused():
+    for text in ("Voir [LOT_1] et le lot 4 377 219.", "remplace PERSONNE_2 par son nom"):
+        with pytest.raises(LabelConflict):
+            mask(text)
+    assert mask("Voir l'annexe [ANNEXE_1] et la note [1].").entities == []
 
 
 def test_restoration():
     text = "Le lot 4 377 219 et l'hypothèque publiée sous le numéro 21 507 336."
-    result = mask(text, KEY)
+    result = mask(text)
     assert LABEL.search(result.text)
-    assert restore(result.text, result.table) == text
-    assert restore("[LOT_ffffff] inconnue", result.table) == "[LOT_ffffff] inconnue"
+    assert restore(result.text, result.labels) == text
+    assert restore("le lot LOT_1", result.labels) == "le lot 4 377 219"  # brackets dropped
+    assert restore("[LOT_9] inconnue, [LOT_12]", result.labels) == "[LOT_9] inconnue, [LOT_12]"
 
 
-def test_restoration_gives_the_shortest_form():
+def test_label_1_is_not_taken_for_label_10():
+    lots = [f"4 377 {n}" for n in range(200, 212)]
+    result = mask("les lots " + ", ".join(lots))
+    assert result.text.endswith("[LOT_10], [LOT_11], [LOT_12]")
+    assert restore("[LOT_1] puis [LOT_10]", result.labels) == "4 377 200 puis 4 377 209"
+
+
+def test_each_form_of_a_number_has_its_own_label():
     text = "le lot numéro QUATRE MILLIONS TROIS CENT SOIXANTE-DIX-SEPT MILLE DEUX CENT DIX-NEUF "
     text += "(4 377 219), ou lot 4 377 219"
-    result = mask(text, KEY)
-    name = make_label("LOT", "4377219", KEY)
-    assert restore(f"Le lot {name} est vendu.", result.table) == "Le lot 4 377 219 est vendu."
+    result = mask(text)
+    assert result.text == "le lot numéro [LOT_1], ou lot [LOT_1b]"
+    assert restore(result.text, result.labels) == text
+    assert restore("[LOT_1c]", result.labels) == "[LOT_1c]"  # unknown form: never guessed
 
 
-def test_missing_key_gives_a_clear_message(monkeypatch):
-    monkeypatch.delenv("DEID_KEY", raising=False)
-    with pytest.raises(SystemExit, match="DEID_KEY"):
-        key_from_env()
+def test_line_breaks_do_not_make_a_new_form():
+    result = mask("le lot 2 287\n634, soit le lot 2 287 634")
+    assert result.text == "le lot [LOT_1], soit le lot [LOT_1]"
+    assert result.labels.entries["[LOT_1]"].surface == "2 287 634"  # without the line break
+
+
+def test_suffixes_after_z():
+    assert [form_suffix(n) for n in (0, 1, 25, 26, 27, 52)] == ["", "b", "z", "aa", "ab", "ba"]
+
+
+# --- Québec, city or province ---------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "au 88, avenue du Petit-Bois, {} (Québec) G1R 0Z2",
+        "notaire à {}, province de Québec",
+        "circonscription foncière de {}, du cadastre du Québec",
+        "sur le territoire de la Ville de {} ;",
+        "within the territory of the City of {}, Province of Québec",
+        "COUR SUPÉRIEURE — DISTRICT DE {}",
+        "au 1450, chemin Sainte-Foy, {} G1S 2J4",
+    ],
+)
+def test_the_city_of_quebec_is_masked(text):
+    for city in ("Québec", "QUÉBEC", "Qué-\nbec"):
+        places = [e for e in detect(text.format(city)) if e.category == "LIEU"]
+        assert [text.format(city)[e.start : e.end] for e in places] == [city]
+        assert "[LIEU_1]" in mask(text.format(city)).text
+
+
+def test_the_province_of_quebec_stays():
+    for text in (
+        "le lot vendu du cadastre du Québec, à Lévis (Québec)",
+        "Loi sur les sociétés par actions du Québec",
+        "taxe de vente du Québec (TVQ)",
+        "Business Corporations Act (Québec)",
+        "9387-2214 QUÉBEC INC.",
+        "Lévis, Québec G6V",
+        "province de Québec",
+    ):
+        assert detect(text) == []
+
+
+def test_streets_without_a_number():
+    streets = {
+        "situé en bordure du chemin du Rang-Trois, à Alma": "chemin du Rang-Trois",
+        "en bordure de la rue des Goélands, à Alma": "rue des Goélands",
+        "le long de la rue\nSaint-Germain Est.": "rue\nSaint-Germain Est",
+        "sur le boulevard de l'Anse-aux-\nCoques": "boulevard de l'Anse-aux-\nCoques",
+    }
+    for text, street in streets.items():
+        assert [(e.category, text[e.start : e.end]) for e in detect(text)] == [("LIEU", street)]
+    for text in (
+        "au 412, rue des Érables-Rouges",  # an address: left to the LLM
+        "au 61O, rue\ndes Cerisiers",
+        "les numéros 2045 et 2047, boulevard des Chênes-Verts",
+        "une hypothèque de premier rang. Le Vendeur",
+        "prendra rang après l'hypothèque",
+        "41, Fernhollow Avenue, Montréal",
+        "un droit de passage sur le chemin d'accès",
+    ):
+        assert detect(text) == []
+
+
+@pytest.mark.parametrize(
+    ("string", "name"),
+    [
+        ("Les Îles-de-la-Madeleine", "Îles-de-la-Madeleine"),
+        ("circonscription foncière des Îles-de-la-Madeleine", "Îles-de-la-Madeleine"),
+        ("Ville de Laval", "Laval"),
+        ("Municipalité de La Pêche", "La Pêche"),
+        ("Registration Division of Montréal", "Montréal"),
+        ("Villeray", "Villeray"),
+    ],
+)
+def test_a_place_is_searched_by_its_name_alone(string, name):
+    text = f"{string}, ou encore {name}"
+    entities, _ = entities_from_strings(text, [("LIEU", string)])
+    assert [text[e.start : e.end] for e in entities] == [name] * 2
+    assert len({e.value for e in entities}) == 1
+
+
+def test_verification_blocks_the_remaining_city_of_quebec():
+    city = [Entity(9, 15, "LIEU", "quebec")]
+    with pytest.raises(IncompleteMasking):
+        verify("notaire à [LIEU_1], né à Québec", city)
+    verify("notaire à [LIEU_1], province de Québec", city)
 
 
 # --- The annotated deeds ------------------------------------------------------------------
@@ -203,7 +321,7 @@ def test_missing_key_gives_a_clear_message(monkeypatch):
 )
 def test_annotated_numbers_absent_from_the_masked_text(deed, annotations):
     """Lots, registrations and minutes of 4 digits or more: none may remain."""
-    result = mask(deed.read_text(encoding="utf-8"), KEY)
+    result = mask(deed.read_text(encoding="utf-8"))
     values = {
         re.sub(r"\D", "", a.text.rsplit("(", 1)[-1])
         for a in annotations.entities
@@ -212,4 +330,31 @@ def test_annotated_numbers_absent_from_the_masked_text(deed, annotations):
     assert values
     # An annotated string without a context holds everywhere in the deed.
     assert not sorted(v for v in values if present(result.text, v))
-    assert not LABEL.search(restore(result.text, result.table))
+    assert not LABEL.search(restore(result.text, result.labels))
+
+
+def one_line(text: str) -> str:
+    return " ".join(rejoin_split_words(text).split())
+
+
+@pytest.mark.parametrize(
+    ("deed", "annotations"), load_deeds(DATA), ids=lambda v: getattr(v, "stem", "")
+)
+def test_deed_masked_then_restored(deed, annotations):
+    text = deed.read_text(encoding="utf-8")
+    # Rules alone: numbers, prices and dates come back word for word, apart from line breaks.
+    result = mask(text)
+    assert one_line(restore(result.text, result.labels)) == one_line(text)
+
+    # With the annotations playing the LLM: no name is left, and only its case may change.
+    strings = [(a.category, a.text) for a in annotations.entities if a.category in TEXTUAL]
+    result = mask(text, detector=lambda t: combine(detect(t), entities_from_strings(t, strings)[0]))
+    assert not [
+        a.text
+        for a in annotations.entities
+        if a.category in TEXTUAL and a.context is None and a.text in result.text
+    ]
+    before, after = (
+        re.sub(r"[\s-]", "", normalize_text(t)) for t in (text, restore(result.text, result.labels))
+    )
+    assert after == before
