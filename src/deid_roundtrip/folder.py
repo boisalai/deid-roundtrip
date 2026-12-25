@@ -5,6 +5,7 @@
         to_review/document_1.txt    the copies nobody has approved yet
         approved/document_1.txt     the copies a person has approved
         register.jsonl              one line per approval, without any real value
+        restored/answer.md          the answers, with the real values put back
 
 Copies are numbered, because the name of a file often holds the name of a client. Only the owner
 of the session can read these files.
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
-from deid_roundtrip.masking import Entity, LabelEntry, Labels, Masked, mask
+from deid_roundtrip.masking import Entity, LabelEntry, Labels, Masked, mask, restorable, restore
 
 ROOT = Path.home() / "Depersonnalisation"
 TEXT_FILES = {".txt", ".md"}
@@ -48,6 +49,13 @@ class Copy:
     masked: Masked
 
 
+@dataclass(frozen=True)
+class Restored:
+    path: Path
+    count: int  # labels replaced
+    left: list[str]  # what looks like a label but is unknown or altered: never guessed
+
+
 class Folder:
     def __init__(self, name: str) -> None:
         if not re.fullmatch(r"[\w-]+", name):
@@ -57,6 +65,7 @@ class Folder:
         self.to_review = self.path / "to_review"
         self.approved = self.path / "approved"
         self.register_file = self.path / "register.jsonl"
+        self.restored = self.path / "restored"
 
     def read_table(self) -> Table:
         if not self.table_file.exists():
@@ -87,6 +96,25 @@ class Folder:
         write_private(self.table_file, completed.model_dump_json(indent=2))
         write_private(path, masked.text)
         return Copy(path, masked)
+
+    def restore_answer(self, source: Path) -> Restored:
+        """Writes the answer with the real values in a new file. The answer is only read."""
+        if not self.table_file.exists():
+            raise FolderError(f"{self.path.name} has no table: no document was masked there")
+        text = read_text(source)
+        path = self.restored / source.name
+        if path.exists():
+            raise FolderError(f"{path} already exists: delete it, or rename your file")
+        labels = Labels(self.read_table().labels)
+        count, left = restorable(text, labels)
+        if not count:
+            found = f"it only holds {', '.join(left)}" if left else "it holds no label"
+            raise FolderError(
+                f"nothing to restore, {found}; check that {self.path.name} is the right folder"
+            )
+        self.restored.mkdir(mode=0o700, exist_ok=True)
+        write_private(path, restore(text, labels))
+        return Restored(path, count, left)
 
 
 def read_text(source: Path) -> str:

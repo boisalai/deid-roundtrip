@@ -1,6 +1,6 @@
 # Plan: de-identify a document, then restore the answer
 
-> Status on 2026-12-25: steps 1 to 3 are done. Next: step 4, the command that restores an answer.
+> Status on 2026-12-25: steps 1 to 4 are done. Next: step 5, the trial on three fictitious deeds.
 
 **Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in.
 
@@ -31,6 +31,8 @@
    - The register keeps a fingerprint (SHA-256) of the approved copy. If the file changed during the review, the approval is refused.
 4. **Restore**: a command that writes the answer with the real values in a new file.
    - An unknown label is reported, never guessed.
+   - [x] `deid restore answer.md --folder dossier_01` writes to `restored/`. An altered label, such as `[PRIX_1 en lettres]`, is reported too. If no label can be restored, nothing is written.
+   - Tried on deed 01, masked, approved then restored: identical to the original. Qwen4, playing the outside AI, kept every label in a summary and altered two in a letter.
 5. **Trial** on three fictitious deeds, whose prices, places and dates will be annotated. The first trial with an external AI needs Alain's agreement.
 6. **Other formats**, one at a time: Word, PDF with text, scanned PDF, Excel.
 
@@ -45,6 +47,8 @@
 - Nothing checks what the user types: a real name in the question would leave.
 - The tool can miss a value. Reading the copy is the last protection.
 - The AI cannot compute with a masked price, nor compare two masked dates.
+- A label comes back in the form it had in the deed, which can read oddly elsewhere: "Lévis, le DEUX MILLE VINGT-SIX, le quatorze mars".
+- Labels start at 1 in every folder: an answer restored with the wrong folder can receive the names of another one, without any warning.
 - De-identified is not anonymized: the law still applies. Fictitious data only, until a jurist gives an opinion.
 
 ## Later, if the need is confirmed
@@ -59,3 +63,4 @@
 - `to_review/`: the copies nobody has approved yet.
 - `approved/`: the copies a person has approved, the only ones to give to an AI.
 - `register.jsonl`: one line per approval.
+- `restored/`: the answers with the real values. They never go back to an AI.

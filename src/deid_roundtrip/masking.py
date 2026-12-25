@@ -118,6 +118,17 @@ def form_suffix(rank: int) -> str:
     return letters[rank // 26 - 1] + letters[rank % 26]
 
 
+# What looks like a label, even altered or invented by a model: "[PERSONNE 1]", "PRIX\\_1",
+# "[VENDEUR_1]". Without brackets the underscore is required: "lot 12" is plain text.
+_CATEGORY = "|".join(sorted(get_args(Category), key=len, reverse=True))
+LOOKS_LIKE_A_LABEL = re.compile(
+    rf"\[\s*(?:{_CATEGORY})[\s\\_-]*\d+\w*\s*\]|(?<!\w)(?:{_CATEGORY})\\?_\d+\w*"
+    r"|(?-i:\[[A-ZÀ-Ý_]+_\d+\w*\])",
+    re.IGNORECASE,
+)
+BRACKETS = re.compile(r"\[[^\[\]\n]*\]")
+
+
 @dataclass(frozen=True)
 class LabelEntry:
     category: Category
@@ -714,6 +725,28 @@ def restore(text: str, labels: Labels) -> str:
         return entry.surface if entry else m.group()
 
     return LABEL_TO_RESTORE.sub(original, text)
+
+
+def restorable(text: str, labels: Labels) -> tuple[int, list[str]]:
+    """How many labels `restore` replaces, and what looks like a label but stays as it is."""
+    known = [
+        m.span()
+        for m in LABEL_TO_RESTORE.finditer(text)
+        if f"[{m.group(1) or m.group(2)}]" in labels.entries
+    ]
+    brackets = {m.span(): m.group() for m in BRACKETS.finditer(text)}
+
+    def in_full(m: re.Match) -> str:
+        """The whole brackets, when a model wrote more than the label: "[PRIX_1 en lettres]"."""
+        around = (b for (s, e), b in brackets.items() if s <= m.start() and m.end() <= e)
+        return next(around, m.group())
+
+    left = [
+        in_full(m)
+        for m in LOOKS_LIKE_A_LABEL.finditer(text)
+        if not any(s < m.end() and m.start() < e for s, e in known)
+    ]
+    return len(known), list(dict.fromkeys(left))
 
 
 # --- Corrections by the reader ------------------------------------------------------------

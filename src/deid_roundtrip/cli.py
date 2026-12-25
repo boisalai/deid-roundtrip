@@ -3,6 +3,7 @@
 Usage:
     uv run --env-file .env deid mask document.txt --folder dossier_01
     uv run deid approve document_1 --folder dossier_01
+    uv run deid restore answer.md --folder dossier_01
 """
 
 import argparse
@@ -85,6 +86,15 @@ def approve_command(document: str, folder: str) -> None:
             print(f"Refused: {error}.")
 
 
+def restore_command(answer: Path, folder: str) -> None:
+    result = Folder(folder).restore_answer(answer)
+    print(f"Restored: {result.path}")
+    print(f"Labels replaced: {result.count}")
+    if result.left:
+        print(f"Left as they are, unknown or altered: {', '.join(result.left)}")
+    print("This file holds the real values: never give it to an AI.")
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="deid", description="De-identify, then restore.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -96,12 +106,17 @@ def main(argv: list[str] | None = None) -> None:
     approval = commands.add_parser("approve", help="read a copy, correct it, then approve it")
     approval.add_argument("document", help="the copy to review: document_1")
     approval.add_argument("--folder", required=True, help="the folder of the copy: dossier_01")
+    restoring = commands.add_parser("restore", help="put the real values back in an answer")
+    restoring.add_argument("answer", type=Path, help="the answer of the AI, in a text file")
+    restoring.add_argument("--folder", required=True, help="the folder of the copy: dossier_01")
     args = parser.parse_args(argv)
     try:
         if args.command == "mask":
             mask_command(args.document, args.folder)
-        else:
+        elif args.command == "approve":
             approve_command(args.document, args.folder)
+        else:
+            restore_command(args.answer, args.folder)
     except ReviewError as error:
         raise SystemExit(f"Nothing to approve: {error}") from None
     except (FolderError, IncompleteMasking, LabelConflict) as error:

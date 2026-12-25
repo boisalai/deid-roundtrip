@@ -26,6 +26,7 @@ uv run pytest                                                # tests, offline
 uv run ruff check . && uv run ruff format .                  # quality
 uv run --env-file .env deid mask document.txt --folder dossier_01   # writes to ~/Depersonnalisation/
 uv run deid approve document_1 --folder dossier_01           # read, correct, approve
+uv run deid restore answer.md --folder dossier_01            # real values back, in restored/
 uv run python -m deid_roundtrip.evaluation [--detail]        # score, rules alone
 uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm [--detail]          # rules and Qwen4
 uv run --env-file .env python -m deid_roundtrip.evaluation --set messages --detector llm      # short messages

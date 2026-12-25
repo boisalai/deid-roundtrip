@@ -11,7 +11,7 @@ De-identify a document on your own machine, use the copy with the AI of your cho
 
 ## Status
 
-The commands that mask a text file and approve a copy work. The command to restore an answer is not written yet: see [docs/plan.md](docs/plan.md).
+The three commands work on text files: mask, approve, restore. Next comes a trial on three fictitious deeds: see [docs/plan.md](docs/plan.md).
 
 ## How it works
 
@@ -30,12 +30,13 @@ uv run pytest
 uv run python -m deid_roundtrip.evaluation
 ```
 
-To use the local model, copy `.env.example` to `.env`, fill it in and start the server. To mask a document, read and approve the copy, then to measure detection:
+To use the local model, copy `.env.example` to `.env`, fill it in and start the server. To mask a document, approve the copy, restore the answer, then to measure detection:
 
 ```bash
 uv run --env-file .env deid mask document.txt --folder dossier_01
 uv run deid approve document_1 --folder dossier_01
+uv run deid restore answer.md --folder dossier_01
 uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm
 ```
 
-The copy goes to `~/Depersonnalisation/dossier_01/to_review/`, then to `approved/` once you have approved it. Documents of one folder share their labels. Give an AI the approved copy only, never `table.json`, which holds the real values.
+The copy goes to `~/Depersonnalisation/dossier_01/to_review/`, then to `approved/` once you have approved it. Documents of one folder share their labels. Give an AI the approved copy only, never `table.json` nor the files of `restored/`, which hold the real values. Ask the AI to copy the labels exactly, without adding anything inside the brackets.
