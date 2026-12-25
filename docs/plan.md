@@ -38,7 +38,8 @@
    - [x] Three deeds of Instrumentum the prompt was never tuned on (13, 28, 30): Claude read the copies in full and found no name of a party, address, price, full date or place of the immovable. They come back identical.
    - [x] Qwen4, playing the outside AI, summarized deeds 03, 22 and 23 without altering any label, once told to copy them exactly.
    - [ ] External AI, by hand.
-   - **Indirect clues stay readable**, and the score does not count them: the name of a lender, which can hold a region ("CORPORATION DE FINANCEMENT INDUSTRIEL MONTÉRÉGIE"), the area of a lot, a profession, a family situation, a neighbouring gas station. **Open question**: mask lenders too? It means changing the prompt, then measuring again.
+   - **Indirect clues stay readable**, and the score does not count them: the area of a lot, a profession, a family situation, a neighbouring gas station.
+   - **Lenders are masked too**, decided on 2026-12-25: most of their names hold a region ("CAISSE D'ÉCONOMIE SAGUENAY-FJORD"). They get a `[SOCIETE_1]` label like any company. Measured again with the new prompt: 18 company names out of 18 in the 8 deeds, nothing else lost, one harmless extra ("Caisse populaire" alone). In 5 deeds outside the annotated set, no lender was left.
 6. **Other formats**, one at a time: Word, PDF with text, scanned PDF, Excel.
 
 ## It works if

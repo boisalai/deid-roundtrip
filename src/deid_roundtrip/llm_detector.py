@@ -6,8 +6,7 @@ the code locates each string in the text (masking.entities_from_strings) and rej
 cannot find. The rules keep the numbers; both detections are merged.
 
 The code completes what the model forgets: abbreviated names ("BEAUDRY R."), an address cut at the
-end of a line ("22, rue⏎"), other civic numbers on the same street. It rejects the lenders that
-the model files under companies, against the annotation convention.
+end of a line ("22, rue⏎"), other civic numbers on the same street.
 
 The prompt, its tag and the output schema (Renseignements) stay in French: the documents are in
 French, and the detection scores were measured with them. Changing any of them means measuring
@@ -18,7 +17,6 @@ Library use:
     result = mask(text, detector=llm_detector(agent))
 """
 
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
@@ -38,9 +36,9 @@ CATEGORIES = (
     "signataire. "
     "PROFESSIONNEL : nom d'un notaire, d'un arpenteur-géomètre ou d'un autre professionnel qui "
     "agit comme tel, sans titre. "
-    "SOCIETE : nom d'une personne morale partie à l'acte ; jamais un prêteur ni un créancier "
-    "hypothécaire (banque, caisse, société de crédit, de fiducie ou de prêt, « Trust »), ni une "
-    "municipalité, ni un organisme public. "
+    "SOCIETE : nom d'une personne morale partie à l'acte, ou d'un prêteur ou créancier "
+    "hypothécaire (banque, caisse, société de crédit, de fiducie ou de prêt, « Trust ») ; jamais "
+    "une municipalité ni un organisme public. "
     "ADRESSE : numéro civique et rue, avec l'appartement ou le bureau s'il y en a, au Québec ou à "
     "l'étranger, quel qu'en soit le titulaire, prêteur compris ; sans la ville, la province ni le "
     "code postal ; jamais une rue sans numéro. "
@@ -78,14 +76,6 @@ INSTRUCTIONS = (
 # retry message, an email that gives orders) made it write 4,096 tokens without answering. `wrap`
 # only escapes the framing tags; the rest goes through as is.
 TEXT_TO_EXAMINE = register_tag("texte_a_examiner")
-
-# Annotation convention: a lender is not a SOCIETE to mask. The model sometimes forgets it; this
-# filter applies it.
-LENDER = re.compile(
-    r"\b(?:caisse|banque|bank|trust|fiducie|cr[ée]dit|credit|pr[êe]ts?|hypoth[ée]ca\w*|mortgage"
-    r"|financ\w*)\b",
-    re.IGNORECASE,
-)
 
 
 def abbreviated_forms(name: str) -> list[str]:
@@ -145,18 +135,15 @@ def create_masking_agent(model: Model | str) -> Agent[None, Renseignements]:
 class LLMDetection:
     entities: list[Entity]  # rules and LLM merged, without overlap
     strings: list[tuple[str, str]]  # what the LLM returned
-    rejected: list[tuple[str, str]]  # not found, too short, lenders, readable places
+    rejected: list[tuple[str, str]]  # not found, too short, or readable places
 
 
 def detect_with_llm(text: str, agent: Agent[None, Renseignements]) -> LLMDetection:
     output = agent.run_sync(wrap(TEXT_TO_EXAMINE, text)).output
     strings = [(r.categorie, r.texte) for r in output.renseignements]
-    lenders = [(c, t) for c, t in strings if c == "SOCIETE" and LENDER.search(t)]
-    kept = [s for s in strings if s not in lenders]
-    found, rejected = entities_from_strings(text, kept)
-    rejected += lenders
+    found, rejected = entities_from_strings(text, strings)
     abbreviated = [
-        (c, form) for c, t in kept if c in ("PERSONNE", "PROFESSIONNEL")
+        (c, form) for c, t in strings if c in ("PERSONNE", "PROFESSIONNEL")
         for form in abbreviated_forms(t)
     ]  # fmt: skip
     found += entities_from_strings(text, abbreviated)[0]  # absent ones: nothing to report

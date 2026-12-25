@@ -38,7 +38,7 @@ The numbers are those of the source files in Instrumentum (`acte_fictif_NN`), he
 | --- | --- |
 | `PERSONNE` | Name of a natural person, without title: parties, representatives, intervening persons, previous owners, deceased, heirs, signatories |
 | `PROFESSIONNEL` | Name of a notary, land surveyor or other professional acting as such |
-| `SOCIETE` | Name of a legal person that is a party; not lenders, municipalities or public bodies |
+| `SOCIETE` | Name of a legal person that is a party, or of a lender; not municipalities or public bodies |
 | `ADRESSE` | Civic number, street, apartment or office; neither the city, nor the province, nor a street without a number |
 | `CODE_POSTAL` | Any postal code, Canadian or foreign, even distorted by OCR |
 | `LIEU` | Name of a place: city, village or municipality, registration division, judicial district, township or parish, foreign city or country, and a street without a number. The name alone: neither "Ville de" nor "circonscription foncière de" |
@@ -51,6 +51,6 @@ The numbers are those of the source files in Instrumentum (`acte_fictif_NN`), he
 | `DATE` | Day and month, with the year if there is one; in the heading, from the year to the month ("DEUX MILLE VINGT-SIX, le quatorze mars") |
 | `NUMERO` | Any other number that refers to a person or a file |
 
-Left readable on purpose: the province ("province de Québec", "(Québec)", "cadastre du Québec") and Canada, a time zone ("America/Toronto"), the name of a lender even if it holds a place, a range number ("rang 3"), a year alone ("pour l'année 2026"), a month alone, percentages and measures. The city of Québec is masked: its annotation needs a `context` that holds the city only.
+Left readable on purpose: the province ("province de Québec", "(Québec)", "cadastre du Québec") and Canada, a time zone ("America/Toronto"), the kind of a lender without its name ("Caisse populaire"), a range number ("rang 3"), a year alone ("pour l'année 2026"), a month alone, percentages and measures. The city of Québec is masked: its annotation needs a `context` that holds the city only.
 
 These rules are provisional: a notary has not validated them.

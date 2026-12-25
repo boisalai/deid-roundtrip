@@ -144,12 +144,13 @@ def fake_agent():
     return create_masking_agent(TestModel(custom_output_args=OUTPUT))
 
 
-def test_rules_and_llm_merged_lender_rejected():
+def test_rules_and_llm_merged():
     detection = detect_with_llm(DEED, fake_agent())
     assert [e.category for e in detection.entities] == [
         "PROFESSIONNEL", "PERSONNE", "ADRESSE", "CODE_POSTAL", "LOT", "INSCRIPTION",
+        "SOCIETE",
     ]  # fmt: skip
-    assert detection.rejected == [("SOCIETE", "CAISSE D'ÉCONOMIE DES BOIS-FRANCS")]
+    assert detection.rejected == []
 
 
 def test_places_masked_except_the_province_and_the_country():
@@ -169,8 +170,8 @@ def test_mask_with_the_llm_then_restore():
     result = mask(DEED, detector=llm_detector(fake_agent()))
     for clear in ("MARCHAND", "ROUSSEAU", "Pins-Gris", "G6P", "4 377 219", "21 507 336"):
         assert clear not in result.text
-    assert "CAISSE D'ÉCONOMIE DES BOIS-FRANCS" in result.text
-    assert len(LABEL.findall(result.text)) == 6
+    assert result.text.endswith("en faveur de la [SOCIETE_1].")  # the lender: its name is a clue
+    assert len(LABEL.findall(result.text)) == 7
     assert restore(result.text, result.labels) == DEED
 
 

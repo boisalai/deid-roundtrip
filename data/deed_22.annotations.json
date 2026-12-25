@@ -256,6 +256,14 @@
     {
       "category": "LIEU",
       "text": "Saint-Maurice-des-Forges"
+    },
+    {
+      "category": "SOCIETE",
+      "text": "Caisse populaire des Trois-Ponts"
+    },
+    {
+      "category": "SOCIETE",
+      "text": "Caisse pop. des Trois-Ponts"
     }
   ]
 }

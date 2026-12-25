@@ -79,6 +79,10 @@
     {
       "category": "LIEU",
       "text": "rue des Goélands"
+    },
+    {
+      "category": "SOCIETE",
+      "text": "SOCIÉTÉ DE CRÉDIT FLEURDELIN"
     }
   ]
 }
