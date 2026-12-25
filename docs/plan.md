@@ -1,6 +1,6 @@
 # Plan: de-identify a document, then restore the answer
 
-> Status on 2026-12-25: steps 1 to 4 are done. Next: step 5, the trial on three fictitious deeds.
+> Status on 2026-12-25: steps 1 to 4 are done, and the local part of step 5. Next: the first trial with an external AI, by Alain.
 
 **Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in.
 
@@ -34,6 +34,11 @@
    - [x] `deid restore answer.md --folder dossier_01` writes to `restored/`. An altered label, such as `[PRIX_1 en lettres]`, is reported too. If no label can be restored, nothing is written.
    - Tried on deed 01, masked, approved then restored: identical to the original. Qwen4, playing the outside AI, kept every label in a summary and altered two in a letter.
 5. **Trial** on three fictitious deeds, whose prices, places and dates will be annotated. The first trial with an external AI needs Alain's agreement.
+   - [x] Local part, on deeds 03, 22 and 23: no annotated value left in the approved copies. Deeds 03 and 23 come back identical, deed 22 apart from line breaks and the case of a name. One passage had to be masked by hand, the price cut in two of deed 22.
+   - [x] Three deeds of Instrumentum the prompt was never tuned on (13, 28, 30): Claude read the copies in full and found no name of a party, address, price, full date or place of the immovable. They come back identical.
+   - [x] Qwen4, playing the outside AI, summarized deeds 03, 22 and 23 without altering any label, once told to copy them exactly.
+   - [ ] External AI, by hand.
+   - **Indirect clues stay readable**, and the score does not count them: the name of a lender, which can hold a region ("CORPORATION DE FINANCEMENT INDUSTRIEL MONTÉRÉGIE"), the area of a lot, a profession, a family situation, a neighbouring gas station. **Open question**: mask lenders too? It means changing the prompt, then measuring again.
 6. **Other formats**, one at a time: Word, PDF with text, scanned PDF, Excel.
 
 ## It works if
