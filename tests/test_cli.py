@@ -84,10 +84,10 @@ def test_an_existing_copy_is_never_overwritten(deed):
 
 
 def test_nothing_is_written_when_the_model_fails(deed, monkeypatch):
-    def fails(text):
+    def fails(text, agent):
         raise ModelConnectionError("model", f"could not send: {text}")
 
-    monkeypatch.setattr(cli, "llm_detector", lambda agent: fails)
+    monkeypatch.setattr(cli, "detect_with_llm", fails)
     with pytest.raises(SystemExit) as stop:
         cli.main(["mask", str(deed), "--folder", "dossier_01"])
     assert "Nothing was written" in str(stop.value) and "ROUSSEAU" not in str(stop.value)
@@ -109,7 +109,8 @@ def test_a_folder_stays_under_the_root(deed, name):
 
 def test_unreadable_documents_are_refused(tmp_path):
     cases = {
-        "deed.pdf": (b"%PDF", "not read yet, only .docx, .md, .txt"),
+        "deed.xlsx": (b"PK", "not read yet, only .docx, .md, .pdf, .txt"),
+        "deed.pdf": (b"%PDF", "damaged, or protected by a password"),
         "deed.docx": (b"not a zip", "damaged, protected by a password"),
         "latin.txt": ("né à Lévis".encode("cp1252"), "UTF-8"),
         "empty.txt": (b" \n", "empty"),

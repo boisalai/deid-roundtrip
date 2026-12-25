@@ -21,12 +21,13 @@ from pathlib import Path
 from pydantic import BaseModel, ValidationError
 
 from deid_roundtrip.masking import Entity, LabelEntry, Labels, Masked, mask, restorable, restore
+from deid_roundtrip.pdf import NotPdf, read_pdf
 from deid_roundtrip.word import NotWord, read_word
 from deid_roundtrip.words import plain_characters
 
 ROOT = Path.home() / "Depersonnalisation"
 TEXT_FILES = {".txt", ".md"}
-WORD_FILES = {".docx"}
+READERS = {".docx": read_word, ".pdf": read_pdf}
 
 
 class FolderError(Exception):
@@ -50,7 +51,7 @@ class Table(BaseModel):
 class Copy:
     path: Path
     masked: Masked
-    left_out: dict[str, int]  # what a Word file holds besides its text: "image" -> 2
+    left_out: dict[str, int]  # what the file holds besides its text: "images" -> 2
 
 
 @dataclass(frozen=True)
@@ -124,17 +125,17 @@ class Folder:
 def read_document(source: Path) -> tuple[str, dict[str, int]]:
     """The text to mask, in plain characters, and what was left out of it."""
     left_out: dict[str, int] = {}
-    if source.suffix.lower() in WORD_FILES:
+    if reader := READERS.get(source.suffix.lower()):
         try:
-            text, left_out = read_word(source)
-        except NotWord as error:
-            raise FolderError(f"cannot read this Word file: {error}") from None
+            text, left_out = reader(source)
+        except (NotWord, NotPdf) as error:
+            raise FolderError(f"cannot read this file: {error}") from None
         except OSError as error:
             raise FolderError(f"cannot read this file: {error.strerror}") from None
         if not text.strip():
-            raise FolderError("this Word file holds no text")
+            raise FolderError("this file holds no text")
     else:
-        text = read_text(source, TEXT_FILES | WORD_FILES)
+        text = read_text(source, TEXT_FILES | READERS.keys())
     return plain_characters(text), left_out
 
 

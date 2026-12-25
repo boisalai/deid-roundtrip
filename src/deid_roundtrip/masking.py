@@ -479,9 +479,24 @@ def text_pattern(value: str) -> re.Pattern:
             if c.isalpha() and i + 1 < len(word) and word[i + 1].isalpha():
                 pieces.append(POSSIBLE_BREAK)
         words.append("".join(pieces))
-    start = r"(?<!\w)" if re.match(r"\w", value) else ""
-    end = r"(?!\w)" if re.search(r"\w$", value) else ""
+    # A digit glued to a letter is the mark of a note ("Lévis.1Jean", "OUELLET2"): it does not
+    # hide the name. Two letters or two digits that touch belong to the same word.
+    neighbour = {True: r"\d", False: r"[^\W\d]"}
+    start = f"(?<!{neighbour[value[0].isdigit()]})" if re.match(r"\w", value) else ""
+    end = f"(?!{neighbour[value[-1].isdigit()]})" if re.search(r"\w$", value) else ""
     return re.compile(start + r"\s+".join(words) + end, re.IGNORECASE)
+
+
+# What follows a hyphen that the LLM took for the end of the name: "TREMBLAY-" or "TREMBLAY" for
+# "TREMBLAY-⏎AUCLAIR".
+REST_OF_WORD = re.compile(r"(?:(?<=-)\s*|-[ \t]*\r?\n\s*)[\w'’]+(?:-[\w'’]+)*")
+
+
+def whole_word(text: str, start: int, end: int) -> int:
+    """End of a located name, completed if it was cut after a hyphen."""
+    end = start + len(text[start:end].rstrip())
+    rest = REST_OF_WORD.match(text, end)
+    return rest.end() if rest else end
 
 
 # --- Detection ----------------------------------------------------------------------------
@@ -649,6 +664,9 @@ def entities_from_strings(
                     # The value follows the completed address: the label must restore all of it.
                     start, end = address_bounds(text, *m.span())
                     entity = Entity(start, end, category, normalize_text(text[start:end]))
+                elif category in TEXTUAL:
+                    end = whole_word(text, *m.span())
+                    entity = Entity(m.start(), end, category, normalize_text(text[m.start() : end]))
                 else:
                     entity = Entity(m.start(), m.end(), category, value)
                 found.append(entity)

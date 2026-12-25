@@ -27,7 +27,14 @@ from pydantic_ai.framing import register_tag, wrap
 from pydantic_ai.models import Model
 from pydantic_ai.models.openai import OpenAIChatModelSettings
 
-from deid_roundtrip.masking import Entity, combine, detect, entities_from_strings
+from deid_roundtrip.masking import (
+    Entity,
+    combine,
+    detect,
+    entities_from_strings,
+    normalize_text,
+)
+from deid_roundtrip.places import READABLE_PLACES
 
 # Annotation rules from data/README.md, passed on to the model.
 CATEGORIES = (
@@ -136,6 +143,13 @@ class LLMDetection:
     entities: list[Entity]  # rules and LLM merged, without overlap
     strings: list[tuple[str, str]]  # what the LLM returned
     rejected: list[tuple[str, str]]  # not found, too short, or readable places
+
+    def lost(self) -> list[tuple[str, str]]:
+        """Strings that mask nothing, without the places left readable on purpose."""
+        return [
+            (c, t) for c, t in self.rejected
+            if not (c == "LIEU" and normalize_text(t) in READABLE_PLACES)
+        ]  # fmt: skip
 
 
 def detect_with_llm(text: str, agent: Agent[None, Renseignements]) -> LLMDetection:

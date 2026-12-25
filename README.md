@@ -11,7 +11,7 @@ De-identify a document on your own machine, use the copy with the AI of your cho
 
 ## Status
 
-The three commands work: mask, approve, restore. `mask` reads text files (`.txt`, `.md`) and Word files (`.docx`). The copy is always a plain text: the Word file itself, with its author, comments and deleted passages, is never handed over. Next steps: see [docs/plan.md](docs/plan.md).
+The three commands work: mask, approve, restore. `mask` reads text files (`.txt`, `.md`), Word files (`.docx`) and PDFs that hold text (`.pdf`), not scans yet. The copy is always a plain text: the file itself, with its author, comments and deleted passages, is never handed over. Next steps: see [docs/plan.md](docs/plan.md).
 
 ## How it works
 

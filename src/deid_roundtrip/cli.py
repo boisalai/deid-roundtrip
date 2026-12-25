@@ -1,7 +1,7 @@
 """The commands.
 
 Usage:
-    uv run --env-file .env deid mask document.txt --folder dossier_01
+    uv run --env-file .env deid mask document.pdf --folder dossier_01
     uv run deid approve document_1 --folder dossier_01
     uv run deid restore answer.md --folder dossier_01
 """
@@ -17,9 +17,9 @@ from typing import get_args
 from pydantic_ai.exceptions import AgentRunError
 
 from deid_roundtrip.folder import Folder, FolderError
-from deid_roundtrip.llm_detector import create_masking_agent, llm_detector
+from deid_roundtrip.llm_detector import create_masking_agent, detect_with_llm
 from deid_roundtrip.local_model import build_model
-from deid_roundtrip.masking import Category, IncompleteMasking, LabelConflict
+from deid_roundtrip.masking import Category, Entity, IncompleteMasking, LabelConflict
 from deid_roundtrip.review import Review, ReviewError
 
 REVIEW_HELP = """\
@@ -31,7 +31,14 @@ quit                    leave without approving; your corrections are lost"""
 
 
 def mask_command(document: Path, folder: str) -> None:
-    detector = llm_detector(create_masking_agent(build_model()))
+    agent = create_masking_agent(build_model())
+    lost: list[tuple[str, str]] = []
+
+    def detector(text: str) -> list[Entity]:
+        detection = detect_with_llm(text, agent)
+        lost.extend(detection.lost())
+        return detection.entities
+
     print("The local model is reading the document…", file=sys.stderr)
     copy = Folder(folder).mask_document(document, detector)
     counts = Counter(e.category for e in copy.masked.entities)
@@ -40,7 +47,10 @@ def mask_command(document: Path, folder: str) -> None:
     print(f"Masked: {counts.total()} passages" + (f" ({detail})" if detail else ""))
     if copy.left_out:
         kinds = (f"{kind} ({n})" for kind, n in sorted(copy.left_out.items()))
-        print(f"Not copied from the Word file: {', '.join(kinds)}")
+        print(f"Not copied from the file: {', '.join(kinds)}")
+    if lost:  # counted, never shown: the value may still be readable in the copy
+        kinds = (f"{category} {n}" for category, n in Counter(c for c, _ in lost).most_common())
+        print(f"Seen by the model but not found in the text, look for them: {', '.join(kinds)}")
     print("Read the copy before giving it to anyone: the tool can miss a value.")
 
 
@@ -102,7 +112,9 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="deid", description="De-identify, then restore.")
     commands = parser.add_subparsers(dest="command", required=True)
     masking = commands.add_parser("mask", help="write a masked copy; the original is not modified")
-    masking.add_argument("document", type=Path, help="Word file (.docx) or text file (.txt, .md)")
+    masking.add_argument(
+        "document", type=Path, help="Word file (.docx), PDF with text, or text file (.txt, .md)"
+    )
     masking.add_argument(
         "--folder", required=True, help="documents of one folder share their labels: dossier_01"
     )

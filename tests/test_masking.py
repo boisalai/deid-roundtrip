@@ -358,3 +358,25 @@ def test_deed_masked_then_restored(deed, annotations):
         re.sub(r"[\s-]", "", normalize_text(t)) for t in (text, restore(result.text, result.labels))
     )
     assert after == before
+
+
+# --- Names that touch a note mark, or cut at the end of a line ----------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "string", "expected"),
+    [
+        ("à Lévis.1Jean ROY vend", "Jean ROY", "à Lévis.1[] vend"),
+        ("Jean ROY2 vend", "Jean ROY", "[]2 vend"),
+        ("Jean ROYER vend", "Jean ROY", "Jean ROYER vend"),  # another name
+        ("Jean ROY-\nCÔTÉ vend", "Jean ROY-", "[] vend"),
+        ("Jean ROY-\nCÔTÉ vend", "Jean ROY", "[] vend"),
+        ("Jean ROY-CÔTÉ vend", "Jean ROY-", "[] vend"),
+        ("Jean ROY -\nle vendeur", "Jean ROY", "[] -\nle vendeur"),  # a dash, not a hyphen
+    ],
+)
+def test_a_name_is_found_whole(text, string, expected):
+    entities, _ = entities_from_strings(text, [("PERSONNE", string)])
+    for e in sorted(entities, key=lambda e: -e.start):
+        text = text[: e.start] + "[]" + text[e.end :]
+    assert text == expected

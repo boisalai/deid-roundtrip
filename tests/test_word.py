@@ -180,7 +180,7 @@ def test_mask_a_word_file(word, tmp_path, monkeypatch, capsys):
     assert copy.read_text(encoding="utf-8") == "[PERSONNE_1], [TELEPHONE_1]\n"
     assert file.read_bytes() == before
     shown = capsys.readouterr().out
-    assert "Not copied from the Word file: images (1)" in shown and "ousseau" not in shown
+    assert "Not copied from the file: images (1)" in shown and "ousseau" not in shown
 
 
 def test_a_text_file_gets_plain_characters_too(tmp_path, monkeypatch):

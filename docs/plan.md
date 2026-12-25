@@ -1,6 +1,6 @@
 # Plan: de-identify a document, then restore the answer
 
-> Status on 2026-12-25: steps 1 to 4 are done, the local part of step 5, and Word in step 6. Next: the first trial with an external AI, by Alain.
+> Status on 2026-12-25: steps 1 to 4 are done, the local part of step 5, and in step 6 Word and PDF with text. Next: the first trial with an external AI, by Alain.
 
 **Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in.
 
@@ -46,7 +46,12 @@
       - Word computes the numbers of its lists, they are not in the text: each becomes a dash. A reference to "paragraph 3 b)" can therefore lose its target.
       - No-break spaces and hyphens become plain ones, in text files too: they hid phone numbers, postal codes and court files from the rules. The 8 deeds and the messages hold none, so the scores stand.
       - Checked on 17 files made from the deeds by macOS, LibreOffice and Pandoc: same words as the source. Deed 20 in Word: no annotated value left. **Not checked yet**: a file saved by Microsoft Word itself.
-   - [ ] PDF with text.
+   - [x] PDF with text, read by PDFium, the engine of Chrome (`pypdfium2`, no other dependency). `pypdf` was tried first: on the PDFs of LibreOffice it altered letters and digits, and an altered number escapes the rules.
+      - A scanned page is counted, not read; a PDF without any text is refused. Also counted: images, comments, form fields, embedded files, characters that the font does not translate.
+      - The trial found a leak, now closed for every format: a name glued to the mark of a note ("Lévis.1Jean-Philippe") or cut after a hyphen ("TREMBLAY-⏎AUCLAIR") stayed readable, without a word. Such names are now found whole, and `deid mask` counts what the model saw but the code did not find.
+      - Measured before and after on the same answers of Qwen4: same scores on the 8 deeds and the 17 messages.
+      - Checked on 15 PDFs made from the deeds by LibreOffice, LaTeX and Chrome: every word of the source. Deeds 20 and 23 in PDF: no annotated value left. **Not checked yet**: a PDF saved by Microsoft Word.
+      - The header or footer that a program adds can hold the name or the folder of a file: the tool does not mask it.
    - [ ] Scanned PDF.
    - [ ] Excel.
 
