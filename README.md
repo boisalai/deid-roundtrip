@@ -11,7 +11,7 @@ De-identify a document on your own machine, use the copy with the AI of your cho
 
 ## Status
 
-The masking engine and its evaluation work. The commands to mask, approve and restore a document are not written yet: see [docs/plan.md](docs/plan.md).
+The command that masks a text file works. The commands to approve a copy and to restore an answer are not written yet: see [docs/plan.md](docs/plan.md).
 
 ## How it works
 
@@ -30,8 +30,11 @@ uv run pytest
 uv run python -m deid_roundtrip.evaluation
 ```
 
-To use the local model, copy `.env.example` to `.env`, fill it in, start the server, then:
+To use the local model, copy `.env.example` to `.env`, fill it in and start the server. To mask a document, then to measure detection:
 
 ```bash
+uv run --env-file .env deid mask document.txt --folder dossier_01
 uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm
 ```
+
+The copy goes to `~/Depersonnalisation/dossier_01/to_review/`. Documents of one folder share their labels. Give an AI the approved copy only, never `table.json`, which holds the real values.

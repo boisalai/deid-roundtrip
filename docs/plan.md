@@ -1,6 +1,6 @@
 # Plan: de-identify a document, then restore the answer
 
-> Status on 2026-12-25: step 1 is done. Next: step 2, the command that masks a document.
+> Status on 2026-12-25: steps 1 and 2 are done. Next: step 3, approving a copy in the terminal.
 
 **Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in.
 
@@ -21,6 +21,9 @@
    - Measured with Qwen4 on the 8 deeds: 78 places out of 78, every name and address, nothing masked in excess. The prompt was tuned on these deeds, so the score is optimistic. On 8 other deeds of Instrumentum, a search for place clues and party names found nothing left.
    - Known miss: in deed 22, a page header cuts a price in two, and its first words stay readable.
 2. **Mask**: a command that writes the copy and the label table. The original is never modified.
+   - [x] `deid mask document.txt --folder dossier_01`. If the model does not answer or a detected value remains, nothing is written.
+   - Copies are numbered (`document_1.txt`), because a file name often holds a client's name. The table remembers which original each one comes from.
+   - An existing copy is never overwritten: delete it to mask the document again.
 3. **Approve**, in the terminal: mask a passage the tool missed, or reveal a price, a place or a date.
    - One line is added to the register: which copy, when, by whom, and what was changed. It holds no real value.
 4. **Restore**: a command that writes the answer with the real values in a new file.
@@ -47,4 +50,7 @@
 
 ## Where the files go
 
-`~/Depersonnalisation/dossier_01/` holds the copies, the label tables and the register: outside git, Syncthing and iCloud.
+`~/Depersonnalisation/dossier_01/` holds the copies, the label table and the register: outside git, Syncthing and iCloud. Only the owner of the session can read them.
+
+- `table.json`: the label table, with the real values. It never leaves this Mac.
+- `to_review/`: the copies nobody has approved yet.

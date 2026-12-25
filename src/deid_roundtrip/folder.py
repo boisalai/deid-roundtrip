@@ -1,0 +1,110 @@
+"""A folder on disk, outside the repository: its table and its copies.
+
+    ~/Depersonnalisation/dossier_01/
+        table.json                  the real values: never leaves this machine
+        to_review/document_1.txt    the copies, not approved yet
+
+Copies are numbered, because the name of a file often holds the name of a client. Only the owner
+of the session can read these files.
+"""
+
+import os
+import re
+import tempfile
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+from pydantic import BaseModel, ValidationError
+
+from deid_roundtrip.masking import Entity, LabelEntry, Labels, Masked, mask
+
+ROOT = Path.home() / "Depersonnalisation"
+TEXT_FILES = {".txt", ".md"}
+
+
+class FolderError(Exception):
+    """The command cannot go on; the message holds no text from the document."""
+
+
+class Table(BaseModel):
+    documents: dict[str, str] = {}  # "document_1" -> path of the original
+    labels: dict[str, LabelEntry] = {}
+
+    def name_of(self, source: str) -> str:
+        """The number this original already has, or the next one."""
+        for name, path in self.documents.items():
+            if path == source:
+                return name
+        numbers = [int(name.rsplit("_", 1)[1]) for name in self.documents]
+        return f"document_{max(numbers, default=0) + 1}"
+
+
+@dataclass(frozen=True)
+class Copy:
+    path: Path
+    masked: Masked
+
+
+class Folder:
+    def __init__(self, name: str) -> None:
+        if not re.fullmatch(r"[\w-]+", name):
+            raise FolderError("a folder name holds only letters, digits, hyphens and underscores")
+        self.path = ROOT / name
+        self.table_file = self.path / "table.json"
+        self.to_review = self.path / "to_review"
+
+    def read_table(self) -> Table:
+        if not self.table_file.exists():
+            return Table()
+        try:
+            return Table.model_validate_json(self.table_file.read_text(encoding="utf-8"))
+        except (ValidationError, UnicodeDecodeError):  # their message would show real values
+            raise FolderError(f"{self.table_file} is damaged: nothing was changed") from None
+
+    def mask_document(self, source: Path, detector: Callable[[str], list[Entity]]) -> Copy:
+        """Writes the masked copy and completes the table. The original is only read."""
+        text = read_text(source)
+        table = self.read_table()
+        original = str(source.resolve())
+        name = table.name_of(original)
+        path = self.to_review / f"{name}.txt"
+        if path.exists():
+            raise FolderError(f"{path} already exists: delete it to mask this document again")
+        masked = mask(text, Labels(table.labels), detector)
+
+        for directory in (ROOT, self.path, self.to_review):
+            directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # The table first: a copy without its table could never be restored.
+        completed = Table(
+            documents=table.documents | {name: original}, labels=masked.labels.entries
+        )
+        write_private(self.table_file, completed.model_dump_json(indent=2))
+        write_private(path, masked.text)
+        return Copy(path, masked)
+
+
+def read_text(source: Path) -> str:
+    if source.suffix.lower() not in TEXT_FILES:
+        raise FolderError(f"only text files for now ({', '.join(sorted(TEXT_FILES))})")
+    try:
+        text = source.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        raise FolderError("this file is not in UTF-8: save it again in that encoding") from None
+    except OSError as error:
+        raise FolderError(f"cannot read this file: {error.strerror}") from None
+    if not text.strip():
+        raise FolderError("this file is empty")
+    return text
+
+
+def write_private(file: Path, content: str) -> None:
+    """Writes the whole file or nothing, readable by the owner only."""
+    descriptor, temporary = tempfile.mkstemp(dir=file.parent)  # created with mode 600
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+            stream.write(content)
+        os.replace(temporary, file)
+    except BaseException:
+        os.unlink(temporary)
+        raise
