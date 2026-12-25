@@ -34,6 +34,19 @@ SPLIT_WORD = re.compile(r"([^\W\d_]+)-[ \t]*\r?\n[ \t]*([^\W\d_]+)")
 POSSIBLE_BREAK = r"(?:-[ \t]*\r?\n[ \t]*)?"
 
 
+# No-break spaces and hyphens, which Word inserts by itself, hide a phone number or a postal code
+# from the rules. Invisible characters would cut a name in two.
+PLAIN_CHARACTERS = str.maketrans(
+    dict.fromkeys("\u00a0\u2007\u202f", " ")
+    | dict.fromkeys("\u2010\u2011", "-")
+    | dict.fromkeys("\u00ad\u200b\u200c\u200d\u2060\ufeff", None)
+)
+
+
+def plain_characters(text: str) -> str:
+    return text.translate(PLAIN_CHARACTERS)
+
+
 def strip_accents(word: str) -> str:
     decomposed = unicodedata.normalize("NFD", word)
     return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()

@@ -1,6 +1,6 @@
 # Plan: de-identify a document, then restore the answer
 
-> Status on 2026-12-25: steps 1 to 4 are done, and the local part of step 5. Next: the first trial with an external AI, by Alain.
+> Status on 2026-12-25: steps 1 to 4 are done, the local part of step 5, and Word in step 6. Next: the first trial with an external AI, by Alain.
 
 **Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in.
 
@@ -41,6 +41,14 @@
    - **Indirect clues stay readable**, and the score does not count them: the area of a lot, a profession, a family situation, a neighbouring gas station.
    - **Lenders are masked too**, decided on 2026-12-25: most of their names hold a region ("CAISSE D'ÉCONOMIE SAGUENAY-FJORD"). They get a `[SOCIETE_1]` label like any company. Measured again with the new prompt: 18 company names out of 18 in the 8 deeds, nothing else lost, one harmless extra ("Caisse populaire" alone). In 5 deeds outside the annotated set, no lender was left.
 6. **Other formats**, one at a time: Word, PDF with text, scanned PDF, Excel.
+   - [x] Word (`.docx`), read with the standard library, no new dependency. The copy and the restored answer are plain texts: a Word file keeps its author, comments and deleted passages.
+      - Read: paragraphs, tables, text boxes, headers, footers, footnotes. Left out, and counted on screen: comments, deleted passages, images, charts, embedded files. An image can hold a name: the count tells the reader to look.
+      - Word computes the numbers of its lists, they are not in the text: each becomes a dash. A reference to "paragraph 3 b)" can therefore lose its target.
+      - No-break spaces and hyphens become plain ones, in text files too: they hid phone numbers, postal codes and court files from the rules. The 8 deeds and the messages hold none, so the scores stand.
+      - Checked on 17 files made from the deeds by macOS, LibreOffice and Pandoc: same words as the source. Deed 20 in Word: no annotated value left. **Not checked yet**: a file saved by Microsoft Word itself.
+   - [ ] PDF with text.
+   - [ ] Scanned PDF.
+   - [ ] Excel.
 
 ## It works if
 

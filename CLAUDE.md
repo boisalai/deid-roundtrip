@@ -24,7 +24,7 @@ A local tool that de-identifies a document, then restores the real values in the
 uv sync                                                      # install
 uv run pytest                                                # tests, offline
 uv run ruff check . && uv run ruff format .                  # quality
-uv run --env-file .env deid mask document.txt --folder dossier_01   # writes to ~/Depersonnalisation/
+uv run --env-file .env deid mask document.docx --folder dossier_01  # .docx, .txt or .md; writes to ~/Depersonnalisation/
 uv run deid approve document_1 --folder dossier_01           # read, correct, approve
 uv run deid restore answer.md --folder dossier_01            # real values back, in restored/
 uv run python -m deid_roundtrip.evaluation [--detail]        # score, rules alone

@@ -21,9 +21,12 @@ from pathlib import Path
 from pydantic import BaseModel, ValidationError
 
 from deid_roundtrip.masking import Entity, LabelEntry, Labels, Masked, mask, restorable, restore
+from deid_roundtrip.word import NotWord, read_word
+from deid_roundtrip.words import plain_characters
 
 ROOT = Path.home() / "Depersonnalisation"
 TEXT_FILES = {".txt", ".md"}
+WORD_FILES = {".docx"}
 
 
 class FolderError(Exception):
@@ -47,6 +50,7 @@ class Table(BaseModel):
 class Copy:
     path: Path
     masked: Masked
+    left_out: dict[str, int]  # what a Word file holds besides its text: "image" -> 2
 
 
 @dataclass(frozen=True)
@@ -77,7 +81,7 @@ class Folder:
 
     def mask_document(self, source: Path, detector: Callable[[str], list[Entity]]) -> Copy:
         """Writes the masked copy and completes the table. The original is only read."""
-        text = read_text(source)
+        text, left_out = read_document(source)
         table = self.read_table()
         original = str(source.resolve())
         name = table.name_of(original)
@@ -95,7 +99,7 @@ class Folder:
         )
         write_private(self.table_file, completed.model_dump_json(indent=2))
         write_private(path, masked.text)
-        return Copy(path, masked)
+        return Copy(path, masked, left_out)
 
     def restore_answer(self, source: Path) -> Restored:
         """Writes the answer with the real values in a new file. The answer is only read."""
@@ -117,9 +121,26 @@ class Folder:
         return Restored(path, count, left)
 
 
-def read_text(source: Path) -> str:
+def read_document(source: Path) -> tuple[str, dict[str, int]]:
+    """The text to mask, in plain characters, and what was left out of it."""
+    left_out: dict[str, int] = {}
+    if source.suffix.lower() in WORD_FILES:
+        try:
+            text, left_out = read_word(source)
+        except NotWord as error:
+            raise FolderError(f"cannot read this Word file: {error}") from None
+        except OSError as error:
+            raise FolderError(f"cannot read this file: {error.strerror}") from None
+        if not text.strip():
+            raise FolderError("this Word file holds no text")
+    else:
+        text = read_text(source, TEXT_FILES | WORD_FILES)
+    return plain_characters(text), left_out
+
+
+def read_text(source: Path, accepted: set[str] = TEXT_FILES) -> str:
     if source.suffix.lower() not in TEXT_FILES:
-        raise FolderError(f"only text files for now ({', '.join(sorted(TEXT_FILES))})")
+        raise FolderError(f"this kind of file is not read yet, only {', '.join(sorted(accepted))}")
     try:
         text = source.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:

@@ -109,7 +109,8 @@ def test_a_folder_stays_under_the_root(deed, name):
 
 def test_unreadable_documents_are_refused(tmp_path):
     cases = {
-        "deed.docx": (b"PK", "only text files"),
+        "deed.pdf": (b"%PDF", "not read yet, only .docx, .md, .txt"),
+        "deed.docx": (b"not a zip", "damaged, protected by a password"),
         "latin.txt": ("né à Lévis".encode("cp1252"), "UTF-8"),
         "empty.txt": (b" \n", "empty"),
         "masked.txt": (b"already [LOT_1]", "already contains"),
