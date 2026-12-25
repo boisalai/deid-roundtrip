@@ -1,6 +1,6 @@
 # Plan: de-identify a document, then restore the answer
 
-> Status on 2026-12-25: steps 1 and 2 are done. Next: step 3, approving a copy in the terminal.
+> Status on 2026-12-25: steps 1 to 3 are done. Next: step 4, the command that restores an answer.
 
 **Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in.
 
@@ -19,13 +19,16 @@
    - [x] Numbered labels, prices, dates (rules alone).
    - [x] Places: Qwen4 finds them. Rules handle the city of Québec, which must not be confused with the province, and French streets without a number.
    - Measured with Qwen4 on the 8 deeds: 78 places out of 78, every name and address, nothing masked in excess. The prompt was tuned on these deeds, so the score is optimistic. On 8 other deeds of Instrumentum, a search for place clues and party names found nothing left.
-   - Known miss: in deed 22, a page header cuts a price in two, and its first words stay readable.
+   - Known miss: in deed 22, a page header cuts a price in two, and its first words stay readable. The reader can mask them during the approval.
 2. **Mask**: a command that writes the copy and the label table. The original is never modified.
    - [x] `deid mask document.txt --folder dossier_01`. If the model does not answer or a detected value remains, nothing is written.
    - Copies are numbered (`document_1.txt`), because a file name often holds a client's name. The table remembers which original each one comes from.
    - An existing copy is never overwritten: delete it to mask the document again.
 3. **Approve**, in the terminal: mask a passage the tool missed, or reveal a price, a place or a date.
    - One line is added to the register: which copy, when, by whom, and what was changed. It holds no real value.
+   - [x] `deid approve document_1 --folder dossier_01` shows the copy, then waits for `mask`, `reveal`, `show`, `approve` or `quit`. Passages are typed at this prompt, never in the command, which the shell would remember.
+   - Names, addresses and numbers can never be revealed.
+   - The register keeps a fingerprint (SHA-256) of the approved copy. If the file changed during the review, the approval is refused.
 4. **Restore**: a command that writes the answer with the real values in a new file.
    - An unknown label is reported, never guessed.
 5. **Trial** on three fictitious deeds, whose prices, places and dates will be annotated. The first trial with an external AI needs Alain's agreement.
@@ -54,3 +57,5 @@
 
 - `table.json`: the label table, with the real values. It never leaves this Mac.
 - `to_review/`: the copies nobody has approved yet.
+- `approved/`: the copies a person has approved, the only ones to give to an AI.
+- `register.jsonl`: one line per approval.

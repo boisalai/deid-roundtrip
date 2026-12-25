@@ -2,7 +2,9 @@
 
     ~/Depersonnalisation/dossier_01/
         table.json                  the real values: never leaves this machine
-        to_review/document_1.txt    the copies, not approved yet
+        to_review/document_1.txt    the copies nobody has approved yet
+        approved/document_1.txt     the copies a person has approved
+        register.jsonl              one line per approval, without any real value
 
 Copies are numbered, because the name of a file often holds the name of a client. Only the owner
 of the session can read these files.
@@ -53,6 +55,8 @@ class Folder:
         self.path = ROOT / name
         self.table_file = self.path / "table.json"
         self.to_review = self.path / "to_review"
+        self.approved = self.path / "approved"
+        self.register_file = self.path / "register.jsonl"
 
     def read_table(self) -> Table:
         if not self.table_file.exists():
@@ -69,8 +73,9 @@ class Folder:
         original = str(source.resolve())
         name = table.name_of(original)
         path = self.to_review / f"{name}.txt"
-        if path.exists():
-            raise FolderError(f"{path} already exists: delete it to mask this document again")
+        for copy in (path, self.approved / path.name):
+            if copy.exists():
+                raise FolderError(f"{copy} already exists: delete it to mask this document again")
         masked = mask(text, Labels(table.labels), detector)
 
         for directory in (ROOT, self.path, self.to_review):
@@ -96,6 +101,12 @@ def read_text(source: Path) -> str:
     if not text.strip():
         raise FolderError("this file is empty")
     return text
+
+
+def append_private(file: Path, line: str) -> None:
+    descriptor = os.open(file, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+        stream.write(line + "\n")
 
 
 def write_private(file: Path, content: str) -> None:

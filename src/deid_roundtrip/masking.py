@@ -714,3 +714,49 @@ def restore(text: str, labels: Labels) -> str:
         return entry.surface if entry else m.group()
 
     return LABEL_TO_RESTORE.sub(original, text)
+
+
+# --- Corrections by the reader ------------------------------------------------------------
+
+
+def canonical_value(category: Category, passage: str) -> str:
+    """Value of a passage given by hand: the one the rules would give it, so the same label."""
+    if category in ("PRIX", "DATE"):
+        finds = find_prices(passage) if category == "PRIX" else find_dates(passage)
+        whole = [v for start, end, v in finds if passage[start:end].strip() == passage.strip()]
+        return whole[0] if whole else normalize_text(passage)
+    return normalize(category, passage) or normalize_text(passage)
+
+
+def mask_passage(text: str, labels: Labels, category: Category, passage: str) -> Masked:
+    """Masks every occurrence of a passage the tool missed, whatever its case and line breaks."""
+    if LABEL_TO_RESTORE.search(passage):
+        raise LabelConflict("the passage contains a label")
+    value = canonical_value(category, passage)
+    labels = Labels(dict(labels.entries))
+    taken = [m.span() for m in LABEL.finditer(text)]
+    pieces, position, entities = [], 0, []
+    for m in text_pattern(normalize_text(passage)).finditer(text) if passage.strip() else ():
+        start, end = m.start(), m.start() + len(m.group().rstrip())
+        if any(s < end and start < e for s, e in taken):
+            continue
+        entities.append(Entity(start, end, category, value))
+        pieces += [text[position:start], labels.add(category, value, text[start:end])]
+        position = end
+    return Masked("".join([*pieces, text[position:]]), labels, entities)
+
+
+def reveal(text: str, labels: Labels, name: str) -> tuple[str, int]:
+    """Puts back one value, in all its forms: [PRIX_1] and [PRIX_1b] show the same amount."""
+    shown = labels.entries[name]
+    count = 0
+
+    def original(m: re.Match) -> str:
+        nonlocal count
+        entry = labels.entries.get(m.group())
+        if entry is None or (entry.category, entry.value) != (shown.category, shown.value):
+            return m.group()
+        count += 1
+        return entry.surface
+
+    return LABEL.sub(original, text), count
