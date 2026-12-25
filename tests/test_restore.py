@@ -52,11 +52,26 @@ def test_masked_approved_then_restored_is_the_original(dossier):
 
 
 def test_unknown_and_altered_labels_are_reported_never_guessed(dossier, tmp_path, capsys):
-    altered = ["[LOT_9]", "[PRIX_1c]", "[LOT 1]", "[lot_1]", r"PRIX\_1", "[VENDEUR_1]"]
+    altered = ["[LOT_9]", "[PRIX_1c]", "[LOT 1]", "[lot_1]", "[VENDEUR_1]"]
     restore(answer(tmp_path, "[LOT_1] ; " + " ; ".join(altered)))
     text = (dossier.restored / "answer.md").read_text(encoding="utf-8")
     assert text == "4 377 219 ; " + " ; ".join(altered)
     assert f"unknown or altered: {', '.join(altered)}" in capsys.readouterr().out
+
+
+def test_a_label_escaped_by_markdown_is_the_same_label(dossier, tmp_path, capsys):
+    restore(answer(tmp_path, r"\[LOT\_1\], [LOT\_1], LOT\_1, [LOT\_9], [PRIX\_1 en lettres]"))
+    text = (dossier.restored / "answer.md").read_text(encoding="utf-8")
+    assert text == r"4 377 219, 4 377 219, 4 377 219, [LOT\_9], [PRIX\_1 en lettres]"
+    assert r"unknown or altered: [LOT\_9], [PRIX\_1 en lettres]" in capsys.readouterr().out
+
+
+def test_a_label_in_plain_words_is_reported_never_replaced():
+    labels = Labels()
+    labels.add("SOCIETE", "x inc.", "X INC.")
+    labels.add("LOT", "4377219", "4 377 219")
+    text = "Société 1 vend ; Personne 1 achète le lot 1."
+    assert restorable(text, labels) == (0, ["Société 1"])  # no [PERSONNE_1], and "lot 1" is text
 
 
 def test_brackets_that_hold_more_than_a_label_are_reported_in_full(dossier):

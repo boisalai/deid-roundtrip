@@ -2,7 +2,7 @@
 
 > Status on 2026-12-25: steps 1 to 5 are done, and in step 6 Word, PDF with text and scanned PDF. Left: Excel, only if the need is confirmed.
 
-**Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in.
+**Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in. A shorter name ("Rousseau", "G. Rousseau") takes the number of the person and a letter.
 
 **Goal**: a tool on the Mac replaces the real values with labels, then puts them back in the answer. It knows nothing about the AI used in between.
 
@@ -59,6 +59,12 @@
       - Measured before and after on the same answers of Qwen4: same scores on the 8 deeds and the 17 messages.
       - Known limit: a header or a footer between two pages can still separate a number from the words that announce it.
    - [ ] Excel.
+7. **Three ideas from DocCloak**, a similar tool that runs in the browser (read on 2026-12-25). Ideas only, no code: its application is under AGPL-3.0.
+   - [x] One person, one number: "Rousseau", "Gilles" or "G. Rousseau" get `[PERSONNE_1b]`, `[PERSONNE_1c]`… when "Gilles Rousseau" is `[PERSONNE_1]`. Before, the outside AI saw as many people as ways to write the name. The label stays separate if two people of the folder share the name, or if the first and last names are both there ("Jean Roy", "Jean Paul Roy"): nothing is guessed.
+   - [x] Memory of the folder: the code looks in each new document for the names, addresses, places and numbers of the table, in case Qwen4 misses them. Prices and dates are left to the rules.
+   - [x] A label escaped by Markdown (`[PERSONNE\_1]`) is restored; "Personne 1" in plain words is reported, never replaced.
+   - Measured on the same answers of Qwen4: same scores. With the 8 deeds and the 17 messages in one folder, no false link and nothing masked in excess. If Qwen4 found nothing in documents whose values are all known, the memory alone would mask every name, company, address and place (rules alone: only 6 places).
+   - Known limit: a short name met before the full one, in an earlier document, keeps its own number there.
 
 ## It works if
 

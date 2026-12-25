@@ -93,13 +93,52 @@ class LabelConflict(Exception):
 
 # --- Labels -------------------------------------------------------------------------------
 
-_LABEL_NAME = (
-    rf"(?:{'|'.join(sorted(get_args(Category), key=len, reverse=True))})_[1-9]\d*[a-z]{{0,2}}"
-)
-LABEL = re.compile(rf"\[{_LABEL_NAME}\]")
+_CATEGORIES = "|".join(sorted(get_args(Category), key=len, reverse=True))
+LABEL = re.compile(rf"\[(?:{_CATEGORIES})_[1-9]\d*[a-z]{{0,2}}\]")
 # When restoring, a label is also recognized without its brackets: a model sometimes drops them
-# ("PERSONNE_1" as a search string). Only a label from the table counts.
-LABEL_TO_RESTORE = re.compile(rf"\[({_LABEL_NAME})\]|(?<![\w\[])({_LABEL_NAME})(?![\w\]])")
+# ("PERSONNE_1" as a search string). So is a label whose signs are escaped, as Markdown does
+# ("[PERSONNE\\_1]"): it is the same label. Only a label from the table counts.
+_NAME_TO_RESTORE = rf"(?:{_CATEGORIES})\\?_[1-9]\d*[a-z]{{0,2}}"
+LABEL_TO_RESTORE = re.compile(
+    rf"\\?\[({_NAME_TO_RESTORE})\\?\]|(?<![\w\[])({_NAME_TO_RESTORE})(?![\w\]\\])"
+)
+
+
+def label_in(m: re.Match) -> str:
+    """The label found by LABEL_TO_RESTORE, as it stands in the table."""
+    return f"[{(m.group(1) or m.group(2)).replace(chr(92), '')}]"
+
+
+# --- Several ways to name one person
+
+NAMES = ("PERSONNE", "PROFESSIONNEL")
+TITLES = {"m.", "mr", "mr.", "mme", "mrs", "mrs.", "ms", "ms.", "me", "mtre", "monsieur", "madame"}
+
+
+def is_part_of(short: str, whole: str) -> bool:
+    """Is it a shorter way to write this name? "rousseau", "gilles", "g. rousseau", "rousseau g."
+    for "gilles rousseau". Both are normalized; at least one word must be written in full.
+
+    "jean roy" is not a part of "jean paul roy": a first name with a last name is a whole name, and
+    a father and his son must not become one person."""
+    left = whole.split()
+    in_full = False
+    parts = [word for word in short.split() if word not in TITLES]
+    if len(left) < 2 or short == whole or len(parts) > len(left):
+        return False
+    if left[0] in parts and left[-1] in parts:
+        return False
+    for part in sorted(parts, key=lambda word: word not in left):  # whole words first
+        initials = {w[0] + ".": w for w in reversed(left)}
+        initials |= {"-".join(p[:1] + "." for p in w.split("-")): w for w in reversed(left)}
+        if part in left:
+            left.remove(part)
+            in_full = in_full or len(part) >= MIN_STRING_LENGTH
+        elif part in initials:
+            left.remove(initials[part])
+        else:
+            return False
+    return in_full
 
 
 def written_form(category: str, surface: str) -> str:
@@ -120,13 +159,19 @@ def form_suffix(rank: int) -> str:
 
 # What looks like a label, even altered or invented by a model: "[PERSONNE 1]", "PRIX\\_1",
 # "[VENDEUR_1]". Without brackets the underscore is required: "lot 12" is plain text.
-_CATEGORY = "|".join(sorted(get_args(Category), key=len, reverse=True))
 LOOKS_LIKE_A_LABEL = re.compile(
-    rf"\[\s*(?:{_CATEGORY})[\s\\_-]*\d+\w*\s*\]|(?<!\w)(?:{_CATEGORY})\\?_\d+\w*"
+    rf"\[\s*(?:{_CATEGORIES})[\s\\_-]*\d+\w*\s*\]|(?<!\w)(?:{_CATEGORIES})\\?_\d+\w*"
     r"|(?-i:\[[A-ZÀ-Ý_]+_\d+\w*\])",
     re.IGNORECASE,
 )
 BRACKETS = re.compile(r"\[[^\[\]\n]*\]")
+# "Personne 1" in plain words: reported if the table holds [PERSONNE_1], never replaced. Not for
+# the other categories: "lot 1" or "date 1" is ordinary text.
+IN_PLAIN_WORDS = re.compile(
+    r"(?<![\w\[])(personne|professionnel|soci[ée]t[ée]|adresse|lieu)[ \u00a0-]"
+    r"(\d+[a-z]{0,2})(?!\w)",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -143,32 +188,61 @@ class Labels:
     entries: dict[str, LabelEntry] = field(default_factory=dict)  # label -> what it stands for
 
     def __post_init__(self) -> None:
-        self._names: dict[tuple[str, str, str], str] = {}  # category, value, form -> label
+        # category, value, form, number -> label
+        self._names: dict[tuple[str, str, str, str], str] = {}
         self._numbers: dict[tuple[str, str], str] = {}  # category, value -> number
         self._counts: dict[str, int] = {}
+        self._people: dict[tuple[Category, str], str] = {}  # category, value -> original form
         for name, e in self.entries.items():
-            number = re.search(r"_(\d+)[a-z]*\]$", name).group(1)
-            self._names[e.category, e.value, written_form(e.category, e.surface)] = name
-            self._numbers[e.category, e.value] = number
+            number, suffix = re.search(r"_(\d+)([a-z]*)\]$", name).groups()
+            self._names[e.category, e.value, written_form(e.category, e.surface), number] = name
+            if not suffix:  # "[PERSONNE_1b]" can be a part of the name that holds number 1
+                self._numbers[e.category, e.value] = number
             self._counts[e.category] = max(int(number), self._counts.get(e.category, 0))
+            self.expect(e.category, e.value, e.surface)
+
+    def expect(self, category: Category, value: str, surface: str) -> None:
+        """Makes a name known before it gets its label: "Rousseau" can come before
+        "Gilles Rousseau" in the text."""
+        if category in NAMES:
+            self._people.setdefault((category, value), surface)
+
+    def _whole_name(self, category: Category, value: str) -> str | None:
+        """The only person of the folder that this shorter name can stand for. None if there are
+        two (a father and his daughter): the label then stays separate, nothing is guessed."""
+        if category not in NAMES:
+            return None
+        wholes = {v for _, v in self._people if is_part_of(value, v)}
+        people = [v for v in wholes if not any(is_part_of(v, other) for other in wholes)]
+        return people[0] if len(people) == 1 and (category, people[0]) in self._people else None
 
     def add(self, category: Category, value: str, surface: str) -> str:
         """The label of this value written this way: the one it already has in the folder, or a
-        new one, with the number of the value if another form of it has one."""
-        form = written_form(category, surface)
-        name = self._names.get((category, value, form))
+        new one, with the number of the value if another form of it has one. A shorter name takes
+        the number of the person: "Rousseau" is [PERSONNE_1b] if "Gilles Rousseau" is [PERSONNE_1].
+        """
+        self.expect(category, value, surface)
+        whole = self._whole_name(category, value)
+        if whole and (category, whole) not in self._numbers:
+            self.add(category, whole, self._people[category, whole])
+        number = self._number(category, whole or value)
+        key = (category, value, written_form(category, surface), number)
+        name = self._names.get(key)
         if name is None:
-            name = self._names[category, value, form] = self._new_name(category, value)
+            name = self._names[key] = self._new_name(category, number)
             self.entries[name] = LabelEntry(category, value, surface)
         elif "\n" in self.entries[name].surface and "\n" not in surface:
             self.entries[name] = LabelEntry(category, value, surface)  # without the OCR line break
         return name
 
-    def _new_name(self, category: Category, value: str) -> str:
+    def _number(self, category: Category, value: str) -> str:
         if (category, value) not in self._numbers:
             self._counts[category] = self._counts.get(category, 0) + 1
             self._numbers[category, value] = str(self._counts[category])
-        root, rank = f"{category}_{self._numbers[category, value]}", 0
+        return self._numbers[category, value]
+
+    def _new_name(self, category: Category, number: str) -> str:
+        root, rank = f"{category}_{number}", 0
         while f"[{root}{form_suffix(rank)}]" in self.entries:
             rank += 1
         return f"[{root}{form_suffix(rank)}]"
@@ -722,6 +796,40 @@ def verify(masked_text: str, entities: list[Entity]) -> None:
             raise IncompleteMasking("a spelled-out number remains before a label")
 
 
+def remembered(text: str, labels: Labels) -> list[Entity]:
+    """Values that the folder already knows, wherever they stand in a new document.
+
+    Prices and dates are left to the rules: they do not identify anyone. A name of one word needs
+    its capital letter, so that Mr. Côté does not mask "à côté".
+    """
+    found = []
+    for category, value in dict.fromkeys((e.category, e.value) for e in labels.entries.values()):
+        too_short = len(value.replace(" ", "")) < MIN_STRING_LENGTH
+        if category in ("PRIX", "DATE") or too_short or not can_be_searched(category, value):
+            continue
+        for m in occurrence_pattern(category, value).finditer(text):
+            if category not in TEXTUAL:
+                found.append(Entity(*extend(text, *m.span()), category, value))
+            elif " " in value or not m.group()[0].islower():
+                end = whole_word(text, *m.span())
+                whole = normalize_text(text[m.start() : end])
+                found.append(Entity(m.start(), end, category, whole))
+    return _without_overlap(found)
+
+
+def complete(detected: list[Entity], known: list[Entity]) -> list[Entity]:
+    """Adds the known values to the detected ones. Where they overlap, a known value wins only if
+    it is longer and covers the others entirely: nothing detected is ever left half masked."""
+    result = list(detected)
+    for k in known:
+        touched = [e for e in result if e.start < k.end and k.start < e.end]
+        covered = all(k.start <= e.start and e.end <= k.end for e in touched)
+        same = any((e.start, e.end) == (k.start, k.end) for e in touched)
+        if covered and not same:
+            result = [e for e in result if e not in touched] + [k]
+    return sorted(result, key=lambda e: e.start)
+
+
 def mask(
     text: str, labels: Labels | None = None, detector: Callable[[str], list[Entity]] = detect
 ) -> Masked:
@@ -732,8 +840,11 @@ def mask(
     """
     if conflict := LABEL_TO_RESTORE.search(text):
         raise LabelConflict(f"the text already contains {conflict.group()}")
-    entities = detector(text)
+    detected = detector(text)
     labels = Labels(dict(labels.entries) if labels else {})
+    entities = complete(detected, remembered(text, labels))
+    for e in entities:
+        labels.expect(e.category, e.value, text[e.start : e.end])
     pieces, position = [], 0
     for e in entities:
         name = labels.add(e.category, e.value, text[e.start : e.end])
@@ -741,7 +852,7 @@ def mask(
         position = e.end
     pieces.append(text[position:])
     result = "".join(pieces)
-    verify(result, entities)
+    verify(result, detected)
     return Masked(result, labels, entities)
 
 
@@ -749,7 +860,7 @@ def restore(text: str, labels: Labels) -> str:
     """Puts the original values back; a label absent from the table stays as it is."""
 
     def original(m: re.Match) -> str:
-        entry = labels.entries.get(f"[{m.group(1) or m.group(2)}]")
+        entry = labels.entries.get(label_in(m))
         return entry.surface if entry else m.group()
 
     return LABEL_TO_RESTORE.sub(original, text)
@@ -757,11 +868,7 @@ def restore(text: str, labels: Labels) -> str:
 
 def restorable(text: str, labels: Labels) -> tuple[int, list[str]]:
     """How many labels `restore` replaces, and what looks like a label but stays as it is."""
-    known = [
-        m.span()
-        for m in LABEL_TO_RESTORE.finditer(text)
-        if f"[{m.group(1) or m.group(2)}]" in labels.entries
-    ]
+    known = [m.span() for m in LABEL_TO_RESTORE.finditer(text) if label_in(m) in labels.entries]
     brackets = {m.span(): m.group() for m in BRACKETS.finditer(text)}
 
     def in_full(m: re.Match) -> str:
@@ -773,6 +880,11 @@ def restorable(text: str, labels: Labels) -> tuple[int, list[str]]:
         in_full(m)
         for m in LOOKS_LIKE_A_LABEL.finditer(text)
         if not any(s < m.end() and m.start() < e for s, e in known)
+    ]
+    left += [
+        m.group()
+        for m in IN_PLAIN_WORDS.finditer(text)
+        if f"[{strip_accents(m.group(1)).upper()}_{m.group(2).lower()}]" in labels.entries
     ]
     return len(known), list(dict.fromkeys(left))
 

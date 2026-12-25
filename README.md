@@ -46,4 +46,4 @@ uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm
 uv run --env-file .env deid mask ~/Depersonnalisation/scan.md --folder dossier_01
 ```
 
-The copy goes to `~/Depersonnalisation/dossier_01/to_review/`, then to `approved/` once you have approved it. Documents of one folder share their labels. Give an AI the approved copy only, never `table.json` nor the files of `restored/`, which hold the real values. Ask the AI to copy the labels exactly, without adding anything inside the brackets.
+The copy goes to `~/Depersonnalisation/dossier_01/to_review/`, then to `approved/` once you have approved it. Documents of one folder share their labels. Give an AI the approved copy only, never `table.json` nor the files of `restored/`, which hold the real values. Ask the AI to copy the labels exactly, without adding anything inside the brackets, and tell it that a letter after the number marks the same thing written another way: `[PERSONNE_1b]` ("Rousseau") is the person of `[PERSONNE_1]` ("Gilles Rousseau").
