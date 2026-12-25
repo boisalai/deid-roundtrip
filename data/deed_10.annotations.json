@@ -1,0 +1,44 @@
+{
+  "entities": [
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Daniel KOWALSKI"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Margaret O'CONNELL"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Priya RAMANATHAN"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Arjun MEHTA"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "4512 Hawthorn Crescent"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "88 Willow Lane"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "H3Z 0Z7"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "H9R 0Z8"
+    },
+    {
+      "category": "LOT",
+      "text": "TWO MILLION ONE HUNDRED SIXTY THOUSAND EIGHT HUNDRED AND FIVE (2 160 805)"
+    },
+    {
+      "category": "MINUTE",
+      "text": "TWENTY THOUSAND FOUR HUNDRED AND THREE (20 403)"
+    }
+  ]
+}

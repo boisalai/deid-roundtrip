@@ -1,0 +1,52 @@
+{
+  "entities": [
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Hélène MARCHAND-DUGUAY"
+    },
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Paul-André LACASSE"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Jean-Philippe TREMBLAY-AUCLAIR"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Mélanie OUELLET"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Lucie BERGERON"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "412, rue des Érables-Rouges"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "88, avenue du Petit-Bois"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "G6V 0Z1"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "G1R 0Z2"
+    },
+    {
+      "category": "LOT",
+      "text": "DEUX MILLIONS NEUF CENT NEUF MILLE QUATRE CENT ONZE (2 909 411)"
+    },
+    {
+      "category": "INSCRIPTION",
+      "text": "24 118 902"
+    },
+    {
+      "category": "MINUTE",
+      "text": "DEUX MILLE QUATRE CENT TRENTE-SEPT (2 437)"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+# Secrets: the server key and the label key live in .env, never committed
+.env
+
+# Processed documents never belong here (they go to ~/Depersonnalisation/)
+*.docx
+*.xlsx
+*.pdf
+
+# Python
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv/
+
+# Tools
+.pytest_cache/
+.ruff_cache/
+
+# macOS
+.DS_Store

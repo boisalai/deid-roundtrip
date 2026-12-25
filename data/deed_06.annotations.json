@@ -1,0 +1,60 @@
+{
+  "entities": [
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Rachid EL-AMRANI"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "François-Xavier BÉLANGER"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Camille PELLETIER"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "CAMILLE PELLETIER"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Julien PELLETIER"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "2045, boulevard des Chênes-Verts"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "14, Lindenweg"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "77, rue des Patriotes-Unis"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "2045 et 2047, boulevard des Chênes-Verts"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "H7G 0Z5"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "10115"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "J7R 0Z6"
+    },
+    {
+      "category": "LOT",
+      "text": "DEUX MILLIONS TROIS CENT QUATRE-VINGT-QUATRE MILLE SIX CENT DIX-NEUF (2 384 619)"
+    },
+    {
+      "category": "MINUTE",
+      "text": "CINQ MILLE HUIT CENT QUARANTE-DEUX (5 842)"
+    }
+  ]
+}

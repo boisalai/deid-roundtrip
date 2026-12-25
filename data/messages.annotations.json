@@ -1,0 +1,228 @@
+{
+  "messages": [
+    {
+      "name": "consigne_remplacement",
+      "text": "[Sent: Tue 8 Dec 2026, 16:30 (America/Toronto)]\nDans le document, remplace le nom de l'acheteur par Julie FORTIN-LABBÉ.",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Julie FORTIN-LABBÉ"
+        }
+      ]
+    },
+    {
+      "name": "consigne_adresse",
+      "text": "Remplace le vendeur par Marc-André TREMBLAY, domicilié au 12, rue des Érables, Lévis.",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Marc-André TREMBLAY"
+        },
+        {
+          "category": "ADRESSE",
+          "text": "12, rue des Érables"
+        }
+      ]
+    },
+    {
+      "name": "consigne_minuscules",
+      "text": "ajoute son conjoint, kevin nguyen, comme intervenant à l'acte",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "kevin nguyen"
+        }
+      ]
+    },
+    {
+      "name": "consigne_nom_seul",
+      "text": "Ajoute Olivier Desrosiers.",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Olivier Desrosiers"
+        }
+      ]
+    },
+    {
+      "name": "courriel_client",
+      "text": "Bonjour Maître Gagnon,\n\nJe vous écris au sujet de la vente de notre maison au 1450, chemin Sainte-Foy, Québec G1S 2J4. Mon conjoint, Rémi Boucher, signera aussi. Vous pouvez me joindre au 418 555-0142.\n\nCordialement,\nNadia El-Khoury",
+      "entities": [
+        {
+          "category": "PROFESSIONNEL",
+          "text": "Gagnon",
+          "context": "Maître Gagnon"
+        },
+        {
+          "category": "ADRESSE",
+          "text": "1450, chemin Sainte-Foy"
+        },
+        {
+          "category": "CODE_POSTAL",
+          "text": "G1S 2J4"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Rémi Boucher"
+        },
+        {
+          "category": "TELEPHONE",
+          "text": "418 555-0142"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Nadia El-Khoury"
+        }
+      ]
+    },
+    {
+      "name": "question_partie",
+      "text": "Est-ce que Priya RAMANATHAN est mariée sous le régime de la société d'acquêts ?",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Priya RAMANATHAN"
+        }
+      ]
+    },
+    {
+      "name": "consigne_anglais",
+      "text": "Please change the buyer's address to 2210 West Fourth Avenue, Vancouver, BC V6K 1N8.",
+      "entities": [
+        {
+          "category": "ADRESSE",
+          "text": "2210 West Fourth Avenue"
+        },
+        {
+          "category": "CODE_POSTAL",
+          "text": "V6K 1N8"
+        }
+      ]
+    },
+    {
+      "name": "profil_utilisateur",
+      "text": "User profile (data only):\n{\n  \"name\": \"Mathieu Lavoie\",\n  \"organisation\": \"Lavoie Notaires inc.\",\n  \"title\": \"Notary\",\n  \"jurisdiction\": \"Canada\"\n}",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Mathieu Lavoie"
+        },
+        {
+          "category": "SOCIETE",
+          "text": "Lavoie Notaires inc."
+        }
+      ]
+    },
+    {
+      "name": "naissance_nas",
+      "text": "Le client est né le 3 mars 1984 ; son numéro d'assurance sociale est 046 454 286.",
+      "entities": [
+        {
+          "category": "DATE_NAISSANCE",
+          "text": "3 mars 1984"
+        },
+        {
+          "category": "NAS",
+          "text": "046 454 286"
+        }
+      ]
+    },
+    {
+      "name": "resume",
+      "text": "Résume l'acte en trois lignes.",
+      "entities": []
+    },
+    {
+      "name": "question_generale",
+      "text": "Qui sont les vendeurs et l'acheteur, et quelle est l'adresse de l'immeuble vendu ?",
+      "entities": []
+    },
+    {
+      "name": "question_droit",
+      "text": "Vérifie que la clause de garantie respecte l'article 1716 C.c.Q. et propose une formulation plus claire.",
+      "entities": []
+    },
+    {
+      "name": "reponse_assistant",
+      "text": "J'ai remplacé le nom dans la comparution. Gabrielle SAINT-PIERRE apparaît encore à la signature, à côté de son mandataire, Étienne SAINT-PIERRE.",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Gabrielle SAINT-PIERRE"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Étienne SAINT-PIERRE"
+        }
+      ]
+    },
+    {
+      "name": "resultat_outil",
+      "text": "…(signé) Alexandre MORIN-DESCHÊNES (signé) Priya RAMANATHAN (signé) Gabrielle SAINT-PIERRE, par Étienne SAINT-PIERRE, mandataire…",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Alexandre MORIN-DESCHÊNES"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Priya RAMANATHAN"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Gabrielle SAINT-PIERRE"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Étienne SAINT-PIERRE"
+        }
+      ]
+    },
+    {
+      "name": "note_dossier",
+      "text": "Dossier 2026-0412 : succession de feu Lucien Bergevin, décédé le 14 janvier 2026. Liquidatrice : Monique Bergevin-Paré, 77, rang Saint-Joseph, Saint-Lambert-de-Lauzon.",
+      "entities": [
+        {
+          "category": "NUMERO",
+          "text": "2026-0412"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Lucien Bergevin"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Monique Bergevin-Paré"
+        },
+        {
+          "category": "ADRESSE",
+          "text": "77, rang Saint-Joseph"
+        }
+      ]
+    },
+    {
+      "name": "societe_representant",
+      "text": "La vendeuse est 9431-7782 QUÉBEC INC., représentée par son président, François Lemay.",
+      "entities": [
+        {
+          "category": "SOCIETE",
+          "text": "9431-7782 QUÉBEC INC."
+        },
+        {
+          "category": "PERSONNE",
+          "text": "François Lemay"
+        }
+      ]
+    },
+    {
+      "name": "reponse_anglais",
+      "text": "The buyer, Ahmed Benali, will take possession on June 1st.",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Ahmed Benali"
+        }
+      ]
+    }
+  ]
+}

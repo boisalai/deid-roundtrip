@@ -1,0 +1,104 @@
+{
+  "entities": [
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Rachel ABERNETHY-GAGNÉ"
+    },
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Peter LANGSTAFF"
+    },
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Daniel VERMETTE"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Graham OKONKWO-PRICE"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Deborah LISKEARD"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Wen-Li CHAO"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Margaret DOYLE-HASTINGS"
+    },
+    {
+      "category": "SOCIETE",
+      "text": "BRIMWOOD TERRACE HOLDINGS INC."
+    },
+    {
+      "category": "ADRESSE",
+      "text": "1200, Côte-Saint-Antoine Road, Suite 300"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "88, Beaconsfield Hill Street, Apartment 1502"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "41, Fernhollow Avenue"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "H3Y 0Z2"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "H3G 0Z5"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "H4X 0Z9"
+    },
+    {
+      "category": "NEQ",
+      "text": "1164093357"
+    },
+    {
+      "category": "LOT",
+      "text": "ONE MILLION EIGHT HUNDRED FIFTY-TWO THOUSAND FOUR HUNDRED SIX (1 852 406)"
+    },
+    {
+      "category": "LOT",
+      "text": "1 852 406"
+    },
+    {
+      "category": "LOT",
+      "text": "1 852 411"
+    },
+    {
+      "category": "LOT",
+      "text": "1 852 407"
+    },
+    {
+      "category": "LOT",
+      "text": "1 852 405"
+    },
+    {
+      "category": "INSCRIPTION",
+      "text": "9 784 301"
+    },
+    {
+      "category": "INSCRIPTION",
+      "text": "25 318 402"
+    },
+    {
+      "category": "INSCRIPTION",
+      "text": "25 318 403"
+    },
+    {
+      "category": "MINUTE",
+      "text": "33 417"
+    },
+    {
+      "category": "MINUTE",
+      "text": "FOURTEEN THOUSAND THREE HUNDRED NINETY-TWO (14 392)"
+    }
+  ]
+}

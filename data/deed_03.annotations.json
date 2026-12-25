@@ -1,0 +1,64 @@
+{
+  "entities": [
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Geneviève LAFLAMME-ROY"
+    },
+    {
+      "category": "SOCIETE",
+      "text": "LES CONSTRUCTIONS FAUX-TREMBLE INC."
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Sylvain CARON"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Rosalie BEAULIEU-SIMARD"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Isabelle THERRIEN"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "2200, boulevard des Bouleaux-Gris"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "61, rue de l'Anse-aux-Coques"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "15, rue Saint-Germain Est"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "G5L 0Z6"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "G5L 0Z7"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "G5L 0Z8"
+    },
+    {
+      "category": "LOT",
+      "text": "CINQ MILLIONS QUATRE CENT TRENTE ET UN MILLE DEUX CENT SOIXANTE-DIX-SEPT (5 431 277)"
+    },
+    {
+      "category": "LOT",
+      "text": "CINQ MILLIONS QUATRE CENT TRENTE ET UN MILLE DEUX CENT SOIXANTE-DIX-HUIT (5 431 278)"
+    },
+    {
+      "category": "INSCRIPTION",
+      "text": "26 771 340"
+    },
+    {
+      "category": "MINUTE",
+      "text": "SIX MILLE CINQ (6 005)"
+    }
+  ]
+}

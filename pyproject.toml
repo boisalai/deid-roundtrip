@@ -1,0 +1,31 @@
+[project]
+name = "deid-roundtrip"
+version = "0.1.0"
+description = "De-identify a document locally, then restore the real values in the answer (prototype, fictitious data)"
+readme = "README.md"
+authors = [
+    { name = "Alain Boisvert" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic-ai-slim[openai]>=2.77.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.8.14,<0.9.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

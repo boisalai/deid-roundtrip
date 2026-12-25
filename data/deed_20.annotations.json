@@ -1,0 +1,125 @@
+{
+  "entities": [
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Philippe ARSENAULT"
+    },
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Hugues GIRARD"
+    },
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Annick TREMBLAY"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Léa-Rose GAUTHIER"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Nathalie BOIVIN"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Mathis GAUTHIER"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Karim BENSALEM"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Daniel GAUTHIER"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Ferdinand LAPOINTE"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Mireille OUELLET-BOUCHARD"
+    },
+    {
+      "category": "DATE_NAISSANCE",
+      "text": "trois juin deux mille onze"
+    },
+    {
+      "category": "SOCIETE",
+      "text": "9387-2214 QUÉBEC INC."
+    },
+    {
+      "category": "ADRESSE",
+      "text": "218, rue des Amélanchiers"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "77, avenue des Cèdres-Bleus"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "1450, boulevard des Pionniers-du-Lac"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "G8H 0Z1"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "G1V 0Z8"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "G8H 0Z4"
+    },
+    {
+      "category": "NEQ",
+      "text": "1178452291"
+    },
+    {
+      "category": "DOSSIER",
+      "text": "155-14-000231-265"
+    },
+    {
+      "category": "LOT",
+      "text": "QUATRE MILLIONS SEPT CENT ONZE MILLE DEUX CENT SOIXANTE-HUIT (4 711 268)"
+    },
+    {
+      "category": "LOT",
+      "text": "QUATRE MILLIONS SEPT CENT ONZE MILLE DEUX CENT SOIXANTE-NEUF (4 711 269)"
+    },
+    {
+      "category": "LOT",
+      "text": "4 711 268"
+    },
+    {
+      "category": "LOT",
+      "text": "4 711 269"
+    },
+    {
+      "category": "LOT",
+      "text": "4 711 271"
+    },
+    {
+      "category": "LOT",
+      "text": "14",
+      "context": "ancien lot 14"
+    },
+    {
+      "category": "INSCRIPTION",
+      "text": "28 117 406"
+    },
+    {
+      "category": "INSCRIPTION",
+      "text": "16 902 118"
+    },
+    {
+      "category": "INSCRIPTION",
+      "text": "19 220 564"
+    },
+    {
+      "category": "MINUTE",
+      "text": "NEUF MILLE HUIT CENT SOIXANTE-TROIS (9 863)"
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "entities": [
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Sylvie GRANDMAISON"
+    },
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Armand LESIEUR"
+    },
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Marc-Olivier DESAULNIERS"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "GÉRARD PELLETIER"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Gérard PELLETIER"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Simon PELLETIER"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Josiane PELLETIER-HÉBERT"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Félix-Antoine BÉLANGER"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Noémie TRUDEL"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Rolande BEAUDRY"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Raphaël PELLETIER"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "BEAUDRY R."
+    },
+    {
+      "category": "PERSONNE",
+      "text": "PELLETIER G."
+    },
+    {
+      "category": "ADRESSE",
+      "text": "1745, rue des Forges-Anciennes"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "52, rue du Coteau-Fleuri"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "908, boulevard des Récollets-Est"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "300, rue des Ursulines-Basses, appar-\ntement 12"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "G9A 0Z2"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "G9N 0Z6"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "G8Z 0Z1"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "G9A 0Z9"
+    },
+    {
+      "category": "LOT",
+      "text": "DEUX MILLIONS DEUX CENT QUATRE-VINGT-SEPT MILLE SIX CENT TRENTE-QUATRE (2 287 634)"
+    },
+    {
+      "category": "LOT",
+      "text": "2 287 634"
+    },
+    {
+      "category": "LOT",
+      "text": "412-8"
+    },
+    {
+      "category": "LOT",
+      "text": "2 287 635"
+    },
+    {
+      "category": "INSCRIPTION",
+      "text": "29 004 315"
+    },
+    {
+      "category": "INSCRIPTION",
+      "text": "4 402 917"
+    },
+    {
+      "category": "INSCRIPTION",
+      "text": "12 557 340"
+    },
+    {
+      "category": "INSCRIPTION",
+      "text": "3 118 502"
+    },
+    {
+      "category": "MINUTE",
+      "text": "31 507"
+    },
+    {
+      "category": "MINUTE",
+      "text": "TRENTE ET UN MILLE CINQ CENT SEPT (31 507)"
+    },
+    {
+      "category": "MINUTE",
+      "text": "6 118"
+    },
+    {
+      "category": "MINUTE",
+      "text": "21 908"
+    }
+  ]
+}

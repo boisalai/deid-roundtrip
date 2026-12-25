@@ -1,0 +1,52 @@
+{
+  "entities": [
+    {
+      "category": "PROFESSIONNEL",
+      "text": "Isabelle GRONDIN"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Martine CLOUTIER"
+    },
+    {
+      "category": "PERSONNE",
+      "text": "Benoît LEFEBVRE"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "61O, rue des Cerisiers-\nen-Fleurs"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "22, rue\ndu Vieux-Pont"
+    },
+    {
+      "category": "ADRESSE",
+      "text": "610, rue des Cerisiers-en-Fleurs"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "J2B OZ5"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "J1Z 0Z6"
+    },
+    {
+      "category": "CODE_POSTAL",
+      "text": "J2B 0Z5"
+    },
+    {
+      "category": "LOT",
+      "text": "CINQ MILLIONS HUIT CENT SOIXANTE-DIX MILLE QUA-\nTRE CENT DOUZE (5 870 412)"
+    },
+    {
+      "category": "MINUTE",
+      "text": "7 204"
+    },
+    {
+      "category": "MINUTE",
+      "text": "SEPT MIL-\nLE DEUX CENT QUATRE (7 204)"
+    }
+  ]
+}

@@ -1,0 +1,618 @@
+"""Masking engine: rules, stable labels, verification and restoration. No LLM here.
+
+The rules detect identifiers with a fixed form (emails, phone numbers, postal codes, social
+insurance numbers, GST and QST numbers, court files), the date that follows "né le", and the
+numbers that only their context tells apart: lot, land register registration, minute, enterprise
+(NEQ), in digits or spelled out, in French or in English. Each value gets a stable label, computed
+by HMAC with a local key; every occurrence is masked, and verification blocks the output if a
+detected value remains.
+
+The labels keep French category names ([PERSONNE_…]) because the documents are in French.
+
+Library use:
+    result = mask(text, key)                  # result.text, result.table
+    restored = restore(answer, result.table)
+"""
+
+import hashlib
+import hmac
+import os
+import re
+import unicodedata
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Literal
+
+Category = Literal[
+    "COURRIEL",
+    "TELEPHONE",
+    "CODE_POSTAL",
+    "NAS",
+    "LOT",
+    "INSCRIPTION",
+    "MINUTE",
+    "NEQ",
+    "TAXE",
+    "DOSSIER",
+    # Spotted by an LLM (llm_detector), then located in the text by the code.
+    "PERSONNE",
+    "PROFESSIONNEL",
+    "SOCIETE",
+    "ADRESSE",
+    "DATE_NAISSANCE",
+    "NUMERO",
+]
+NUMERIC: set[str] = {"TELEPHONE", "NAS", "LOT", "INSCRIPTION", "MINUTE", "NEQ", "DOSSIER"}
+ALPHANUMERIC: set[str] = {"CODE_POSTAL", "TAXE"}
+TEXTUAL: set[str] = {
+    "PERSONNE", "PROFESSIONNEL", "SOCIETE", "ADRESSE", "DATE_NAISSANCE", "NUMERO",
+}  # fmt: skip
+
+# A shorter string cannot be searched everywhere without masking just about anything.
+MIN_STRING_LENGTH = 3
+
+# Below 4 digits, a value ("lot 245", "minute 812") is masked only where the context points to
+# it: searching for it everywhere would also mask amounts or years.
+MIN_DIGITS_TO_PROPAGATE = 4
+
+
+@dataclass(frozen=True)
+class Entity:
+    start: int
+    end: int
+    category: Category
+    # Normalized form: digits only, postal code in upper case, email in lower case.
+    value: str
+
+
+@dataclass(frozen=True)
+class Masked:
+    text: str
+    table: dict[str, str]  # label -> shortest original form met
+    entities: list[Entity]  # positions in the original text
+
+
+class IncompleteMasking(Exception):
+    """A detected value remains in the masked text: nothing may leave."""
+
+
+# --- Labels -------------------------------------------------------------------------------
+
+LABEL = re.compile(r"\[[A-Z]+(?:_[A-Z]+)*_[0-9a-f]{6}\]")
+# When restoring, a label is also recognized without its brackets: a model sometimes drops them
+# ("PERSONNE_565eb9" as a search string). Only a label from the table counts.
+LABEL_TO_RESTORE = re.compile(
+    r"\[([A-Z]+(?:_[A-Z]+)*_[0-9a-f]{6})\]|(?<![\w\[])([A-Z]+(?:_[A-Z]+)*_[0-9a-f]{6})(?![\w\]])"
+)
+
+
+def label_name(m: re.Match) -> str:
+    """The label, brackets included, that a LABEL_TO_RESTORE match refers to."""
+    return f"[{m.group(1) or m.group(2)}]"
+
+
+def make_label(category: str, value: str, key: bytes) -> str:
+    """Same category, same value and same key: same label, from one document to the next."""
+    digest = hmac.new(key, f"{category}\x00{value}".encode(), hashlib.sha256).hexdigest()
+    return f"[{category}_{digest[:6]}]"
+
+
+def key_from_env() -> bytes:
+    key = os.environ.get("DEID_KEY", "").strip()
+    if len(key) < 16:
+        raise SystemExit(
+            "DEID_KEY is missing or too short (at least 16 characters): generate one with "
+            '"openssl rand -hex 32" and put it in .env.'
+        )
+    return key.encode()
+
+
+# --- Fixed forms --------------------------------------------------------------------------
+
+EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}(?![\w-])")
+
+# North American number; at least one separator between groups, so that a run of 10 digits
+# (an NEQ, for instance) is not taken for a phone number.
+PHONE = re.compile(r"(?<![\d-])(?:\+?1[ .-])?(?:\(\d{3}\) ?|\d{3}[ .-])\d{3}[ .-]\d{4}(?![\d-])")
+
+# Letters allowed by Canada Post: never D, F, I, O, Q, U; neither W nor Z in first position.
+POSTAL_CODE = re.compile(
+    r"(?<![A-Za-z0-9])[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ \u00a0-]?\d[ABCEGHJ-NPRSTV-Z]\d"
+    r"(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
+
+SIN = re.compile(r"(?<![\d\-])(?<!\d[,.])(\d{3})([ \u00a0-]?)(\d{3})\2(\d{3})(?!\d|,\d)(?!\s?\$)")
+SIN_CONTEXT = re.compile(
+    r"(?:assurance sociale|\bNAS\b|social insurance|\bSIN\b)[^.\n]{0,40}$", re.IGNORECASE
+)
+
+
+# Registration numbers for the GST (9 digits, RT) and the QST (10 digits, TQ).
+SALES_TAX = re.compile(
+    r"(?<![\dA-Za-z])(?:\d{3}[ \u00a0]?\d{3}[ \u00a0]?\d{3}[ \u00a0]?RT"
+    r"|\d{4}[ \u00a0]?\d{3}[ \u00a0]?\d{3}[ \u00a0]?TQ)[ \u00a0]?\d{4}(?![\dA-Za-z])",
+    re.IGNORECASE,
+)
+
+# Quebec court file number: district, court, rank, year ("155-14-000231-265").
+COURT_FILE = re.compile(r"(?<![\d-])\d{3}-\d{2}-\d{6}-\d{3}(?![\d-])")
+
+# Date of birth, in digits or in words, after "né le", "née le", "born on"; up to the
+# punctuation or the place ("à Québec"). It must hold a digit or a month: "né" requires its
+# accent, so that "il ne le sait pas" is never read as a birth.
+BIRTH = re.compile(
+    r"(?<!\w)(?:né(?:e|es|s)?|born)\s+(?:le|on)\s+([^\W_][^,;.()\n]{2,60}?(?:,\s*\d{4})?)"
+    r"(?=\s*(?:[,;.()\n]|$)|\s+(?:à|au|en|in|at)\s)",
+    re.IGNORECASE,
+)
+MONTH = re.compile(
+    r"\b(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre"
+    r"|d[ée]cembre|january|february|march|april|may|june|july|august|september|october"
+    r"|november|december)\b",
+    re.IGNORECASE,
+)
+
+
+def passes_luhn(digits: str) -> bool:
+    """Luhn check, which every valid social insurance number passes."""
+    total = 0
+    for i, c in enumerate(reversed(digits)):
+        d = int(c) * (2 if i % 2 else 1)
+        total += d - 9 if d > 9 else d
+    return total % 10 == 0
+
+
+# --- Numbers that only their context tells apart ------------------------------------------
+
+# A number: grouped by thousands ("4 377 219", with a possible line break between two groups in
+# text that comes from OCR), in one block ("1164093357") or subdivided ("245-12", old cadastre).
+# Never followed by decimals ("88 412,57"); a comma followed by a space ends the number ("lots
+# 4 377 219, 4 377 220"). The last guard forbids stopping before a group of thousands ("88" in
+# "88 412,57").
+NUMBER = re.compile(
+    r"(?<![\d\-])(?<!\d[,.])"
+    r"(?:\d{1,4}(?:-\d{1,4})+|\d{1,3}(?:[ \u00a0\u202f\n]\d{3})+|\d{1,10})"
+    r"(?![\d\-])(?!,\d)(?![ \u00a0\u202f]\d{3}(?!\d))"
+)
+
+# After the number: an amount or a measure, never an identifier.
+UNIT_AFTER = re.compile(
+    r"\s*(?:,\d{1,2})?\s*(?:\$|dollars?\b|%|m²|m2\b|mètres?\b|pieds?\b|ha\b|hectares?\b|acres?\b"
+    r"|square\b|feet\b|metres?\b)",
+    re.IGNORECASE,
+)
+MINUTE_AFTER = re.compile(
+    r"\s*\)?\s*(?:de (?:ses|mes|leurs|son) (?:minutes|greffe)|des minutes|du greffe"
+    r"|of (?:his|her|their|the) minutes|in (?:his|her|their) minutes)",
+    re.IGNORECASE,
+)
+
+# In an index of immovables or a list of registrations, the number precedes the kind of deed.
+DEED_AFTER = re.compile(
+    r"[ \t]*(?:[—–-][ \t]*)?(?:hypoth[èe]que|vente|servitude|d[ée]cl(?:aration\b|\.)|quittance"
+    r"|radiation|donation|cession|mainlev[ée]e|pr[ée]avis|hypothec|sale\b|deed\b)",
+    re.IGNORECASE,
+)
+
+# Anchors: a word that directly announces the number, with at most a few linking words between.
+LOT_ANCHOR = re.compile(r"\blots?\b", re.IGNORECASE)
+MINUTE_ANCHOR = re.compile(r"\bminutes?\b", re.IGNORECASE)
+NUMBER_ANCHOR = re.compile(
+    r"\bsous (?:le|les) (?:numéros?|nos?\b\.?|n°)|\bunder (?:the )?(?:numbers?|nos?\b\.?)"
+    r"|\bnuméros? d['’]inscription|\bregistration numbers?|\bNEQ\b|\benterprise numbers?",
+    re.IGNORECASE,
+)
+# Words that say, earlier in the sentence, what "sous le numéro" refers to.
+NEQ_WORD = re.compile(
+    r"registre des entreprises|enterprise register|\bNEQ\b|numéro d['’]entreprise"
+    r"|enterprise number",
+    re.IGNORECASE,
+)
+REGISTRATION_WORD = re.compile(
+    r"\bpubli[ée]e?s?\b|\binscrite?s?\b|\benregistr[ée]e?s?\b|publicité des droits"
+    r"|registre foncier|\bregistered\b|\bpublished\b|land regist|registry office"
+    r"|numéros? d['’]inscription|registration numbers?",
+    re.IGNORECASE,
+)
+# End of a sentence: a period followed by a capital letter, or a blank line. A mere line break
+# is not one: OCR cuts sentences.
+SENTENCE_END = re.compile(r"[.;!?](?=\s+[A-ZÀ-Ý])|\n\s*\n")
+
+NUMBER_WORDS = {
+    # French, without accents
+    "zero", "un", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf",
+    "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "vingt", "vingts",
+    "trente", "quarante", "cinquante", "soixante", "cent", "cents", "mil", "mille",
+    "million", "millions", "milliard", "milliards",
+    # English
+    "one", "two", "three", "four", "five", "seven", "eight", "nine", "ten", "eleven",
+    "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen",
+    "nineteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+    "hundred", "thousand",
+}  # fmt: skip
+CONNECTORS = {"et", "and"}
+# Words allowed between an anchor and the number it announces ("lots numéros 1 et 2").
+WORDS_BETWEEN = NUMBER_WORDS | CONNECTORS | {
+    "numero", "numeros", "no", "nos", "n", "number", "numbers", "ou", "or", "partie", "parties",
+    "du",
+}  # fmt: skip
+WORD = re.compile(r"[^\W\d_]+")
+# Word cut at the end of a line by OCR: "QUA-⏎TRE", "nu-⏎méro".
+LINE_BREAK_HYPHEN = re.compile(r"-[ \t]*\r?\n[ \t]*")
+SPLIT_WORD = re.compile(r"([^\W\d_]+)-[ \t]*\r?\n[ \t]*([^\W\d_]+)")
+TOKEN = re.compile(r"[^\W\d_]+|\d+|\S")
+
+
+def strip_accents(word: str) -> str:
+    decomposed = unicodedata.normalize("NFD", word)
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
+
+
+def rejoin_split_words(text: str) -> str:
+    """Rejoins the words cut at the end of a line ("minu-⏎tes", "nu-⏎méro").
+
+    Between two number words, the hyphen is kept: "SOIXANTE-⏎DIX" -> "SOIXANTE-DIX".
+    """
+
+    def rejoin(m: re.Match) -> str:
+        before, after = m.group(1), m.group(2)
+        if strip_accents(before) in NUMBER_WORDS and strip_accents(after) in NUMBER_WORDS:
+            return f"{before}-{after}"
+        return before + after
+
+    return SPLIT_WORD.sub(rejoin, text)
+
+
+def spelled_out_start(text: str, end: int) -> int:
+    """Start of the spelled-out number that ends at `end` (right before "(").
+
+    Returns `end` if there is none. "QUARANTE ET UN": the connector is taken in the middle,
+    never at the head.
+    """
+    words = list(WORD.finditer(text, max(0, end - 400), end))
+    start, limit = end, end
+    i = len(words) - 1
+    while i >= 0:
+        m = words[i]
+        if text[m.end() : limit].strip(" \t\r\n\u00a0-"):
+            break  # something other than a space or a hyphen between two words
+        word, word_start = strip_accents(m.group()), m.start()
+        # "QUA-⏎TRE", "MIL-⏎LE": rejoin when the whole word is a number; otherwise the hyphen
+        # is the real one ("SOIXANTE-⏎DIX").
+        if i > 0 and LINE_BREAK_HYPHEN.fullmatch(text, words[i - 1].end(), m.start()):
+            rejoined = strip_accents(words[i - 1].group()) + word
+            if rejoined in NUMBER_WORDS:
+                word, word_start = rejoined, words[i - 1].start()
+                i -= 1
+        if word not in NUMBER_WORDS and word not in CONNECTORS:
+            break
+        if word not in CONNECTORS:
+            start = word_start
+        limit = word_start
+        i -= 1
+    return start
+
+
+def extend(text: str, start: int, end: int) -> tuple[int, int]:
+    """Extends "(4 377 219)" to the spelled-out number before it, parentheses included."""
+    if start == 0 or text[start - 1] != "(" or text[end : end + 1] != ")":
+        return start, end
+    words = spelled_out_start(text, start - 1)
+    return (words, end + 1) if words < start - 1 else (start, end)
+
+
+def is_tight_gap(gap: str) -> bool:
+    """Between an anchor and its number: nothing but numbers, connectors, "numéro"…"""
+    for token in TOKEN.findall(gap):
+        if token.isdigit() or token in ",.:#()-–°":
+            continue
+        if strip_accents(token).rstrip(".") not in WORDS_BETWEEN:
+            return False
+    return True
+
+
+def last_anchor(pattern: re.Pattern, left: str) -> re.Match | None:
+    anchors = list(pattern.finditer(left))
+    return anchors[-1] if anchors else None
+
+
+def classify(text: str, start: int, end: int) -> Category | None:
+    """Category of a number from its context; None if it refers to nothing known."""
+    right = rejoin_split_words(text[end : end + 60])
+    if UNIT_AFTER.match(right):
+        return None
+    if MINUTE_AFTER.match(right):
+        return "MINUTE"
+    if DEED_AFTER.match(right):
+        return "INSCRIPTION"
+    left = SENTENCE_END.split(rejoin_split_words(text[max(0, start - 250) : start]))[-1]
+    candidates: list[tuple[int, Category]] = []
+    for pattern, category in ((LOT_ANCHOR, "LOT"), (MINUTE_ANCHOR, "MINUTE")):
+        anchor = last_anchor(pattern, left)
+        if anchor and is_tight_gap(left[anchor.end() :]):
+            candidates.append((anchor.end(), category))
+    anchor = last_anchor(NUMBER_ANCHOR, left)
+    if anchor and is_tight_gap(left[anchor.end() :]):
+        # "sous le numéro" takes the meaning of the closest keyword before it.
+        before = left[: anchor.end()]
+        neq = last_anchor(NEQ_WORD, before)
+        registration = last_anchor(REGISTRATION_WORD, before)
+        if neq and (not registration or neq.end() >= registration.end()):
+            candidates.append((anchor.end(), "NEQ"))
+        elif registration:
+            candidates.append((anchor.end(), "INSCRIPTION"))
+    # The anchor closest to the number wins.
+    return max(candidates)[1] if candidates else None
+
+
+# --- Text strings: names, addresses -------------------------------------------------------
+
+# A base letter stands for all its accented forms, which OCR often loses, and for the characters
+# OCR confuses with it ("61O" for "610", "Ia" for "la").
+VARIANTS = {
+    "a": "aàâä", "c": "cç", "e": "eéèêë", "i": "iîïl1", "l": "l1i", "1": "1li",
+    "o": "oôö0", "0": "0o", "u": "uùûü", "y": "yÿ",
+}  # fmt: skip
+# The apartment or office is part of the address, whether it follows ("300, rue X,
+# appartement 12") or precedes it ("l'appartement 804 du 455, rue X").
+_UNIT = r"(?:app(?:ar-?\s*tement)?\.?|apt\.?|bureau|local|suite|apartment|unit)\s+[\w-]+"
+ADDRESS_SUFFIX = re.compile(r",?[ \t]*" + _UNIT, re.IGNORECASE)
+FINAL_UNIT = re.compile(r",?[ \t]*" + _UNIT + r"\s*$", re.IGNORECASE)
+UNIT_BEFORE = re.compile(_UNIT + r"(?:,?\s+(?:du|au|de\s+la|of))?,?\s*$", re.IGNORECASE)
+# The LLM sometimes cuts an address at the end of a line ("22, rue⏎", "Cerisiers-⏎") or stops at
+# the type of street: the street then runs to the comma that precedes the city.
+UNFINISHED_ADDRESS = re.compile(
+    r"(?:-\s*|\b(?:rue|avenue|av\.|boulevard|boul\.|chemin|route|rang|place|mont[ée]e|c[ôo]te"
+    r"|de|des|du|la|le|l['’]|d['’])\s*)$",
+    re.IGNORECASE,
+)
+REST_OF_STREET = re.compile(r"\s*[^\d,;()\n]{1,40}(?=,)")
+# Between two letters, OCR may cut the word at the end of a line ("Shawini-⏎gan").
+POSSIBLE_BREAK = r"(?:-[ \t]*\r?\n[ \t]*)?"
+# In a number, OCR reads "O" for "0" and "l" for "1" ("61O" for "610").
+OCR_NUMBER = re.compile(r"\b(?=[\dol]*\d)[\dol]+\b")
+
+
+def normalize_text(surface: str) -> str:
+    """Form that ignores case, accents, the kind of apostrophe and line breaks.
+
+    "Camille PELLETIER" and "CAMILLE PELLETIER" thus get the same label. A hyphen at the end of a
+    line is kept ("Cerisiers-⏎en-Fleurs" -> "cerisiers-en-fleurs").
+    """
+    rejoined = re.sub(r"-[ \t]*\r?\n[ \t]*", "-", surface).replace("’", "'")
+    form = " ".join(strip_accents(rejoined).split())
+    return OCR_NUMBER.sub(lambda m: m.group().translate(str.maketrans("ol", "01")), form)
+
+
+def address_bounds(text: str, start: int, end: int) -> tuple[int, int]:
+    """Bounds of a located address: the street completed if the LLM cut it, and the apartment."""
+    if UNFINISHED_ADDRESS.search(text, start, end) or re.match(r"[ \t]*\r?\n", text[end:]):
+        if rest := REST_OF_STREET.match(text, end):
+            end = rest.end()
+    if suffix := ADDRESS_SUFFIX.match(text, end):
+        end = suffix.end()
+    elif before := UNIT_BEFORE.search(text, max(0, start - 40), start):
+        start = before.start()
+    return start, end
+
+
+def text_pattern(value: str) -> re.Pattern:
+    """Any spelling of a normalized value: case, accents, apostrophes, OCR line breaks."""
+    words = []
+    for word in value.split(" "):
+        pieces = []
+        for i, c in enumerate(word):
+            if c == "-":
+                pieces.append(r"-\s*")
+            elif c == "'":
+                pieces.append("['’]")
+            elif c in VARIANTS:
+                pieces.append(f"[{VARIANTS[c]}]")
+            else:
+                pieces.append(re.escape(c))
+            if c.isalpha() and i + 1 < len(word) and word[i + 1].isalpha():
+                pieces.append(POSSIBLE_BREAK)
+        words.append("".join(pieces))
+    start = r"(?<!\w)" if re.match(r"\w", value) else ""
+    end = r"(?!\w)" if re.search(r"\w$", value) else ""
+    return re.compile(start + r"\s+".join(words) + end, re.IGNORECASE)
+
+
+# --- Detection ----------------------------------------------------------------------------
+
+
+def normalize(category: str, surface: str) -> str:
+    if category in NUMERIC:
+        digits = re.sub(r"\D", "", surface.rsplit("(", 1)[-1])
+        if category == "TELEPHONE" and len(digits) == 11:
+            digits = digits[1:]
+        return digits
+    if category in ALPHANUMERIC:
+        return re.sub(r"[ \u00a0-]", "", surface).upper()
+    if category in TEXTUAL:
+        return normalize_text(surface)
+    return surface.casefold()
+
+
+def occurrence_pattern(category: str, value: str) -> re.Pattern:
+    """Any spelling of the value: "4 377 219", "4377219", "g6p 0z3"…"""
+    if category in NUMERIC:
+        separator = r"[\s().\-]{0,2}" if category == "TELEPHONE" else r"[ \u00a0\u202f\n\-]?"
+        body = separator.join(value)
+        if category == "TELEPHONE":
+            body = rf"(?:\+?1{separator})?{body}"
+        # Whole number: no adjacent digit, no neighbouring group of thousands, no decimals.
+        return re.compile(rf"(?<!\d)(?<!\d[ \u00a0\u202f]){body}(?![ \u00a0\u202f]?\d)(?![,.]\d)")
+    if category in ALPHANUMERIC:
+        body = "[ \u00a0-]?".join(re.escape(c) for c in value)
+        return re.compile(rf"(?<![A-Za-z0-9]){body}(?![A-Za-z0-9])", re.IGNORECASE)
+    if category in TEXTUAL:
+        return text_pattern(value)
+    return re.compile(rf"(?<![\w.+-]){re.escape(value)}(?![\w-])", re.IGNORECASE)
+
+
+def _direct_candidates(text: str) -> list[Entity]:
+    found: list[Entity] = []
+
+    def add(start: int, end: int, category: Category) -> None:
+        found.append(Entity(start, end, category, normalize(category, text[start:end])))
+
+    for m in EMAIL.finditer(text):
+        add(m.start(), m.end(), "COURRIEL")
+    for m in PHONE.finditer(text):
+        add(m.start(), m.end(), "TELEPHONE")
+    for m in POSTAL_CODE.finditer(text):
+        add(m.start(), m.end(), "CODE_POSTAL")
+    for m in SALES_TAX.finditer(text):
+        add(m.start(), m.end(), "TAXE")
+    for m in COURT_FILE.finditer(text):
+        add(m.start(), m.end(), "DOSSIER")
+    for m in BIRTH.finditer(text):
+        if re.search(r"\d", m.group(1)) or MONTH.search(m.group(1)):
+            add(m.start(1), m.end(1), "DATE_NAISSANCE")
+    for m in SIN.finditer(text):
+        digits = m.group(1) + m.group(3) + m.group(4)
+        context = SIN_CONTEXT.search(text[max(0, m.start() - 60) : m.start()])
+        if passes_luhn(digits) and (m.group(2) or context):
+            add(m.start(), m.end(), "NAS")
+    for m in NUMBER.finditer(text):
+        start, end = extend(text, m.start(), m.end())
+        category = classify(text, start, end)
+        if category:
+            add(start, end, category)
+    return found
+
+
+def _propagate(text: str, direct: list[Entity]) -> list[Entity]:
+    """Every other occurrence of the detected values, with the same category."""
+    values = {(e.category, e.value) for e in direct}
+    found = []
+    for category, value in sorted(values):
+        if category in NUMERIC and len(value) < MIN_DIGITS_TO_PROPAGATE:
+            continue
+        for m in occurrence_pattern(category, value).finditer(text):
+            start, end = extend(text, m.start(), m.end())
+            found.append(Entity(start, end, category, value))
+    return found
+
+
+def _without_overlap(entities: list[Entity]) -> list[Entity]:
+    """Keeps, among overlapping entities, the first one, then the longest."""
+    kept: list[Entity] = []
+    for e in sorted(entities, key=lambda e: (e.start, -(e.end - e.start))):
+        if kept and e.start < kept[-1].end:
+            continue
+        kept.append(e)
+    return kept
+
+
+def detect(text: str) -> list[Entity]:
+    """Entities detected by the rules, sorted and without overlap."""
+    direct = _direct_candidates(text)
+    # At the same position, a direct detection comes before a propagated one.
+    return _without_overlap(direct + _propagate(text, direct))
+
+
+# Civic number at the head of an address: "2045, ", "4512 ", "2045 et 2047, ".
+CIVIC_NUMBERS = r"(?<!\w)\d+[a-z]?(?:\s*(?:,|et|à|and|&|-)\s*\d+[a-z]?)*,?\s+"
+
+
+def other_numbers_same_street(text: str, value: str) -> list[Entity]:
+    """The street of an address, preceded by other civic numbers ("portant les numéros 2045 et
+    2047, boulevard des Chênes-Verts" when the LLM only gave "2045, boulevard…")."""
+    m = re.match(r"\d+[a-z]?,?\s+(\D.*)", value)
+    if not m:
+        return []
+    street = text_pattern(m.group(1)).pattern.removeprefix(r"(?<!\w)")
+    found = []
+    for occurrence in re.finditer(CIVIC_NUMBERS + street, text, re.IGNORECASE):
+        start, end = address_bounds(text, *occurrence.span())
+        found.append(Entity(start, end, "ADRESSE", normalize_text(text[start:end])))
+    return found
+
+
+def entities_from_strings(
+    text: str, strings: list[tuple[Category, str]]
+) -> tuple[list[Entity], list[tuple[str, str]]]:
+    """Locates in the text every string given by an LLM, with all its occurrences.
+
+    The LLM never gives positions: the code looks for them. Also returns the strings that were
+    not found or are too short, which mask nothing.
+    """
+    entities: list[Entity] = []
+    rejected: list[tuple[str, str]] = []
+    for category, string in strings:
+        # An address is searched without its apartment, then attached to each occurrence: the
+        # description of the immovable often writes the same address differently.
+        searched = FINAL_UNIT.sub("", string) if category == "ADRESSE" else string
+        value = normalize(category, searched)
+        found = []
+        if len(value.replace(" ", "")) >= MIN_STRING_LENGTH:
+            for m in occurrence_pattern(category, value).finditer(text):
+                if category == "ADRESSE":
+                    # The value follows the completed address: the label must restore all of it.
+                    start, end = address_bounds(text, *m.span())
+                    entity = Entity(start, end, category, normalize_text(text[start:end]))
+                else:
+                    entity = Entity(m.start(), m.end(), category, value)
+                found.append(entity)
+            if category == "ADRESSE" and found:
+                found += other_numbers_same_street(text, found[0].value)
+        if not found:
+            rejected.append((category, string))
+        entities += found
+    # Same occurrence found twice: the longest one stays, then the first one found.
+    return _without_overlap(entities), rejected
+
+
+def combine(*lists: list[Entity]) -> list[Entity]:
+    """Merges several detections; where they overlap, the first one, then the longest, wins."""
+    return _without_overlap([e for entities in lists for e in entities])
+
+
+# --- Masking, verification, restoration ---------------------------------------------------
+
+
+def verify(masked_text: str, entities: list[Entity]) -> None:
+    """Raises IncompleteMasking if a detected value remains, in any spelling."""
+    # The hexadecimal digest of a label may hold digits: it is set aside.
+    without_labels = LABEL.sub("[]", masked_text)
+    for e in entities:
+        if e.category in NUMERIC and len(e.value) < MIN_DIGITS_TO_PROPAGATE:
+            continue
+        if occurrence_pattern(e.category, e.value).search(without_labels):
+            raise IncompleteMasking(f"a value of category {e.category} remains")
+    # A spelled-out number left before "[LOT_…]" or "([LOT_…])" would give the value away.
+    for m in LABEL.finditer(masked_text):
+        if not m.group().startswith(("[LOT_", "[INSCRIPTION_", "[MINUTE_", "[NEQ_", "[DOSSIER_")):
+            continue
+        end = m.start() - 1 if masked_text[m.start() - 1 : m.start()] == "(" else m.start()
+        if spelled_out_start(masked_text, end) < end:
+            raise IncompleteMasking("a spelled-out number remains before a label")
+
+
+def mask(text: str, key: bytes, detector: Callable[[str], list[Entity]] = detect) -> Masked:
+    """Masks the text; `detector` defaults to the rules alone (see llm_detector)."""
+    entities = detector(text)
+    table: dict[str, str] = {}
+    value_of: dict[str, tuple[str, str]] = {}
+    pieces, position = [], 0
+    for e in entities:
+        name = make_label(e.category, e.value, key)
+        if value_of.setdefault(name, (e.category, e.value)) != (e.category, e.value):
+            raise IncompleteMasking(f"two distinct values share the label {name}")
+        surface = text[e.start : e.end]
+        if name not in table or len(surface) < len(table[name]):
+            table[name] = surface
+        pieces += [text[position : e.start], name]
+        position = e.end
+    pieces.append(text[position:])
+    result = "".join(pieces)
+    verify(result, entities)
+    return Masked(result, table, entities)
+
+
+def restore(text: str, table: dict[str, str]) -> str:
+    """Puts the original values back; a label absent from the table stays as it is."""
+    return LABEL_TO_RESTORE.sub(lambda m: table.get(label_name(m), m.group()), text)
