@@ -1,6 +1,6 @@
 # Plan: de-identify a document, then restore the answer
 
-> Status on 2026-12-25: steps 1 to 4 are done, the local part of step 5, and in step 6 Word, PDF with text and scanned PDF. Next: the first trial with an external AI, by Alain.
+> Status on 2026-12-25: steps 1 to 5 are done, and in step 6 Word, PDF with text and scanned PDF. Left: Excel, only if the need is confirmed.
 
 **Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in.
 
@@ -37,7 +37,7 @@
    - [x] Local part, on deeds 03, 22 and 23: no annotated value left in the approved copies. Deeds 03 and 23 come back identical, deed 22 apart from line breaks and the case of a name. One passage had to be masked by hand, the price cut in two of deed 22.
    - [x] Three deeds of Instrumentum the prompt was never tuned on (13, 28, 30): Claude read the copies in full and found no name of a party, address, price, full date or place of the immovable. They come back identical.
    - [x] Qwen4, playing the outside AI, summarized deeds 03, 22 and 23 without altering any label, once told to copy them exactly.
-   - [ ] External AI, by hand.
+   - [x] External AI, by hand: tried by Alain on 2026-12-25, who reports that it works well. The AI, the deed and the state of the labels were not noted.
    - **Indirect clues stay readable**, and the score does not count them: the area of a lot, a profession, a family situation, a neighbouring gas station.
    - **Lenders are masked too**, decided on 2026-12-25: most of their names hold a region ("CAISSE D'ÉCONOMIE SAGUENAY-FJORD"). They get a `[SOCIETE_1]` label like any company. Measured again with the new prompt: 18 company names out of 18 in the 8 deeds, nothing else lost, one harmless extra ("Caisse populaire" alone). In 5 deeds outside the annotated set, no lender was left.
 6. **Other formats**, one at a time: Word, PDF with text, scanned PDF, Excel.
