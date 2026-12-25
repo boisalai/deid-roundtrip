@@ -58,6 +58,11 @@ def test_text_page_by_page(pdf):
     assert read_pdf(file) == (text, {})
 
 
+def test_a_page_can_end_in_the_middle_of_a_sentence(pdf):
+    file = pdf(lines("publié sous le numéro"), lines("28 117 406."))
+    assert read_pdf(file)[0] == "publié sous le numéro\n28 117 406.\n"
+
+
 def test_a_hyphen_at_the_end_of_a_line_is_kept(pdf):
     assert (
         read_pdf(pdf(lines("Anne TREMBLAY-", "AUCLAIR vend")))[0]

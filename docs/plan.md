@@ -1,6 +1,6 @@
 # Plan: de-identify a document, then restore the answer
 
-> Status on 2026-12-25: steps 1 to 4 are done, the local part of step 5, and in step 6 Word and PDF with text. Next: the first trial with an external AI, by Alain.
+> Status on 2026-12-25: steps 1 to 4 are done, the local part of step 5, and in step 6 Word, PDF with text and scanned PDF. Next: the first trial with an external AI, by Alain.
 
 **Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in.
 
@@ -52,7 +52,12 @@
       - Measured before and after on the same answers of Qwen4: same scores on the 8 deeds and the 17 messages.
       - Checked on 15 PDFs made from the deeds by LibreOffice, LaTeX and Chrome: every word of the source. Deeds 20 and 23 in PDF: no annotated value left. **Not checked yet**: a PDF saved by Microsoft Word.
       - The header or footer that a program adds can hold the name or the folder of a file: the tool does not mask it.
-   - [ ] Scanned PDF.
+   - [x] Scanned PDF, with no OCR in this project: `ocr-pdf` (Unlimited-OCR, a local model served by Ollama) writes Markdown, and `deid mask` reads it.
+      - Tried on 3 fictitious scans, grey, tilted and noisy (9 pages, about 35 s each). Once the leaks below were closed, no annotated value was left, and the texts come back as the OCR read them.
+      - The OCR made two kinds of errors in deed 20: a letter lost in a street name, spaces added in two numbers. The misread address is masked, but it comes back misread: the reader must compare with the scan.
+      - Leaks found by the trial, now closed: numbers in bold ("le lot **4 377 219**") and "1<sup>er</sup> mars", hidden by Markdown, whose signs are now removed from `.md` files; a number separated from "sous le numéro" by a page break, in PDFs too; a court file with a space added by the OCR; a phone number, a postal code, a social insurance number or a tax number cut at the end of a line.
+      - Measured before and after on the same answers of Qwen4: same scores on the 8 deeds and the 17 messages.
+      - Known limit: a header or a footer between two pages can still separate a number from the words that announce it.
    - [ ] Excel.
 
 ## It works if

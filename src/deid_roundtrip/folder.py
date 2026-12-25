@@ -23,7 +23,7 @@ from pydantic import BaseModel, ValidationError
 from deid_roundtrip.masking import Entity, LabelEntry, Labels, Masked, mask, restorable, restore
 from deid_roundtrip.pdf import NotPdf, read_pdf
 from deid_roundtrip.word import NotWord, read_word
-from deid_roundtrip.words import plain_characters
+from deid_roundtrip.words import plain_characters, plain_markdown
 
 ROOT = Path.home() / "Depersonnalisation"
 TEXT_FILES = {".txt", ".md"}
@@ -136,6 +136,8 @@ def read_document(source: Path) -> tuple[str, dict[str, int]]:
             raise FolderError("this file holds no text")
     else:
         text = read_text(source, TEXT_FILES | READERS.keys())
+        if source.suffix.lower() == ".md":
+            text = plain_markdown(text)
     return plain_characters(text), left_out
 
 

@@ -12,6 +12,8 @@ from pathlib import Path
 import pypdfium2.raw as pdfium
 from pypdfium2 import PdfDocument, PdfiumError, PdfPage, PdfTextPage
 
+from deid_roundtrip.words import page_break
+
 # PDFium's sign for a hyphen that ends a line. Kept with its line break, as in the scanned deeds:
 # the search for a value knows how to join both parts.
 HYPHENS = str.maketrans({"\x02": "-\n", "\ufffe": "-\n", "\r": None, "\0": None})
@@ -70,5 +72,8 @@ def read_pdf(source: Path) -> tuple[str, dict[str, int]]:
     except PdfiumError as error:
         raise NotPdf("damaged, or protected by a password") from error
     if not any(pages):
-        raise NotPdf("it holds no text, it is probably scanned, and scans are not read yet")
-    return "\n\n".join(page for page in pages if page) + "\n", dict(+counts)
+        raise NotPdf("it holds no text, it is probably scanned: see README.md, scanned PDFs")
+    text = ""
+    for page in filter(None, pages):
+        text += page_break(text, page) + page if text else page
+    return text + "\n", dict(+counts)

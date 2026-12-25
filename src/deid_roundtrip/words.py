@@ -1,5 +1,6 @@
 """Words cut by OCR and numbers spelled out, in French and in English."""
 
+import html
 import re
 import unicodedata
 
@@ -40,11 +41,41 @@ PLAIN_CHARACTERS = str.maketrans(
     dict.fromkeys("\u00a0\u2007\u202f", " ")
     | dict.fromkeys("\u2010\u2011", "-")
     | dict.fromkeys("\u00ad\u200b\u200c\u200d\u2060\ufeff", None)
+    | dict(zip("ᵉʳᵒˢ", "eros", strict=True))  # "1ᵉʳ mars", "Mᵉ", "nᵒ"
 )
 
 
 def plain_characters(text: str) -> str:
     return text.translate(PLAIN_CHARACTERS)
+
+
+# Signs of Markdown that stand between a value and the word that announces it: "le lot
+# **4 377 219**", "le 1<sup>er</sup> mars". The local OCR (ocr-pdf) writes them.
+PAGE_MARK = re.compile(r"\n*<!-- page PDF [^>]*-->\n*")
+RAISED_NUMBER = re.compile(r"<sup>\s*(\d+)\s*</sup>")
+TAGS = re.compile(r"</?(?:sup|sub|u|b|i|strong|em|mark)>", re.IGNORECASE)
+EMPHASIS = re.compile(r"(?<![\\*])\*{1,3}(?=[^\s*])|(?<=[^\s\\*])\*{1,3}(?!\*)|==(?=\S)|(?<=\S)==")
+ESCAPED = re.compile(r"\\([!-/:-@\[-`{-~])")
+
+
+def page_break(before: str, after: str) -> str:
+    """What separates two pages: a blank line, or a line break in the middle of a sentence.
+
+    For the rules, a blank line ends the sentence: "sous le numéro" at the bottom of a page would
+    no longer announce the number at the top of the next one.
+    """
+    ended = re.search(r"[.;:!?|]\W*$", before.rstrip()[-4:])
+    return "\n\n" if ended or re.match(r"\s*(?:#|\||[-*] )", after) else "\n"
+
+
+def plain_markdown(text: str) -> str:
+    """The text without bold, italics, tags and escapes. Titles, lists and tables stay."""
+    text = PAGE_MARK.sub(
+        lambda m: page_break(text[: m.start()], text[m.end() :]) if m.start() else "", text
+    )
+    text = TAGS.sub("", RAISED_NUMBER.sub(r"^\1", text))
+    text = re.sub(r"<br\s*/?>", " ", text)
+    return html.unescape(ESCAPED.sub(r"\1", EMPHASIS.sub("", text)))
 
 
 def strip_accents(word: str) -> str:

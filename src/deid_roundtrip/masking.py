@@ -182,21 +182,30 @@ class Masked:
 
 
 # --- Fixed forms --------------------------------------------------------------------------
+# In a PDF every line ends with a real break: any of these numbers can be cut by one, never by
+# a blank line.
 
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}(?![\w-])")
 
 # North American number; at least one separator between groups, so that a run of 10 digits
 # (an NEQ, for instance) is not taken for a phone number.
-PHONE = re.compile(r"(?<![\d-])(?:\+?1[ .-])?(?:\(\d{3}\) ?|\d{3}[ .-])\d{3}[ .-]\d{4}(?![\d-])")
+_GAP = r"(?:[ .-]?\n|[ .-])"
+PHONE = re.compile(
+    rf"(?<![\d-])(?:\+?1{_GAP})?(?:\(\d{{3}}\)[ \n]?|\d{{3}}{_GAP})\d{{3}}{_GAP}\d{{4}}(?![\d-])"
+)
 
 # Letters allowed by Canada Post: never D, F, I, O, Q, U; neither W nor Z in first position.
 POSTAL_CODE = re.compile(
-    r"(?<![A-Za-z0-9])[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ \u00a0-]?\d[ABCEGHJ-NPRSTV-Z]\d"
+    r"(?<![A-Za-z0-9])[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ \u00a0-]?\n?\d[ABCEGHJ-NPRSTV-Z]\d"
     r"(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
 
-SIN = re.compile(r"(?<![\d\-])(?<!\d[,.])(\d{3})([ \u00a0-]?)(\d{3})\2(\d{3})(?!\d|,\d)(?!\s?\$)")
+# The same separator twice, or a line break in place of one of them.
+SIN = re.compile(
+    r"(?<![\d\-])(?<!\d[,.])(\d{3})(?:([ \u00a0-]?)|-?\n)(\d{3})(?(2)(?:\2|-?\n)|[ \u00a0-])(\d{3})"
+    r"(?!\d|,\d)(?!\s?\$)"
+)
 SIN_CONTEXT = re.compile(
     r"(?:assurance sociale|\bNAS\b|social insurance|\bSIN\b)[^.\n]{0,40}$", re.IGNORECASE
 )
@@ -204,13 +213,14 @@ SIN_CONTEXT = re.compile(
 
 # Registration numbers for the GST (9 digits, RT) and the QST (10 digits, TQ).
 SALES_TAX = re.compile(
-    r"(?<![\dA-Za-z])(?:\d{3}[ \u00a0]?\d{3}[ \u00a0]?\d{3}[ \u00a0]?RT"
-    r"|\d{4}[ \u00a0]?\d{3}[ \u00a0]?\d{3}[ \u00a0]?TQ)[ \u00a0]?\d{4}(?![\dA-Za-z])",
+    r"(?<![\dA-Za-z])(?:\d{3}[ \u00a0\n]?\d{3}[ \u00a0\n]?\d{3}[ \u00a0\n]?RT"
+    r"|\d{4}[ \u00a0\n]?\d{3}[ \u00a0\n]?\d{3}[ \u00a0\n]?TQ)[ \u00a0\n]?\d{4}(?![\dA-Za-z])",
     re.IGNORECASE,
 )
 
 # Quebec court file number: district, court, rank, year ("155-14-000231-265").
-COURT_FILE = re.compile(r"(?<![\d-])\d{3}-\d{2}-\d{6}-\d{3}(?![\d-])")
+# OCR can add a space ("155-14-000 231-265"), and a line can end after a hyphen.
+COURT_FILE = re.compile(r"(?<![\d-])\d{3}\s?-\s?\d{2}\s?-\s?\d{3}\s?\d{3}\s?-\s?\d{3}(?![\d-])")
 
 # Date of birth, in digits or in words, after "né le", "née le", "born on"; up to the
 # punctuation or the place ("à Québec"). It must hold a digit or a month: "né" requires its
@@ -509,7 +519,7 @@ def normalize(category: str, surface: str) -> str:
             digits = digits[1:]
         return digits
     if category in ALPHANUMERIC:
-        return re.sub(r"[ \u00a0-]", "", surface).upper()
+        return re.sub(r"[\s-]", "", surface).upper()
     if category in TEXTUAL:
         return normalize_text(surface)
     return surface.casefold()
@@ -532,7 +542,7 @@ def occurrence_pattern(category: str, value: str) -> re.Pattern:
             rf"(?<!\d)(?<!\d[ .,\u00a0\u202f]){body}{decimals}(?![ \u00a0\u202f]?\d)(?![,.]\d)"
         )
     if category in ALPHANUMERIC:
-        body = "[ \u00a0-]?".join(re.escape(c) for c in value)
+        body = "[ \u00a0\n-]?".join(re.escape(c) for c in value)
         return re.compile(rf"(?<![A-Za-z0-9]){body}(?![A-Za-z0-9])", re.IGNORECASE)
     if category in TEXTUAL:
         return text_pattern(value)

@@ -11,7 +11,7 @@ De-identify a document on your own machine, use the copy with the AI of your cho
 
 ## Status
 
-The three commands work: mask, approve, restore. `mask` reads text files (`.txt`, `.md`), Word files (`.docx`) and PDFs that hold text (`.pdf`), not scans yet. The copy is always a plain text: the file itself, with its author, comments and deleted passages, is never handed over. Next steps: see [docs/plan.md](docs/plan.md).
+The three commands work: mask, approve, restore. `mask` reads text files (`.txt`, `.md`), Word files (`.docx`) and PDFs that hold text (`.pdf`). A scanned PDF goes through an OCR first, see below. The copy is always a plain text: the file itself, with its author, comments and deleted passages, is never handed over. Next steps: see [docs/plan.md](docs/plan.md).
 
 ## How it works
 
@@ -37,6 +37,13 @@ uv run --env-file .env deid mask document.txt --folder dossier_01
 uv run deid approve document_1 --folder dossier_01
 uv run deid restore answer.md --folder dossier_01
 uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm
+```
+
+**Scanned PDFs**: read them first with a local OCR that writes Markdown, such as [Unlimited-OCR](https://github.com/boisalai/Unlimited-OCR), then mask the `.md` file. Keep that file outside the repository, since it holds the real values. Compare it with the scan: a word the OCR misread comes back misread in the answer.
+
+```bash
+~/Code/Unlimited-OCR/ocr-pdf ~/Depersonnalisation/scan.pdf -o ~/Depersonnalisation/scan.md
+uv run --env-file .env deid mask ~/Depersonnalisation/scan.md --folder dossier_01
 ```
 
 The copy goes to `~/Depersonnalisation/dossier_01/to_review/`, then to `approved/` once you have approved it. Documents of one folder share their labels. Give an AI the approved copy only, never `table.json` nor the files of `restored/`, which hold the real values. Ask the AI to copy the labels exactly, without adding anything inside the brackets.
