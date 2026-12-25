@@ -27,6 +27,33 @@ ORDINAL_VALUES = {
     "eighteenth": 18, "nineteenth": 19, "twentieth": 20, "thirtieth": 30,
 }  # fmt: skip
 
+# Last names and first names that are also ordinary words, without accents. In lower case, "à côté
+# du parc" is not Mr. Côté. A word missing from this list is masked: too much, never too little.
+COMMON_WORDS = set(
+    """
+    abbe aime ami ange aurore avril banc baron beau berger bienvenue blanc blanche bois bon bonhomme
+    boucher boulanger bourgeois breton brun buisson bureau cadet caisse cardinal chapelain chapelle
+    charpentier charron chasseur chateau chene chevalier clair claire clement clerc comte constant
+    cordier cote courtois cousin couture cuisinier dame desire dimanche doyen drapeau duc enfant
+    etoile fabre faucher fleur fleury fontaine foret forgeron fort francais gagne garde garneau
+    gendre germain grand gravel grenier gros hardi hiver houle ile jardin jean jeune joli jolie juin
+    juste laurier legare lion lis loup loyer lys maire maitre major mai marchand marguerite marin
+    marine marquis masse mercier meunier mineur modeste montagne moulin neveu noel noir normand
+    notaire olive olivier page paradis parent pare parfait patry pecheur pepin perle petit picard
+    pierre pilon plante poirier pommier pont potier potvin pre premier prevost prince provost
+    prudence prudent racine rainville renard richer riviere roc roche rocher roi romain rose rosier
+    roux sage sauvage sauve savant second serrurier soleil tailleur tardif tisserand toussaint
+    vaillant vallee val vert victoire vigne vigneron ville violette voyer
+    baker banks bell bill bird bishop black brown butcher butler carpenter carrier carter church
+    clay cliff cook cooper day dean drew faith farmer field fields fisher forest forget fox frank
+    frost gardener glass good grace grant gray green guy hall heath hill hope hunter ivy jack joy
+    king knight lake lane law lily long love major mark marsh mason may miles mill miller moon
+    paige park parker penny pierce pope porter potter price rich rivers rob rock ruby sharp shepherd
+    short singer smith stone strong sue summer taylor turner wade walker ward weaver west white will
+    wise wolf wood woods young
+""".split()
+)
+
 WORD = re.compile(r"[^\W\d_]+")
 # Word cut at the end of a line by OCR: "QUA-⏎TRE", "nu-⏎méro".
 LINE_BREAK_HYPHEN = re.compile(r"-[ \t]*\r?\n[ \t]*")

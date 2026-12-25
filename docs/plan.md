@@ -1,6 +1,6 @@
 # Plan: de-identify a document, then restore the answer
 
-> Status on 2026-12-25: steps 1 to 5 are done, and in step 6 Word, PDF with text and scanned PDF. Left: Excel, only if the need is confirmed.
+> Status on 2026-12-25: steps 1 to 5, 7 and 8 are done, and in step 6 Word, PDF with text and scanned PDF. Left: Excel, only if the need is confirmed.
 
 **Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in. A shorter name ("Rousseau", "G. Rousseau") takes the number of the person and a letter.
 
@@ -65,6 +65,15 @@
    - [x] A label escaped by Markdown (`[PERSONNE\_1]`) is restored; "Personne 1" in plain words is reported, never replaced.
    - Measured on the same answers of Qwen4: same scores. With the 8 deeds and the 17 messages in one folder, no false link and nothing masked in excess. If Qwen4 found nothing in documents whose values are all known, the memory alone would mask every name, company, address and place (rules alone: only 6 places).
    - Known limit: a short name met before the full one, in an earlier document, keeps its own number there.
+8. **What the engine of DocCloak taught us** (DocCloak.Core, Apache License 2.0, read on 2026-12-25). Its list of past leaks was tried on this tool. No code taken; its French texts are, see `data/exam/`.
+   - [x] Numbers that identify a person: one label, `[IDENTIFIANT_1]`, for health insurance, driver's licence, passport, bank account, card, plate, password, IP address. Rules only: Qwen4 finds them in some messages and misses all of them in others. Phone numbers outside North America and amounts in euros are masked too. After "NAS", a number with a typing error is now masked.
+   - [x] A name that is also a word: "à côté" stays readable next to Mr. Côté. A list of words decides, for the lower case only. A word missing from the list is masked, and the text still comes back identical.
+   - [x] Nothing sticks out: a name in a file name ("Vente_ROUSSEAU_Gilles.pdf"), a name or a street cut at a hyphen ("Roy-Côté", "rue des Pins-Gris", "Sainte-Anne-de-Beaupré"), two values that overlap ("Gilles ROUSSEAU ET FILS INC.").
+   - [x] An exam: 8 French texts that this tool had never seen, `--set exam`.
+   - Measured before and after on the same answers of Qwen4: the 8 deeds do not change. The 25 messages, 8 of them written for this step before the rules, go from 76 to 87 values out of 87, and nothing is masked in excess any more. The exam goes from 58 to 68 out of 68, but its misses were known when the rules were written: that second score proves little.
+   - Blind check, on the 8 English texts of DocCloak, opened only once the rules were final: from 69 to 70 values out of 74. Left: 3 amounts in pounds and a British phone number. No name, address or company missed.
+   - No false find in 32 fictitious deeds nor in 13,592 files of statutes. Section 108.1.3.1 of a regulation was first taken for an IP address: that rule is now stricter.
+   - Known limits: if Mr. Côté is also written "côté", without a title nor a capital, that mention stays readable. A password that no word announces stays readable too. If a Me Page is in the folder, "Page 1 de 9" loses its first word in the copy, and gets it back when restored.
 
 ## It works if
 

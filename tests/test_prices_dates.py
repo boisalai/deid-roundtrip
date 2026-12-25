@@ -59,6 +59,13 @@ def test_same_price_same_number_even_without_its_sign():
     assert restore(result.text, result.labels) == text
 
 
+def test_euros_are_not_dollars():
+    text = "MILLE CINQ CENTS EUROS (1 500 €), soit € 1,500 ; puis 1 500 euros et 1 500 $"
+    result = mask(text)
+    assert result.text == "[PRIX_1], soit [PRIX_1b] ; puis [PRIX_1c] et [PRIX_2]"
+    assert restore(result.text, result.labels) == text
+
+
 def test_what_is_not_a_price():
     for text in ("22 400 m²", "un facteur de 1,03", "DEUX POUR CENT (2 %)", "rang 3", "les deux"):
         assert find_prices(text) == []

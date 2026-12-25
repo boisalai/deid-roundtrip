@@ -1,10 +1,10 @@
 """Masking engine: rules, numbered labels, verification and restoration. No LLM here.
 
 The rules detect identifiers with a fixed form (emails, phone numbers, postal codes, social
-insurance numbers, GST and QST numbers, court files), prices, dates, and the numbers that only
-their context tells apart: lot, land register registration, minute, enterprise (NEQ), in digits or
-spelled out, in French or in English. Every occurrence of a detected value is masked, and
-verification blocks the output if one remains.
+insurance numbers, GST and QST numbers, court files), prices, dates, the numbers that identify a
+person (identifiers.py), and those that only their context tells apart: lot, land register
+registration, minute, enterprise (NEQ), in digits or spelled out, in French or in English. Every
+occurrence of a detected value is masked, and verification blocks the output if one remains.
 
 Labels are numbered per folder, in order of appearance: [PERSONNE_1], [PERSONNE_2], [PRIX_1]. The
 same value gets the same number in every document of the folder. Each way of writing a number, a
@@ -23,9 +23,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal, get_args
 
+from deid_roundtrip.identifiers import find_announced, find_identifiers
 from deid_roundtrip.places import QUEBEC, READABLE_PLACES, find_quebec_city, find_streets
 from deid_roundtrip.prices_dates import find_dates, find_prices
 from deid_roundtrip.words import (
+    COMMON_WORDS,
     CONNECTORS,
     LINE_BREAK_HYPHEN,
     NUMBER_WORDS,
@@ -47,6 +49,7 @@ Category = Literal[
     "NEQ",
     "TAXE",
     "DOSSIER",
+    "IDENTIFIANT",
     "PRIX",
     "DATE",
     # Spotted by an LLM (llm_detector), then located in the text by the code.
@@ -59,7 +62,7 @@ Category = Literal[
     "NUMERO",
 ]
 NUMERIC: set[str] = {"TELEPHONE", "NAS", "LOT", "INSCRIPTION", "MINUTE", "NEQ", "DOSSIER"}
-ALPHANUMERIC: set[str] = {"CODE_POSTAL", "TAXE"}
+ALPHANUMERIC: set[str] = {"CODE_POSTAL", "TAXE", "IDENTIFIANT"}
 TEXTUAL: set[str] = {
     "PERSONNE", "PROFESSIONNEL", "SOCIETE", "ADRESSE", "LIEU", "DATE_NAISSANCE", "NUMERO",
 }  # fmt: skip
@@ -72,6 +75,7 @@ MIN_STRING_LENGTH = 3
 MIN_DIGITS_TO_PROPAGATE = 4
 # A price is also searched without its "$", from 5 digits on: below, it would mask years.
 MIN_PRICE_DIGITS_TO_PROPAGATE = 5
+MIN_IDENTIFIER_LENGTH_TO_PROPAGATE = 5
 
 
 @dataclass(frozen=True)
@@ -97,10 +101,11 @@ _CATEGORIES = "|".join(sorted(get_args(Category), key=len, reverse=True))
 LABEL = re.compile(rf"\[(?:{_CATEGORIES})_[1-9]\d*[a-z]{{0,2}}\]")
 # When restoring, a label is also recognized without its brackets: a model sometimes drops them
 # ("PERSONNE_1" as a search string). So is a label whose signs are escaped, as Markdown does
-# ("[PERSONNE\\_1]"): it is the same label. Only a label from the table counts.
+# ("[PERSONNE\\_1]"): it is the same label. Only a label from the table counts. A "\\" before the
+# label is an escape only if there is one before "]" too: "C:\\Users\\[PERSONNE_1]" keeps its own.
 _NAME_TO_RESTORE = rf"(?:{_CATEGORIES})\\?_[1-9]\d*[a-z]{{0,2}}"
 LABEL_TO_RESTORE = re.compile(
-    rf"\\?\[({_NAME_TO_RESTORE})\\?\]|(?<![\w\[])({_NAME_TO_RESTORE})(?![\w\]\\])"
+    rf"(?:\\(?=\[{_NAME_TO_RESTORE}\\\]))?\[({_NAME_TO_RESTORE})\\?\]|(?<![\w\[])({_NAME_TO_RESTORE})(?![\w\]\\])"
 )
 
 
@@ -144,9 +149,14 @@ def is_part_of(short: str, whole: str) -> bool:
 def written_form(category: str, surface: str) -> str:
     """What tells two ways of writing a value apart; line breaks and kinds of space do not count.
 
-    Empty for names, addresses and places: "Gérard PELLETIER" and "GÉRARD PELLETIER" share a label.
+    Nearly always empty for names, addresses and places: "Gérard PELLETIER" and "GÉRARD PELLETIER"
+    share a label. But not "gérard_pelletier" nor "gérard pelletier": a file name or an ordinary
+    word taken for a name must come back as it was.
     """
-    return "" if category in TEXTUAL else " ".join(rejoin_split_words(surface).split())
+    if category in TEXTUAL:
+        lower = category in NAMES and surface == surface.lower()
+        return "_" * ("_" in surface) + "a" * lower
+    return " ".join(rejoin_split_words(surface).split())
 
 
 def form_suffix(rank: int) -> str:
@@ -267,6 +277,11 @@ _GAP = r"(?:[ .-]?\n|[ .-])"
 PHONE = re.compile(
     rf"(?<![\d-])(?:\+?1{_GAP})?(?:\(\d{{3}}\)[ \n]?|\d{{3}}{_GAP})\d{{3}}{_GAP}\d{{4}}(?![\d-])"
 )
+# Outside North America: "+33 6 39 98 01 23", or five pairs of digits as in France.
+FOREIGN_PHONE = re.compile(
+    r"(?<![\w+])\+(?!1[ .(-])[1-9]\d{0,2}(?:[ .()-]{0,3}\d){6,12}(?!\d)"
+    r"|(?<!\d)(?<!\d[ .-])0[1-9]([ .-])\d{2}(?:\1\d{2}){3}(?![ .-]?\d)"
+)
 
 # Letters allowed by Canada Post: never D, F, I, O, Q, U; neither W nor Z in first position.
 POSTAL_CODE = re.compile(
@@ -313,7 +328,8 @@ MONTH = re.compile(
 
 
 def passes_luhn(digits: str) -> bool:
-    """Luhn check, which every valid social insurance number passes."""
+    """Luhn check, which every valid social insurance number passes. After "NAS", it is not asked
+    for: a number with a typing error still points to someone."""
     total = 0
     for i, c in enumerate(reversed(digits)):
         d = int(c) * (2 if i % 2 else 1)
@@ -336,7 +352,7 @@ NUMBER = re.compile(
 
 # After the number: an amount or a measure, never an identifier.
 UNIT_AFTER = re.compile(
-    r"\s*(?:,\d{1,2})?\s*(?:\$|dollars?\b|%|m²|m2\b|mètres?\b|pieds?\b|ha\b|hectares?\b|acres?\b"
+    r"\s*(?:,\d{1,2})?\s*(?:\$|dollars?\b|€|euros?\b|%|m²|m2\b|mètres?\b|pieds?\b|ha\b|hectares?\b|acres?\b"
     r"|square\b|feet\b|metres?\b)",
     re.IGNORECASE,
 )
@@ -442,7 +458,7 @@ def extend_price(text: str, start: int, end: int, value: str) -> tuple[int, int]
     """Extends "(300 000 $)" to the words before it, if they spell out the same amount."""
     words_start, words_end = extend(text, start, end)
     spelled = number_from_words(text[words_start : start - 1]) if words_start < start else None
-    return (words_start, words_end) if str(spelled) == value else (start, end)
+    return (words_start, words_end) if str(spelled) == value.rstrip("€") else (start, end)
 
 
 def is_tight_gap(gap: str) -> bool:
@@ -529,7 +545,7 @@ def normalize_text(surface: str) -> str:
     "Camille PELLETIER" and "CAMILLE PELLETIER" thus get the same label. A hyphen at the end of a
     line is kept ("Cerisiers-⏎en-Fleurs" -> "cerisiers-en-fleurs").
     """
-    rejoined = re.sub(r"-[ \t]*\r?\n[ \t]*", "-", surface).replace("’", "'")
+    rejoined = re.sub(r"-[ \t]*\r?\n[ \t]*", "-", surface).replace("’", "'").replace("_", " ")
     form = " ".join(strip_accents(rejoined).split())
     return OCR_NUMBER.sub(lambda m: m.group().translate(str.maketrans("ol", "01")), form)
 
@@ -539,6 +555,7 @@ def address_bounds(text: str, start: int, end: int) -> tuple[int, int]:
     if UNFINISHED_ADDRESS.search(text, start, end) or re.match(r"[ \t]*\r?\n", text[end:]):
         if rest := REST_OF_STREET.match(text, end):
             end = rest.end()
+    end = whole_word(text, start, end)[1]
     if suffix := ADDRESS_SUFFIX.match(text, end):
         end = suffix.end()
     elif before := UNIT_BEFORE.search(text, max(0, start - 40), start):
@@ -564,23 +581,56 @@ def text_pattern(value: str) -> re.Pattern:
                 pieces.append(POSSIBLE_BREAK)
         words.append("".join(pieces))
     # A digit glued to a letter is the mark of a note ("Lévis.1Jean", "OUELLET2"): it does not
-    # hide the name. Two letters or two digits that touch belong to the same word.
-    neighbour = {True: r"\d", False: r"[^\W\d]"}
+    # hide the name, nor does the "_" of a file name ("Vente_ROUSSEAU_Gilles.pdf"). Two letters or
+    # two digits that touch belong to the same word.
+    neighbour = {True: r"\d", False: r"[^\W\d_]"}
     start = f"(?<!{neighbour[value[0].isdigit()]})" if re.match(r"\w", value) else ""
     end = f"(?!{neighbour[value[-1].isdigit()]})" if re.search(r"\w$", value) else ""
-    return re.compile(start + r"\s+".join(words) + end, re.IGNORECASE)
+    return re.compile(start + r"[\s_]+".join(words) + end, re.IGNORECASE)
 
 
 # What follows a hyphen that the LLM took for the end of the name: "TREMBLAY-" or "TREMBLAY" for
-# "TREMBLAY-⏎AUCLAIR".
-REST_OF_WORD = re.compile(r"(?:(?<=-)\s*|-[ \t]*\r?\n\s*)[\w'’]+(?:-[\w'’]+)*")
+# "TREMBLAY-⏎AUCLAIR". On the same line, only a capital goes on with the name: "Pins-Gris",
+# "Sainte-Anne-de-Beaupré", but not "ouellet-2026.docx".
+_CAPITALIZED = r"[A-ZÀ-ÖØ-Þ][^\W_]*"
+_LINK = r"-(?:(?:de|du|des|la|le|les|sur|sous|en|et|aux?)-)*(?:[dl]['’])?"
+REST_OF_WORD = re.compile(
+    r"(?:(?<=-)\s*|-[ \t]*\r?\n\s*)[\w'’]+(?:-[\w'’]+)*" + rf"|(?:{_LINK}{_CAPITALIZED})+"
+)
+START_OF_WORD = re.compile(rf"(?<![^\W_])(?<!-)(?:{_CAPITALIZED}{_LINK})+$")
 
 
-def whole_word(text: str, start: int, end: int) -> int:
-    """End of a located name, completed if it was cut after a hyphen."""
+def whole_word(text: str, start: int, end: int) -> tuple[int, int]:
+    """Bounds of a located name, completed if it was cut at a hyphen: "Côté" in "Roy-Côté"."""
     end = start + len(text[start:end].rstrip())
-    rest = REST_OF_WORD.match(text, end)
-    return rest.end() if rest else end
+    if rest := REST_OF_WORD.match(text, end):
+        end = rest.end()
+    if text[start].isupper() and (before := START_OF_WORD.search(text, max(0, start - 40), start)):
+        start = before.start()
+    return start, end
+
+
+TITLE_BEFORE = re.compile(
+    r"(?<!\w)(?:m\.|mr\.?|mrs\.?|ms\.?|mme|mmes|me|mtre|monsieur|madame|famille|époux)\s+$",
+    re.IGNORECASE,
+)
+
+
+def is_ordinary_word(text: str, value: str, start: int) -> bool:
+    """Is this occurrence of a name the ordinary word, "à côté" for Mr. Côté?"""
+    if value not in COMMON_WORDS or not text[start].islower():
+        return False
+    return not TITLE_BEFORE.search(text, max(0, start - 12), start)
+
+
+def occurrences_of(text: str, string: str, pattern: re.Pattern) -> list[re.Match]:
+    """Occurrences of a name, without the ordinary words that look like it. A name given in lower
+    case, or that has no other occurrence, is searched everywhere: in doubt, mask."""
+    found = list(pattern.finditer(text))
+    if string.strip()[:1].islower():
+        return found
+    value = normalize_text(string)
+    return [m for m in found if not is_ordinary_word(text, value, m.start())] or found
 
 
 # --- Detection ----------------------------------------------------------------------------
@@ -590,7 +640,7 @@ def normalize(category: str, surface: str) -> str:
     if category in NUMERIC:
         digits = re.sub(r"\D", "", surface.rsplit("(", 1)[-1])
         if category == "TELEPHONE" and len(digits) == 11:
-            digits = digits[1:]
+            digits = digits.removeprefix("1")
         return digits
     if category in ALPHANUMERIC:
         return re.sub(r"[\s-]", "", surface).upper()
@@ -605,11 +655,11 @@ def occurrence_pattern(category: str, value: str) -> re.Pattern:
         separator = r"[\s().\-]{0,2}" if category == "TELEPHONE" else r"[ \u00a0\u202f\n\-]?"
         body = separator.join(value)
         if category == "TELEPHONE":
-            body = rf"(?:\+?1{separator})?{body}"
+            body = rf"(?:\+?1{separator}|\+)?{body}"
         # Whole number: no adjacent digit, no neighbouring group of thousands, no decimals.
         return re.compile(rf"(?<!\d)(?<!\d[ \u00a0\u202f]){body}(?![ \u00a0\u202f]?\d)(?![,.]\d)")
     if category == "PRIX":
-        whole, _, cents = value.partition(".")
+        whole, _, cents = value.rstrip("€").partition(".")
         body = "[ ,\u00a0\u202f\n]?".join(whole)
         decimals = rf"[.,]{cents.ljust(2, '0')}" if cents else r"(?:[.,]00?)?"
         return re.compile(
@@ -631,8 +681,9 @@ def _direct_candidates(text: str) -> list[Entity]:
 
     for m in EMAIL.finditer(text):
         add(m.start(), m.end(), "COURRIEL")
-    for m in PHONE.finditer(text):
-        add(m.start(), m.end(), "TELEPHONE")
+    for pattern in (PHONE, FOREIGN_PHONE):
+        for m in pattern.finditer(text):
+            add(m.start(), m.end(), "TELEPHONE")
     for m in POSTAL_CODE.finditer(text):
         add(m.start(), m.end(), "CODE_POSTAL")
     for m in SALES_TAX.finditer(text):
@@ -653,13 +704,18 @@ def _direct_candidates(text: str) -> list[Entity]:
     for m in SIN.finditer(text):
         digits = m.group(1) + m.group(3) + m.group(4)
         context = SIN_CONTEXT.search(text[max(0, m.start() - 60) : m.start()])
-        if passes_luhn(digits) and (m.group(2) or context):
+        if context or (m.group(2) and passes_luhn(digits)):
             add(m.start(), m.end(), "NAS")
     for m in NUMBER.finditer(text):
         start, end = extend(text, m.start(), m.end())
         category = classify(text, start, end)
         if category:
             add(start, end, category)
+    for start, end in find_identifiers(text):
+        add(start, end, "IDENTIFIANT")
+    for start, end in find_announced(text, [(e.start, e.end) for e in found]):
+        if not UNIT_AFTER.match(text[end : end + 60]):  # "le terrain compte 12 500 pieds carrés"
+            add(start, end, "IDENTIFIANT")
     return found
 
 
@@ -668,7 +724,9 @@ def can_be_searched(category: str, value: str) -> bool:
     if category == "DATE" or (category, value) == ("LIEU", QUEBEC):
         return False  # each spelling of a date is detected on its own; Québec is also a province
     if category == "PRIX":
-        return len(value.partition(".")[0]) >= MIN_PRICE_DIGITS_TO_PROPAGATE
+        return len(value.rstrip("€").partition(".")[0]) >= MIN_PRICE_DIGITS_TO_PROPAGATE
+    if category == "IDENTIFIANT":
+        return len(value) >= MIN_IDENTIFIER_LENGTH_TO_PROPAGATE  # "815", "4821": anything
     return category not in NUMERIC or len(value) >= MIN_DIGITS_TO_PROPAGATE
 
 
@@ -688,13 +746,18 @@ def _propagate(text: str, direct: list[Entity]) -> list[Entity]:
     return found
 
 
-def _without_overlap(entities: list[Entity]) -> list[Entity]:
-    """Keeps, among overlapping entities, the first one, then the longest."""
+def _without_overlap(text: str, entities: list[Entity]) -> list[Entity]:
+    """Keeps, among overlapping entities, the first one, then the longest. Two that overlap in part
+    become one, so that no end stays readable: "Gilles ROUSSEAU" and "ROUSSEAU ET FILS INC."."""
     kept: list[Entity] = []
     for e in sorted(entities, key=lambda e: (e.start, -(e.end - e.start))):
-        if kept and e.start < kept[-1].end:
-            continue
-        kept.append(e)
+        if not kept or e.start >= kept[-1].end:
+            kept.append(e)
+        elif e.end > kept[-1].end:
+            pair = sorted((kept[-1], e), key=lambda e: e.start - e.end)  # the longest first
+            category = next((p.category for p in pair if p.category in TEXTUAL), "NUMERO")
+            whole = normalize_text(text[kept[-1].start : e.end])
+            kept[-1] = Entity(kept[-1].start, e.end, category, whole)
     return kept
 
 
@@ -702,7 +765,7 @@ def detect(text: str) -> list[Entity]:
     """Entities detected by the rules, sorted and without overlap."""
     direct = _direct_candidates(text)
     # At the same position, a direct detection comes before a propagated one.
-    return _without_overlap(direct + _propagate(text, direct))
+    return _without_overlap(text, direct + _propagate(text, direct))
 
 
 # Civic number at the head of an address: "2045, ", "4512 ", "2045 et 2047, ".
@@ -743,14 +806,14 @@ def entities_from_strings(
         found = []
         readable = category == "LIEU" and value in READABLE_PLACES
         if len(value.replace(" ", "")) >= MIN_STRING_LENGTH and not readable:
-            for m in occurrence_pattern(category, value).finditer(text):
+            for m in occurrences_of(text, searched, occurrence_pattern(category, value)):
                 if category == "ADRESSE":
                     # The value follows the completed address: the label must restore all of it.
                     start, end = address_bounds(text, *m.span())
                     entity = Entity(start, end, category, normalize_text(text[start:end]))
                 elif category in TEXTUAL:
-                    end = whole_word(text, *m.span())
-                    entity = Entity(m.start(), end, category, normalize_text(text[m.start() : end]))
+                    start, end = whole_word(text, *m.span())
+                    entity = Entity(start, end, category, normalize_text(text[start:end]))
                 else:
                     entity = Entity(m.start(), m.end(), category, value)
                 found.append(entity)
@@ -760,12 +823,12 @@ def entities_from_strings(
             rejected.append((category, string))
         entities += found
     # Same occurrence found twice: the longest one stays, then the first one found.
-    return _without_overlap(entities), rejected
+    return _without_overlap(text, entities), rejected
 
 
-def combine(*lists: list[Entity]) -> list[Entity]:
-    """Merges several detections; where they overlap, the first one, then the longest, wins."""
-    return _without_overlap([e for entities in lists for e in entities])
+def combine(text: str, *lists: list[Entity]) -> list[Entity]:
+    """Merges several detections; at the same place, the first list wins."""
+    return _without_overlap(text, [e for entities in lists for e in entities])
 
 
 # --- Masking, verification, restoration ---------------------------------------------------
@@ -777,7 +840,9 @@ def verify(masked_text: str, entities: list[Entity]) -> None:
     for e in entities:
         if not can_be_searched(e.category, e.value):
             continue
-        if occurrence_pattern(e.category, e.value).search(without_labels):
+        for m in occurrence_pattern(e.category, e.value).finditer(without_labels):
+            if e.category in TEXTUAL and is_ordinary_word(without_labels, e.value, m.start()):
+                continue
             raise IncompleteMasking(f"a value of category {e.category} remains")
     detected = {(e.category, e.value) for e in entities}
     for category, finds in (
@@ -811,23 +876,9 @@ def remembered(text: str, labels: Labels) -> list[Entity]:
             if category not in TEXTUAL:
                 found.append(Entity(*extend(text, *m.span()), category, value))
             elif " " in value or not m.group()[0].islower():
-                end = whole_word(text, *m.span())
-                whole = normalize_text(text[m.start() : end])
-                found.append(Entity(m.start(), end, category, whole))
-    return _without_overlap(found)
-
-
-def complete(detected: list[Entity], known: list[Entity]) -> list[Entity]:
-    """Adds the known values to the detected ones. Where they overlap, a known value wins only if
-    it is longer and covers the others entirely: nothing detected is ever left half masked."""
-    result = list(detected)
-    for k in known:
-        touched = [e for e in result if e.start < k.end and k.start < e.end]
-        covered = all(k.start <= e.start and e.end <= k.end for e in touched)
-        same = any((e.start, e.end) == (k.start, k.end) for e in touched)
-        if covered and not same:
-            result = [e for e in result if e not in touched] + [k]
-    return sorted(result, key=lambda e: e.start)
+                start, end = whole_word(text, *m.span())
+                found.append(Entity(start, end, category, normalize_text(text[start:end])))
+    return _without_overlap(text, found)
 
 
 def mask(
@@ -842,7 +893,7 @@ def mask(
         raise LabelConflict(f"the text already contains {conflict.group()}")
     detected = detector(text)
     labels = Labels(dict(labels.entries) if labels else {})
-    entities = complete(detected, remembered(text, labels))
+    entities = combine(text, detected, remembered(text, labels))
     for e in entities:
         labels.expect(e.category, e.value, text[e.start : e.end])
     pieces, position = [], 0
@@ -909,7 +960,8 @@ def mask_passage(text: str, labels: Labels, category: Category, passage: str) ->
     labels = Labels(dict(labels.entries))
     taken = [m.span() for m in LABEL.finditer(text)]
     pieces, position, entities = [], 0, []
-    for m in text_pattern(normalize_text(passage)).finditer(text) if passage.strip() else ():
+    pattern = text_pattern(normalize_text(passage)) if passage.strip() else None
+    for m in occurrences_of(text, passage, pattern) if pattern else ():
         start, end = m.start(), m.start() + len(m.group().rstrip())
         if any(s < end and start < e for s, e in taken):
             continue

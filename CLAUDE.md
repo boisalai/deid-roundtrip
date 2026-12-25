@@ -30,6 +30,7 @@ uv run deid restore answer.md --folder dossier_01            # real values back,
 uv run python -m deid_roundtrip.evaluation [--detail]        # score, rules alone
 uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm [--detail]          # rules and Qwen4
 uv run --env-file .env python -m deid_roundtrip.evaluation --set messages --detector llm      # short messages
+uv run --env-file .env python -m deid_roundtrip.evaluation --set exam --detector llm          # texts of someone else: never adjust a rule to them
 ```
 
 The oMLX server does not start by itself: launch it from the app before any run with `--detector llm`.

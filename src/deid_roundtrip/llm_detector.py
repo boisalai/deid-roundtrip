@@ -161,7 +161,7 @@ def detect_with_llm(text: str, agent: Agent[None, Renseignements]) -> LLMDetecti
         for form in abbreviated_forms(t)
     ]  # fmt: skip
     found += entities_from_strings(text, abbreviated)[0]  # absent ones: nothing to report
-    return LLMDetection(combine(detect(text), found), strings, rejected)
+    return LLMDetection(combine(text, detect(text), found), strings, rejected)
 
 
 def llm_detector(agent: Agent[None, Renseignements]) -> Callable[[str], list[Entity]]:

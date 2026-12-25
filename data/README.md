@@ -6,7 +6,8 @@
 
 - `deed_NN.txt`: a fictitious notarial deed, which always starts with "DOCUMENT FICTIF";
 - `deed_NN.annotations.json`: the strings to mask in that deed, as written, with their category;
-- `messages.annotations.json`: 17 short fictitious messages (instructions, emails, answers, tool results), with the same annotations. Some have nothing to mask, to measure precision.
+- `messages.annotations.json`: 25 short fictitious messages (instructions, emails, answers, tool results), with the same annotations. Some have nothing to mask, to measure precision;
+- `exam/`: 8 fictitious texts written by someone else, under their own licence. No rule is ever adjusted to them, see `exam/README.md`.
 
 The numbers are those of the source files in Instrumentum (`acte_fictif_NN`), hence the gaps.
 
@@ -47,6 +48,7 @@ The numbers are those of the source files in Instrumentum (`acte_fictif_NN`), he
 | `INSCRIPTION` | Registration number in the land register |
 | `MINUTE` | Minute number of a notary or land surveyor |
 | `NEQ`, `TAXE`, `DOSSIER`, `NAS`, `TELEPHONE`, `COURRIEL` | Enterprise number, GST and QST numbers, court file, social insurance number, phone, email |
+| `IDENTIFIANT` | Number of a health insurance card, driver's licence, passport, foreign social security, bank account, branch, payment card, vehicle or plate; IP address, password, PIN |
 | `PRIX` | Any amount of money, the spelled-out form and the digits in parentheses together |
 | `DATE` | Day and month, with the year if there is one; in the heading, from the year to the month ("DEUX MILLE VINGT-SIX, le quatorze mars") |
 | `NUMERO` | Any other number that refers to a person or a file |

@@ -48,7 +48,9 @@ def test_email_phone_postal_code():
 def test_sin_requires_the_luhn_check():
     # 046 454 286: sample number, valid by the Luhn check; 046 454 287 is not.
     assert categories("NAS : 046 454 286.") == ["NAS"]
-    assert categories("NAS : 046 454 287.") == []
+    assert categories("Total : 046 454 287.") == []
+    # Announced by its name, a number with a typing error still points to someone.
+    assert categories("NAS : 046 454 287.") == ["NAS"]
 
 
 def test_sin_in_one_block_requires_a_context():
@@ -348,7 +350,9 @@ def test_deed_masked_then_restored(deed, annotations):
 
     # With the annotations playing the LLM: no name is left, and only its case may change.
     strings = [(a.category, a.text) for a in annotations.entities if a.category in TEXTUAL]
-    result = mask(text, detector=lambda t: combine(detect(t), entities_from_strings(t, strings)[0]))
+    result = mask(
+        text, detector=lambda t: combine(t, detect(t), entities_from_strings(t, strings)[0])
+    )
     assert not [
         a.text
         for a in annotations.entities

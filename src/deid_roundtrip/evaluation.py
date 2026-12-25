@@ -2,7 +2,8 @@
 
 Each annotated deed has a `deed_NN.annotations.json` file (annotation rules in data/README.md):
 the list of strings to mask, as written, with their category. `data/messages.annotations.json`
-does the same for short messages (instructions, emails, answers, tool results).
+does the same for short messages (instructions, emails, answers, tool results), and
+`data/exam/` for texts written by someone else, which no rule is ever adjusted to.
 The score counts the occurrences of these strings in the text:
 
 - recall: share of the occurrences entirely covered by the masking (an occurrence masked in part
@@ -14,6 +15,7 @@ Usage:
     uv run python -m deid_roundtrip.evaluation [--detail]
     uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm [--detail]
     uv run --env-file .env python -m deid_roundtrip.evaluation --set messages --detector llm
+    uv run --env-file .env python -m deid_roundtrip.evaluation --set exam --detector llm
 """
 
 import argparse
@@ -58,8 +60,8 @@ class AnnotatedMessages(BaseModel):
 def literal_pattern(text: str) -> re.Pattern:
     """The string as written, any run of spaces being worth any other (OCR line breaks)."""
     body = r"\s+".join(re.escape(piece) for piece in text.split())
-    start = r"(?<!\w)" if re.match(r"\w", text) else ""
-    end = r"(?!\w)" if re.search(r"\w$", text) else ""
+    start = r"(?<![^\W_])" if re.match(r"\w", text) else ""
+    end = r"(?![^\W_])" if re.search(r"\w$", text) else ""
     return re.compile(f"{start}{body}{end}")
 
 
@@ -171,7 +173,10 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Masking score on the annotated texts.")
     parser.add_argument("--data", type=Path, default=Path("data"))
     parser.add_argument(
-        "--set", choices=["deeds", "messages"], default="deeds", help="deeds or short messages"
+        "--set",
+        choices=["deeds", "messages", "exam"],
+        default="deeds",
+        help="deeds, short messages, or texts written by someone else",
     )
     parser.add_argument("--detail", action="store_true", help="list what was missed or extra")
     parser.add_argument(
@@ -188,7 +193,8 @@ def main(argv: list[str] | None = None) -> None:
             for deed, annotations in load_deeds(args.data)
         ]
     else:
-        cases = [(m.name, m.text, m) for m in load_messages(args.data)]
+        folder = args.data / "exam" if args.set == "exam" else args.data
+        cases = [(m.name, m.text, m) for m in load_messages(folder)]
     if not cases:
         raise SystemExit(f"No annotated text in {args.data}/.")
     agent = None

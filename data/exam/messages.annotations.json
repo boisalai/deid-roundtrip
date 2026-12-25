@@ -1,0 +1,324 @@
+{
+  "messages": [
+    {
+      "name": "fr-01-email",
+      "text": "Objet : suivi de votre dossier\n\nBonjour,\n\nMerci de contacter Camille Lefebvre au +33 6 12 34 56 78 ou par courriel à camille.lefebvre@exemple.fr avant le 15 mars 2026. Notre chargée de clientèle chez Trémolat Conseil SARL vous répondra sous 48 heures. Le boulanger du quartier nous avait recommandé vos services, et nous avons trinqué au champagne pour fêter la signature.\n\nEn cas d'absence de Mme Lefebvre, merci de composer le standard au 01 42 68 53 00.\n\nCordialement,\nJulien Moreau\nAssistant de direction",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Camille Lefebvre"
+        },
+        {
+          "category": "TELEPHONE",
+          "text": "+33 6 12 34 56 78"
+        },
+        {
+          "category": "COURRIEL",
+          "text": "camille.lefebvre@exemple.fr"
+        },
+        {
+          "category": "DATE",
+          "text": "15 mars 2026"
+        },
+        {
+          "category": "SOCIETE",
+          "text": "Trémolat Conseil SARL"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Lefebvre"
+        },
+        {
+          "category": "TELEPHONE",
+          "text": "01 42 68 53 00"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Julien Moreau"
+        }
+      ]
+    },
+    {
+      "name": "fr-02-chat",
+      "text": "Peux-tu m'aider à rédiger une réponse polie et professionnelle ? Voici le message que j'ai reçu ce matin : « Bonjour, je suis Élodie Marchand, née le 12/03/1985. J'habite au 8 rue des Camélias, 69003 Lyon. Vous pouvez me joindre au 06 74 21 98 33 ou à elodie.marchand@courrier.fr pour convenir d'un rendez-vous. » Je voudrais répondre avant la fin du mois, car en août tout le cabinet part en vacances et le charpentier doit passer relever les mesures.",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Élodie Marchand"
+        },
+        {
+          "category": "DATE",
+          "text": "12/03/1985"
+        },
+        {
+          "category": "ADRESSE",
+          "text": "8 rue des Camélias"
+        },
+        {
+          "category": "CODE_POSTAL",
+          "text": "69003"
+        },
+        {
+          "category": "LIEU",
+          "text": "Lyon"
+        },
+        {
+          "category": "TELEPHONE",
+          "text": "06 74 21 98 33"
+        },
+        {
+          "category": "COURRIEL",
+          "text": "elodie.marchand@courrier.fr"
+        }
+      ]
+    },
+    {
+      "name": "fr-03-hr",
+      "text": "Fiche salarié, service des ressources humaines\n\nAntoine Girard a rejoint Ateliers Beaumont SAS le 1er septembre 2024 en qualité de technicien de maintenance. Né le 22 juillet 1988, il est immatriculé sous le numéro de sécurité sociale 1 88 07 75 116 384 12. Son salaire brut mensuel de 3 450 € est versé sur le compte FR76 3000 6000 0112 3456 7890 189. Adresse personnelle : 27 avenue des Tilleuls, 75012 Paris. Ancien charpentier de formation, son responsable estime que M. Girard pourra suivre le module de gestion dès le printemps, sans doute courant avril.",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Antoine Girard"
+        },
+        {
+          "category": "SOCIETE",
+          "text": "Ateliers Beaumont SAS"
+        },
+        {
+          "category": "DATE",
+          "text": "1er septembre 2024"
+        },
+        {
+          "category": "DATE",
+          "text": "22 juillet 1988"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "1 88 07 75 116 384 12"
+        },
+        {
+          "category": "PRIX",
+          "text": "3 450 €"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "FR76 3000 6000 0112 3456 7890 189"
+        },
+        {
+          "category": "ADRESSE",
+          "text": "27 avenue des Tilleuls"
+        },
+        {
+          "category": "CODE_POSTAL",
+          "text": "75012"
+        },
+        {
+          "category": "LIEU",
+          "text": "Paris"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Girard"
+        }
+      ]
+    },
+    {
+      "name": "fr-04-medical",
+      "text": "Compte rendu de consultation, service de cardiologie\n\nPatiente : Nadia Berthier, née le 3 novembre 1972, numéro de sécurité sociale 2 72 11 33 216 405 88. La patiente décrit des palpitations survenant après l'effort. Tension artérielle correcte. Le Dr Fontaine recommande un régime sans madeleine ni viennoiseries, ainsi qu'une activité physique modérée. La patiente est joignable au 07 81 45 22 96. Prochain rendez-vous fixé au 9 avril 2026 ; en cas de doute, écrire au secrétariat à secretariat.cardiologie@chu-exemple.fr.",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Nadia Berthier"
+        },
+        {
+          "category": "DATE",
+          "text": "3 novembre 1972"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "2 72 11 33 216 405 88"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Fontaine"
+        },
+        {
+          "category": "TELEPHONE",
+          "text": "07 81 45 22 96"
+        },
+        {
+          "category": "DATE",
+          "text": "9 avril 2026"
+        },
+        {
+          "category": "COURRIEL",
+          "text": "secretariat.cardiologie@chu-exemple.fr"
+        }
+      ]
+    },
+    {
+      "name": "fr-05-invoice",
+      "text": "Facture n° 2026-0142\n\nÉmise par Menuiserie Delacroix et Fils, 4 impasse du Vieux Chêne, 33000 Bordeaux.\nCliente : Hélène Vasseur.\nDate d'émission : 02/06/2026.\nPrestation : fourniture et pose de plans de travail en chêne massif, acompte déduit.\nMontant total TTC : 1 280,50 €.\nRèglement par virement sur le compte FR14 2004 1010 0505 0001 3M02 606 ou par carte bancaire n° 4539 1488 0343 6467.\nPénalités de retard exigibles sans rappel du notaire.",
+      "entities": [
+        {
+          "category": "SOCIETE",
+          "text": "Menuiserie Delacroix et Fils"
+        },
+        {
+          "category": "ADRESSE",
+          "text": "4 impasse du Vieux Chêne"
+        },
+        {
+          "category": "CODE_POSTAL",
+          "text": "33000"
+        },
+        {
+          "category": "LIEU",
+          "text": "Bordeaux"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Hélène Vasseur"
+        },
+        {
+          "category": "DATE",
+          "text": "02/06/2026"
+        },
+        {
+          "category": "PRIX",
+          "text": "1 280,50 €"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "FR14 2004 1010 0505 0001 3M02 606"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "4539 1488 0343 6467"
+        }
+      ]
+    },
+    {
+      "name": "fr-06-legal",
+      "text": "Contrat de bail d'habitation\n\nEntre Société Immobilière du Parc, bailleur, et Thomas Rousseau, né le 28/02/1990, preneur, demeurant 15 rue de la Verrerie, 44000 Nantes, il est convenu ce qui suit. Le loyer mensuel est fixé à 850 €, charges comprises. M. Rousseau s'engage à occuper les lieux à titre de résidence principale. Les parties conviennent que le bail prend effet le 1er juillet 2026. Toute clause contraire sera réputée non écrite ; le boucher du rez-de-chaussée conserve l'usage de la cour.",
+      "entities": [
+        {
+          "category": "SOCIETE",
+          "text": "Société Immobilière du Parc"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Thomas Rousseau"
+        },
+        {
+          "category": "DATE",
+          "text": "28/02/1990"
+        },
+        {
+          "category": "ADRESSE",
+          "text": "15 rue de la Verrerie"
+        },
+        {
+          "category": "CODE_POSTAL",
+          "text": "44000"
+        },
+        {
+          "category": "LIEU",
+          "text": "Nantes"
+        },
+        {
+          "category": "PRIX",
+          "text": "850 €"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Rousseau"
+        },
+        {
+          "category": "DATE",
+          "text": "1er juillet 2026"
+        }
+      ]
+    },
+    {
+      "name": "fr-07-casual",
+      "text": "Coucou ! On se retrouve toujours samedi chez Margaux Chevallier ? Elle habite maintenant au 31 rue des Acacias, 13006 Marseille, au troisième étage. Son nouveau numéro c'est le 06 58 12 47 90. On apportera du champagne et des madeleines, son voisin le pêcheur ramène des oursins. J'ai aussi réservé le resto pour le 21 juin, pense à confirmer. Ah, et si le wifi rame encore chez elle, l'interface de la box est sur 192.168.1.254, identifiant admin comme la dernière fois.",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Margaux Chevallier"
+        },
+        {
+          "category": "ADRESSE",
+          "text": "31 rue des Acacias"
+        },
+        {
+          "category": "CODE_POSTAL",
+          "text": "13006"
+        },
+        {
+          "category": "LIEU",
+          "text": "Marseille"
+        },
+        {
+          "category": "TELEPHONE",
+          "text": "06 58 12 47 90"
+        },
+        {
+          "category": "DATE",
+          "text": "21 juin"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "192.168.1.254"
+        }
+      ]
+    },
+    {
+      "name": "fr-08-form",
+      "text": "Formulaire d'inscription\n\nNom complet : Sébastien Nguyen-Duval\nDate de naissance : 17/09/1979\nAdresse : 92 boulevard Magenta\nCode postal : 75010\nVille : Paris\nTéléphone : +33 1 42 77 15 08\nCourriel : s.nguyen-duval@messagerie.fr\nIBAN : FR76 1027 8060 3100 0203 2540 145\nNuméro de sécurité sociale : 1 79 09 92 227 401 56\nAdresse IP de connexion : 82.65.112.9\nProfession : boulanger\nSignature précédée de la mention lue et approuvée\n",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Sébastien Nguyen-Duval"
+        },
+        {
+          "category": "DATE",
+          "text": "17/09/1979"
+        },
+        {
+          "category": "ADRESSE",
+          "text": "92 boulevard Magenta"
+        },
+        {
+          "category": "CODE_POSTAL",
+          "text": "75010"
+        },
+        {
+          "category": "LIEU",
+          "text": "Paris"
+        },
+        {
+          "category": "TELEPHONE",
+          "text": "+33 1 42 77 15 08"
+        },
+        {
+          "category": "COURRIEL",
+          "text": "s.nguyen-duval@messagerie.fr"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "FR76 1027 8060 3100 0203 2540 145"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "1 79 09 92 227 401 56"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "82.65.112.9"
+        }
+      ]
+    }
+  ]
+}

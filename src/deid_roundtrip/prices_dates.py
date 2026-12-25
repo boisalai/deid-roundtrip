@@ -31,24 +31,28 @@ _DIGITS = (
 _SCALE = (
     rf"(?:{_SPACE}?(?:(?-i:[kKM])|millions?|milliards?|billions?|thousand)\b(?:{_SPACE}de\b)?)?"
 )
-_BEFORE = rf"(?<!\d)(?<!\d{_SPACE})(?:\b(?:CAD?|USD?){_SPACE}?)?\\?\${_SPACE}?{_DIGITS}{_SCALE}"
+_BEFORE = (
+    rf"(?<!\d)(?<!\d{_SPACE})(?:(?:\b(?:CAD?|USD?){_SPACE}?)?\\?\$|€){_SPACE}?{_DIGITS}{_SCALE}"
+)
 _AFTER = (
-    rf"(?<![\d$])(?<!\d[.,])(?<!\${_SPACE}){_DIGITS}{_SCALE}"
-    rf"\s?(?:\\?\$(?:{_SPACE}?CAD?\b)?|dollars?\b|CAD\b)"
+    rf"(?<![\d$€])(?<!\d[.,])(?<![$€]{_SPACE}){_DIGITS}{_SCALE}"
+    rf"\s?(?:\\?\$(?:{_SPACE}?CAD?\b)?|dollars?\b|CAD\b|€|euros?\b|EUR\b)"
 )
 AMOUNT = re.compile(rf"{_BEFORE}|{_AFTER}", re.IGNORECASE)
 # "TROIS CENT MILLE DOLLARS (300 000,00 $)", "cent dollars et cinquante cents".
 SPELLED_AMOUNT = re.compile(
-    rf"(?P<words>{SPELLED_NUMBER})\s+(?:de\s+)?{any_word(['dollar', 'dollars'])}"
+    rf"(?P<words>{SPELLED_NUMBER})\s+(?:de\s+)?{any_word(['dollar', 'dollars', 'euro', 'euros'])}"
     rf"(?:\s+(?:canadiens|canadian))?(?:\s+(?:et|and)\s+(?P<cents>{SPELLED_NUMBER})(?<=cents))?"
     rf"(?:\s*\(\s*(?P<digits>{_BEFORE}|{_AFTER})\s*\))?",
     re.IGNORECASE,
 )
+EURO = re.compile(r"€|\beur(?:os?)?\b", re.IGNORECASE)
 _SCALES = {"k": 10**3, "t": 10**3, "m": 10**6, "b": 10**9}
 
 
 def amount_value(surface: str) -> str:
-    """Canonical value of an amount in digits: "345 000,00 $" and "$345,000" -> "345000"."""
+    """Canonical value of an amount in digits: "345 000,00 $" and "$345,000" -> "345000". Euros keep
+    their sign ("345000€"): it is not the same price."""
     m = re.search(rf"({_DIGITS})({_SCALE})", surface, re.IGNORECASE)
     number = re.fullmatch(r"([\d.,]*?)(?:[.,](\d{1,2}))?", re.sub(r"\s", "", m.group(1)))
     whole = re.sub(r"\D", "", number.group(1))
@@ -56,7 +60,7 @@ def amount_value(surface: str) -> str:
     scale = m.group(2).strip().casefold()
     if scale:
         value *= 10**9 if scale.startswith("milliard") else _SCALES[scale[0]]
-    return f"{value.normalize():f}"
+    return f"{value.normalize():f}" + "€" * bool(EURO.search(surface))
 
 
 def find_prices(text: str) -> list[Find]:
@@ -65,10 +69,12 @@ def find_prices(text: str) -> list[Find]:
         if m.group("digits"):
             value = amount_value(m.group("digits"))
         else:
+            euros = "€" * bool(EURO.search(m.group()))
             value = str(number_from_words(m.group("words")))
             if m.group("cents"):
                 cents = number_from_words(re.sub(r"\W+\w+$", "", m.group("cents")))
                 value = f"{(Decimal(value) + Decimal(cents or 0) / 100).normalize():f}"
+            value += euros
         finds.append((m.start(), m.end(), value))
     finds += [(m.start(), m.end(), amount_value(m.group())) for m in AMOUNT.finditer(text)]
     return finds

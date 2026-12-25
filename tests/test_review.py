@@ -18,6 +18,7 @@ DEED = (
 
 def names(text):
     return combine(
+        text,
         detect(text),
         entities_from_strings(text, [("PERSONNE", "Gilles ROUSSEAU"), ("LIEU", "Lévis")])[0],
     )

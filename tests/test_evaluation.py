@@ -48,6 +48,11 @@ def test_each_annotation_appears_in_its_deed(deed, annotations):
     assert not [a.text for a in annotations.entities if not occurrences(text, a)]
 
 
+@pytest.mark.parametrize("message", load_messages(DATA / "exam"), ids=lambda m: m.name)
+def test_each_annotation_appears_in_its_exam_text(message):
+    assert not [a.text for a in message.entities if not occurrences(message.text, a)]
+
+
 def test_messages_annotated_with_and_without_anything_to_mask():
     assert len(MESSAGES) == len({m.name for m in MESSAGES}) >= 15
     assert any(not m.entities for m in MESSAGES)  # precision is measured too

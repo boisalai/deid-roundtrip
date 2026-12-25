@@ -15,7 +15,7 @@ The three commands work: mask, approve, restore. `mask` reads text files (`.txt`
 
 ## How it works
 
-- **Rules** find numbers and fixed forms: lots, land register numbers, minutes, postal codes, emails, phone numbers, social insurance numbers, prices and dates. They also tell the city of Québec from the province.
+- **Rules** find numbers and fixed forms: lots, land register numbers, minutes, postal codes, emails, phone numbers, social insurance numbers, prices and dates. They also find the numbers that identify a person (health insurance, driver's licence, passport, bank account, card, password), and tell the city of Québec from the province.
 - **A local LLM** (Qwen4, served by oMLX) finds names, addresses and places. It returns strings; the code locates them in the text.
 - **Labels** keep one number per value and one letter per way of writing it: "TROIS CENT MILLE DOLLARS (300 000 $)" becomes `[PRIX_1]` and "300 000 $" becomes `[PRIX_1b]`. The restored text is identical, except for the case of a name and for line breaks.
 - **Verification** blocks the output if a detected value remains.
@@ -38,6 +38,8 @@ uv run deid approve document_1 --folder dossier_01
 uv run deid restore answer.md --folder dossier_01
 uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm
 ```
+
+Three sets of texts measure detection: the deeds, short messages (`--set messages`), and an exam written by someone else (`--set exam`), taken from [DocCloak.Core](https://github.com/WLojek/DocCloak.Core) under the Apache License 2.0.
 
 **Scanned PDFs**: read them first with a local OCR that writes Markdown, such as [Unlimited-OCR](https://github.com/boisalai/Unlimited-OCR), then mask the `.md` file. Keep that file outside the repository, since it holds the real values. Compare it with the scan: a word the OCR misread comes back misread in the answer.
 

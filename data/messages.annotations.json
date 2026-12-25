@@ -252,6 +252,249 @@
           "text": "June 1st"
         }
       ]
+    },
+    {
+      "name": "ouverture_dossier",
+      "text": "Pour l'ouverture du dossier de Gilles Rousseau, né le 3 mars 1984 : carte d'assurance maladie ROUG 8403 0312, permis de conduire R2512-030384-06, passeport AB123456. Sa conjointe, Anne Dubois : RAMQ DUBA84560919, permis de conduire D1204 060984 02, passeport canadien no A123456BC.",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Gilles Rousseau"
+        },
+        {
+          "category": "DATE_NAISSANCE",
+          "text": "3 mars 1984"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "ROUG 8403 0312"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "R2512-030384-06"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "AB123456"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Anne Dubois"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "DUBA84560919"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "D1204 060984 02"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "A123456BC"
+        }
+      ]
+    },
+    {
+      "name": "coordonnees_bancaires",
+      "text": "Bonjour,\n\nPour le virement du produit de la vente : institution 815, transit 30212, compte 123456-7. Sur le spécimen de chèque, on lit 30212-815-1234567. Mon ancien numéro de compte était le 04-123-45. Je peux payer les débours par carte de crédit : Visa 4242 4242 4242 4242, exp. 12/28, CVV 123.\n\nLucie Bergeron",
+      "entities": [
+        {
+          "category": "IDENTIFIANT",
+          "text": "815",
+          "context": "institution 815"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "30212",
+          "context": "transit 30212"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "123456-7"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "30212-815-1234567"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "04-123-45"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "4242 4242 4242 4242"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "123",
+          "context": "CVV 123"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Lucie Bergeron"
+        }
+      ]
+    },
+    {
+      "name": "acces",
+      "text": "Mot de passe du portail : Erable!2026. Le NIP du système d'alarme est 4821 et la plaque du camion est G12 ABC. Le numéro de série du véhicule est 1HGCM82633A004352. Connexion depuis l'adresse IP 192.168.12.40.",
+      "entities": [
+        {
+          "category": "IDENTIFIANT",
+          "text": "Erable!2026"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "4821"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "G12 ABC"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "1HGCM82633A004352"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "192.168.12.40"
+        }
+      ]
+    },
+    {
+      "name": "identite_anglais",
+      "text": "Please open a file for Daniel Whitmore: driver's licence W4512-120779-03, health insurance number WHID 7907 1218, passport number GA302914, SIN 046 454 286. Wire the balance to account no. 1002-345, transit 00011, institution 003. His US social security number is 219-09-9999.",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Daniel Whitmore"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "W4512-120779-03"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "WHID 7907 1218"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "GA302914"
+        },
+        {
+          "category": "NAS",
+          "text": "046 454 286"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "1002-345"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "00011"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "003",
+          "context": "institution 003"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "219-09-9999"
+        }
+      ]
+    },
+    {
+      "name": "frere_en_france",
+      "text": "Mon frère vit à Lyon : +33 6 39 98 01 23, ou 04 65 71 01 23 au bureau. Son IBAN : FR14 2004 1010 0505 0001 3M02 606. Il versera 12 500 €, soit environ 20 000 $. Son numéro de sécurité sociale est le 1 84 03 69 123 456 78.",
+      "entities": [
+        {
+          "category": "LIEU",
+          "text": "Lyon"
+        },
+        {
+          "category": "TELEPHONE",
+          "text": "+33 6 39 98 01 23"
+        },
+        {
+          "category": "TELEPHONE",
+          "text": "04 65 71 01 23"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "FR14 2004 1010 0505 0001 3M02 606"
+        },
+        {
+          "category": "PRIX",
+          "text": "12 500 €"
+        },
+        {
+          "category": "PRIX",
+          "text": "20 000 $"
+        },
+        {
+          "category": "IDENTIFIANT",
+          "text": "1 84 03 69 123 456 78"
+        }
+      ]
+    },
+    {
+      "name": "aucun_identifiant",
+      "text": "Compte tenu de l'article 10.2.1.3 du contrat, le compte rendu de la réunion fait 12 pages. La carte du secteur montre 3 terrains de 1 250 m². Mon passeport est expiré depuis 2024, mon permis de conduire aussi. Le mot de passe est obligatoire. Le logiciel est en version 10.15.7 et l'institution compte 45 employés.",
+      "entities": []
+    },
+    {
+      "name": "mots_courants",
+      "text": "M. Côté habite à côté du parc et Mme Boucher vend son commerce au boucher du coin. Me Page a signé la dernière page. Côté passera vendredi, du côté sud.",
+      "entities": [
+        {
+          "category": "PERSONNE",
+          "text": "Côté"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Boucher"
+        },
+        {
+          "category": "PROFESSIONNEL",
+          "text": "Page"
+        }
+      ]
+    },
+    {
+      "name": "pieces_jointes",
+      "text": "Bonjour Me Bernatchez,\n\nPièces jointes : Acte_vente_ROUSSEAU_Gilles.pdf, offre-achat-ouellet-2026.docx et photo 77 rue des Pins-Gris.jpg. M. Rousseau et Mme Ouellet signeront vendredi.\n\nJulie Lemieux",
+      "entities": [
+        {
+          "category": "PROFESSIONNEL",
+          "text": "Bernatchez"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "ROUSSEAU_Gilles"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "ouellet"
+        },
+        {
+          "category": "ADRESSE",
+          "text": "77 rue des Pins-Gris"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Rousseau"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Ouellet"
+        },
+        {
+          "category": "PERSONNE",
+          "text": "Julie Lemieux"
+        }
+      ]
     }
   ]
 }

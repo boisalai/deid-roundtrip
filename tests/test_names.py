@@ -136,3 +136,82 @@ def test_a_known_value_never_cuts_a_longer_detection():
     # The model saw only a part of what the folder knows: the longer value wins.
     result = mask("Gilles ROUSSEAU signe.", Labels(dict(KNOWN)), people("ROUSSEAU"))
     assert result.text == "[PERSONNE_1] signe."
+
+
+# --- A name that is also an ordinary word -------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "masked"),
+    [
+        ("M. Côté habite à côté.", "M. [PERSONNE_1] habite à côté."),
+        ("M. Côté, puis m. côté, à côté.", "M. [PERSONNE_1], puis m. [PERSONNE_1b], à côté."),
+        # Nothing else in the text: in doubt, mask.
+        ("bonjour, c'est côté qui parle", "bonjour, c'est [PERSONNE_1] qui parle"),
+    ],
+)
+def test_an_ordinary_word_stays_readable(text, masked):
+    result = mask(text, detector=people("Côté"))
+    assert result.text == masked
+    assert restore(result.text, result.labels) == text
+
+
+def test_a_word_missing_from_the_list_is_masked_and_comes_back_as_it_was():
+    text = "Mme Cerise mange une cerise."
+    result = mask(text, detector=people("Cerise"))
+    assert result.text == "Mme [PERSONNE_1] mange une [PERSONNE_1b]."
+    assert restore(result.text, result.labels) == text
+
+
+def test_a_name_masked_by_hand_spares_the_ordinary_word():
+    result = mask_passage("M. Côté habite à côté.", Labels(), "PERSONNE", "Côté")
+    assert result.text == "M. [PERSONNE_1] habite à côté."
+
+
+# --- Nothing sticks out -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "names", "masked"),
+    [
+        ("Vente_ROUSSEAU_Gilles.pdf", ["ROUSSEAU_Gilles"], "Vente_[PERSONNE_1].pdf"),
+        ("Gilles Rousseau, vente_gilles_rousseau.pdf", ["Gilles Rousseau"],
+         "[PERSONNE_1], vente_[PERSONNE_1b].pdf"),
+        ("offre-ouellet-2026.docx", ["ouellet"], "offre-[PERSONNE_1]-2026.docx"),
+        ("Mme Roy-Côté signe.", ["Côté"], "Mme [PERSONNE_1] signe."),
+        ("Mme Roy-Côté signe.", ["Roy"], "Mme [PERSONNE_1] signe."),
+        ("À Sainte-Anne-de-Beaupré.", ["Sainte-Anne"], "À [PERSONNE_1]."),
+        ("À Saint-Pierre-de-l'Île-d'Orléans.", ["Orléans"], "À [PERSONNE_1]."),
+    ],
+)  # fmt: skip
+def test_names_cut_at_an_underscore_or_a_hyphen(text, names, masked):
+    result = mask(text, detector=people(*names))
+    assert result.text == masked
+    assert restore(result.text, result.labels) == text
+
+
+def test_the_path_of_a_file_keeps_its_backslash():
+    text = r"Voir C:\Users\Ouellet\Documents\Rousseau."
+    result = mask(text, detector=people("Ouellet", "Rousseau"))
+    assert result.text == r"Voir C:\Users\[PERSONNE_1]\Documents\[PERSONNE_2]."
+    assert restore(result.text, result.labels) == text
+    assert restore(r"Voir \[PERSONNE\_1\].", result.labels) == "Voir Ouellet."
+
+
+def test_an_address_cut_at_a_hyphen():
+    detector = finds(("ADRESSE", "77 rue des Pins"))
+    assert mask("Photo 77 rue des Pins-Gris.jpg", detector=detector).text == "Photo [ADRESSE_1].jpg"
+
+
+def test_two_values_that_overlap_in_part():
+    text = "Payable à Gilles ROUSSEAU ET FILS INC., puis à Gilles ROUSSEAU."
+    detector = finds(("PERSONNE", "Gilles ROUSSEAU"), ("SOCIETE", "ROUSSEAU ET FILS INC."))
+    result = mask(text, detector=detector)
+    assert result.text == "Payable à [SOCIETE_1], puis à [PERSONNE_1]."
+    assert restore(result.text, result.labels) == text
+
+
+def test_a_known_value_that_overlaps_in_part_leaves_nothing_readable():
+    known = mask("ROUSSEAU ET FILS INC.", detector=finds(("SOCIETE", "ROUSSEAU ET FILS INC.")))
+    result = mask("Gilles ROUSSEAU ET FILS INC.", known.labels, people("Gilles ROUSSEAU"))
+    assert result.text == "[SOCIETE_2]"
