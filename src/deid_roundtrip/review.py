@@ -28,6 +28,13 @@ class ReviewError(Exception):
     """The correction or the approval is refused; the message holds no real value."""
 
 
+def count_passage(text: str, passage: str) -> int:
+    try:
+        return len(mask_passage(text, Labels(), "NUMERO", passage).entities)
+    except LabelConflict:
+        return 0
+
+
 class Review:
     def __init__(self, folder: Folder, document: str) -> None:
         waiting = sorted(p.stem for p in folder.to_review.glob("document_*.txt"))
@@ -53,10 +60,7 @@ class Review:
 
     def count(self, passage: str) -> int:
         """How many times `mask` would mask this passage; nothing changes."""
-        try:
-            return len(mask_passage(self.text, Labels(), "NUMERO", passage).entities)
-        except LabelConflict:
-            return 0
+        return count_passage(self.text, passage)
 
     def mask(self, category: Category, passage: str) -> list[str]:
         """Masks a passage the tool missed; returns the label of each occurrence."""
@@ -79,7 +83,7 @@ class Review:
 
     def undo(self) -> None:
         """Takes back the last correction. The labels it had added leave the table, or the folder
-        would go on masking these words, unless another copy already uses them."""
+        would go on masking these words, unless a copy or a question to an AI uses them."""
         if not self._history:
             raise ReviewError("there is nothing to undo")
         self.text, self.masked, self.revealed, added = self._history.pop()
@@ -88,7 +92,7 @@ class Review:
         copies = [*self.folder.to_review.glob("*.txt"), *self.folder.approved.glob("*.txt")]
         used = {label for c in copies for label in LABEL.findall(c.read_text(encoding="utf-8"))}
         table = self.folder.read_table()
-        for name in set(added) - used:
+        for name in set(added) - used - set(table.given):
             table.labels.pop(name, None)
         write_private(self.folder.table_file, table.model_dump_json(indent=2))
 

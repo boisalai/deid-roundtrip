@@ -1,4 +1,5 @@
-"""The window: which documents still match their copy, and the review of each copy.
+"""The window: which documents still match their copy, the review of each copy, and what goes to an
+AI and comes back.
 
 The page (folder page/) shows; `Folder`, `compare` and `Review` decide. pywebview gives the page to
 the system's own web view and opens no network port. The page loads nothing, and its security
@@ -18,18 +19,24 @@ from pydantic_ai.exceptions import AgentRunError
 from deid_roundtrip import folder as disk
 from deid_roundtrip import locations
 from deid_roundtrip.documents import compare, files_in, mask_with_model
+from deid_roundtrip.exchange import INSTRUCTION, compose, prepare_question
 from deid_roundtrip.folder import TABLE_LOCK, Folder, FolderError, read_document
-from deid_roundtrip.llm_detector import create_masking_agent
+from deid_roundtrip.llm_detector import LLMDetection, create_masking_agent, detect_with_llm
 from deid_roundtrip.local_model import build_model
 from deid_roundtrip.masking import (
     LABEL,
+    LABEL_TO_RESTORE,
     Category,
     IncompleteMasking,
     LabelConflict,
     LabelEntry,
+    Labels,
     detect,
+    label_in,
+    restorable,
+    restore,
 )
-from deid_roundtrip.review import REVEALABLE, Review, ReviewError
+from deid_roundtrip.review import REVEALABLE, Review, ReviewError, count_passage
 from deid_roundtrip.word import LIST_NUMBERS
 
 PAGE = Path(__file__).with_name("page")
@@ -61,6 +68,11 @@ REFUSALS = {
         "uv run --env-file .env deid window"
     ),
     "Refused: the detector": "Refusé : le modèle doit tourner sur ce Mac.",
+    # question and answer
+    "no label ": "Cette question contient une étiquette qui n'existe pas dans ce dossier.",
+    "this copy is not approved": "Cette copie n'est pas approuvée.",
+    "this copy changed since": "Cette copie a changé depuis son approbation. Refais-la d'abord.",
+    "nothing to restore": "Aucune étiquette de ce dossier dans cette réponse.",
     # folders
     "already exists: delete it": "Ce document a déjà une copie.",
     "is damaged": "La table de ce dossier est abîmée. Rien n'a été changé.",
@@ -121,7 +133,7 @@ def answers(action: Callable) -> Callable:
         with TABLE_LOCK:
             try:
                 return action(self, *args)
-            except (ReviewError, FolderError) as error:
+            except (ReviewError, FolderError, LabelConflict, IncompleteMasking) as error:
                 return {"refused": french(error)}
             finally:
                 if self._window:  # closing the window would lose the corrections: it asks first
@@ -140,6 +152,8 @@ class Bridge:
         # One thread: the model reads one document at a time, its answers change otherwise.
         self._model = ThreadPoolExecutor(max_workers=1)
         self._agent = None
+        self._question: tuple[str, LLMDetection] | None = None  # the last one the model read
+        self._wanted = ""  # the question as it stands now
         self._folder = Folder(folder) if folder else self._first_folder()
 
     # --- Documents ---------------------------------------------------------------------------
@@ -176,8 +190,15 @@ class Bridge:
                 if review.corrected:
                     return {"refused": "Approuve ou annule d'abord tes corrections."}
                 self._review = None
+        return self._run_model(self._mask, folder, Path(path), again)
+
+    def _mask(self, folder: str, path: Path, again: bool) -> None:
+        mask_with_model(Folder(folder), path, self._get_agent(), again)
+
+    def _run_model(self, action: Callable, *args) -> dict:
+        """In the thread of the model, without the lock."""
         try:
-            self._model.submit(self._mask, folder, Path(path), again).result()
+            self._model.submit(action, *args).result()
         except (
             FolderError,
             LabelConflict,
@@ -188,10 +209,10 @@ class Bridge:
             return {"refused": french(error)}
         return {}
 
-    def _mask(self, folder: str, path: Path, again: bool) -> None:
+    def _get_agent(self):
         if self._agent is None:
             self._agent = create_masking_agent(build_model())
-        mask_with_model(Folder(folder), path, self._agent, again)
+        return self._agent
 
     @answers
     def show(self, document: str = "") -> dict:
@@ -336,6 +357,78 @@ class Bridge:
             "watched": WATCHERS.get(watched),
         }
 
+    # --- To the AI, and back -----------------------------------------------------------------
+
+    @answers
+    def question(self, text: str, documents: list, by_hand: list, readable: list) -> dict:
+        """What the AI would receive. Rules and names of the folder only, until the model has
+        read this very text: `checked` tells."""
+        masked, checked = self._prepare(text, documents, by_hand, readable)
+        entries = masked.labels.entries
+        return {
+            "lines": [pieces(line, entries) for line in masked.text.split("\n")],
+            "text": masked.text,
+            "checked": checked,
+            "lost": [v for _, v in self._question[1].lost()] if checked and text.strip() else [],
+        }
+
+    def read_question(self, text: str) -> dict:
+        """Long: the local model looks for the names that the rules cannot know."""
+        self._wanted = text
+
+        def read() -> None:
+            if text == self._wanted:  # otherwise the person typed further: a newer one waits
+                self._question = (text, detect_with_llm(text, self._get_agent()))
+
+        return self._run_model(read)
+
+    @answers
+    def give(
+        self, text: str, documents: list, by_hand: list, readable: list, confirmed: bool = False
+    ) -> dict:
+        """Puts the whole message in the clipboard; the person pastes it where they want."""
+        masked, checked = self._prepare(text, documents, by_hand, readable)
+        if not (checked or confirmed):
+            return {"refused": "Le modèle local n'a pas encore relu cette question."}
+        message = compose(self._folder, masked.text, documents)
+        # Without its labels in the table, the answer could not be restored.
+        table = self._folder.read_table()
+        table.labels = masked.labels.entries
+        table.given = sorted({*table.given, *LABEL.findall(masked.text)})
+        self._folder.write_table(table)
+        to_clipboard(message)
+        return {"words": len(message.split())}
+
+    def _prepare(self, text: str, documents: list, by_hand: list, readable: list):
+        read = self._question and self._question[0] == text
+        found = self._question[1].entities if read else detect(text)
+        by_hand, readable = ([tuple(pair) for pair in pairs] for pairs in (by_hand, readable))
+        masked = prepare_question(self._folder, text, found, documents, by_hand, readable)
+        return masked, bool(read or not text.strip())
+
+    @answers
+    def answer(self, text: str) -> dict:
+        """An answer of the AI with the real values, and what looks like a label but is not."""
+        labels = Labels(self._folder.read_table().labels)
+        count, left = restorable(text, labels)
+        lines = [pieces(line, labels.entries) for line in text.split("\n")]
+        return {"lines": lines, "count": count, "left": left}
+
+    @answers
+    def copy_answer(self, text: str) -> dict:
+        to_clipboard(restore(text, Labels(self._folder.read_table().labels)))
+        return {}
+
+    @answers
+    def save_answer(self, text: str) -> dict:
+        path = self._folder.restore_text(text).path
+        return {"name": path.name}
+
+    @answers
+    def show_answers(self) -> dict:
+        subprocess.run(["open", str(self._folder.restored)], check=False)
+        return {}
+
     # --- Review ------------------------------------------------------------------------------
 
     @answers
@@ -347,9 +440,11 @@ class Bridge:
         return self._view()
 
     @answers
-    def look(self, passage: str) -> dict:
-        """How often these words are still readable, and the type they seem to have."""
-        return {"count": self._open().count(passage), "category": suggest(passage)}
+    def look(self, passage: str, text: str = "") -> dict:
+        """How often these words are still readable, in the copy or in a masked question, and the
+        type they seem to have."""
+        count = count_passage(text, passage) if text else self._open().count(passage)
+        return {"count": count, "category": suggest(passage)}
 
     @answers
     def mask(self, category: Category, passage: str) -> dict:
@@ -480,14 +575,19 @@ def documents_in(directory: Path) -> list[str]:
 
 
 def pieces(line: str, labels: dict[str, LabelEntry]) -> list[str | dict]:
-    """A line of the copy, cut around its labels, each one with the real value it stands for."""
+    """A line cut around its labels, each one with the real value it stands for."""
     result, position = [], 0
-    for m in LABEL.finditer(line):
-        if entry := labels.get(m.group()):
-            result += [
-                line[position : m.start()],
-                {"label": m.group()[1:-1], "value": entry.surface, "group": group(m.group())},
-            ]
+    for m in LABEL_TO_RESTORE.finditer(line):
+        name = label_in(m)
+        if entry := labels.get(name):
+            piece = {
+                "label": name[1:-1],
+                "group": group(name),
+                "category": entry.category,
+                "value": entry.surface,
+                "can_be_shown": entry.category in REVEALABLE,
+            }
+            result += [line[position : m.start()], piece]
             position = m.end()
     return [piece for piece in [*result, line[position:]] if piece]
 
@@ -519,12 +619,26 @@ def values(names: list[str], labels: dict[str, LabelEntry]) -> list[dict]:
     return list(found.values())
 
 
+def to_clipboard(text: str) -> None:
+    """For this Mac only: macOS would otherwise offer it to the other devices of the person."""
+    from AppKit import (
+        NSPasteboard,
+        NSPasteboardContentsCurrentHostOnly,
+        NSPasteboardTypeString,
+    )
+
+    board = NSPasteboard.generalPasteboard()
+    board.prepareForNewContentsWithOptions_(NSPasteboardContentsCurrentHostOnly)
+    board.setString_forType_(text, NSPasteboardTypeString)
+
+
 def read_page() -> str:
     """One document: a page given as text cannot ask for its style nor its script."""
     page, style, script = (
         (PAGE / name).read_text(encoding="utf-8")
         for name in ("index.html", "style.css", "script.js")
     )
+    page = page.replace("(instruction)", INSTRUCTION)
     return page.replace("/* style.css */", style).replace("/* script.js */", script)
 
 

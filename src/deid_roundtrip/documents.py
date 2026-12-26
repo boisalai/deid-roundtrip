@@ -81,7 +81,7 @@ def compare(folder: Folder) -> list[Pair]:
     table, approved = folder.read_table(), folder.approved
     known = {same_name(path): name for name, path in table.documents.items()}
     paths = {same_name(str(f)): f for f in files} | {same_name(p): Path(p) for p in known}
-    approvals = read_approvals(folder)
+    register = read_register(folder)
 
     def pair(key: str, path: Path) -> Pair | None:
         name = known.get(key)
@@ -98,7 +98,7 @@ def compare(folder: Folder) -> list[Pair]:
             state = "changed"
         elif waiting:
             state = "review"
-        elif approvals.get(name) != fingerprint(copy):
+        elif register.get(name, {}).get("sha256") != fingerprint(copy):
             state = "altered"
         else:
             state = "match" if mark else "untracked"
@@ -130,9 +130,9 @@ def find_moved_originals(folder: Folder, files: list[Path]) -> None:
             folder.write_table(table)
 
 
-def read_approvals(folder: Folder) -> dict[str, str]:
-    """The fingerprint of each approved copy, from the register; the last approval counts."""
+def read_register(folder: Folder) -> dict[str, dict]:
+    """The last approval of each document, as `Review.approve` wrote it."""
     if not folder.register_file.exists():
         return {}
     lines = folder.register_file.read_text(encoding="utf-8").splitlines()
-    return {line["document"]: line["sha256"] for line in map(json.loads, filter(None, lines))}
+    return {line["document"]: line for line in map(json.loads, filter(None, lines))}

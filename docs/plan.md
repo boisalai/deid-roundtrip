@@ -82,7 +82,12 @@
    - [x] The values that the model saw but that are not in the text as written are kept in the table, and the window asks the person to look for them.
    - [x] The model reads before the table is opened: a correction made in the meantime is no longer lost.
    - [x] A neutral look, at Alain's request: grey and white, no serif, colour only for the real values (burgundy) and for what can leave (green).
-   - [ ] Restore an answer, and mask the question typed for the AI.
+   - [x] Give to the AI: the question typed with the real names is masked with the labels of the folder, first by the rules, then by the local model (about 2 s). One button copies the whole message: the question, an instruction about the labels, the approved copies. The person pastes it: the tool still knows nothing about the AI.
+      - Only a copy identical to the one approved can be joined. A value that a joined copy leaves readable stays readable in the question too.
+      - Without the local model, the person must confirm that no name is left before copying.
+      - The labels of a question that was copied stay in the table, even after an undo in a review: their number would otherwise go to someone else, and the answer would name the wrong person.
+      - The clipboard is marked for this Mac only: macOS does not offer it to the other devices.
+   - [x] Restore an answer: pasted on the left, shown with the real values on the right. What looks like a label but is unknown or altered is underlined. It can be copied, or saved in `restored/` as `answer_1.md`.
    - [ ] Choose the local model. On our texts, on 2026-12-25, 100 s each: Qwen4 35B 155/155 (2 s per text), Qwen3.8 27B 67/68 (13 s), Qwen3-VL 30B 92/95 (4 s, 2 failures), Inkling 2 Mini 15/15 (60 s). The prompt was tuned with Qwen4.
    - [ ] To decide: show again a name masked by mistake. Today a name is never revealed.
    - Known limits: a copy approved before the fingerprints says "Non suivie" until it is made again. A scanned PDF still goes through `ocr-pdf` by hand. A folder cannot be dropped on the window yet.
@@ -95,7 +100,7 @@
 
 ## Limits
 
-- Nothing checks what the user types: a real name in the question would leave.
+- Only the window masks what the user types. A question typed straight into the AI is not checked: a real name would leave.
 - The tool can miss a value. Reading the copy is the last protection.
 - The AI cannot compute with a masked price, nor compare two masked dates.
 - A label comes back in the form it had in the deed, which can read oddly elsewhere: "Lévis, le DEUX MILLE VINGT-SIX, le quatorze mars".
@@ -110,7 +115,7 @@
 
 `~/Depersonnalisation/dossier_01/` holds the copies, the label table and the register: outside git, Syncthing and iCloud. Only the owner of the session can read them.
 
-- `table.json`: the label table, with the real values. It never leaves this Mac.
+- `table.json`: the label table, with the real values, those of the questions too. It never leaves this Mac.
 - `to_review/`: the copies nobody has approved yet.
 - `approved/`: the copies a person has approved, the only ones to give to an AI.
 - `register.jsonl`: one line per approval.

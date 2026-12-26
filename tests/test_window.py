@@ -286,6 +286,60 @@ def test_every_refusal_of_the_engine_has_a_french_sentence():
 # --- Opening ------------------------------------------------------------------------------
 
 
+@pytest.fixture
+def clipboard(monkeypatch) -> list[str]:
+    """Never the real one."""
+    texts: list[str] = []
+    monkeypatch.setattr(window, "to_clipboard", texts.append)
+    return texts
+
+
+def test_from_the_question_to_the_restored_answer(originals, clipboard):
+    bridge = Bridge("dossier_01")
+    bridge.choose("source", str(originals))
+    text = "Que doit payer Gilles Rousseau, au 418 555-0142 ?"
+
+    # Before the model has read it, only the rules and the folder: the name is still readable.
+    before = bridge.question(text, [], [], [])
+    assert not before["checked"] and "Rousseau" in before["text"]
+    assert "pas encore relu" in bridge.give(text, [], [], [])["refused"] and not clipboard
+
+    assert bridge.read_question(text) == {}
+    after = bridge.question(text, [], [], [])
+    assert after["checked"] and after["text"] == "Que doit payer [PERSONNE_1], au [TELEPHONE_1] ?"
+    assert after["lost"] == ["Zoé ABSENTE"]
+    assert not bridge._folder.read_table().labels  # nothing is kept until the message leaves
+
+    assert "refused" not in bridge.give(text, [], [], [])
+    assert clipboard[0].startswith(after["text"]) and "Rousseau" not in clipboard[0]
+
+    answer = "[PERSONNE_1] doit [PRIX_9]."
+    view = bridge.answer(answer)
+    assert (view["count"], view["left"]) == (1, ["[PRIX_9]"])
+    bridge.copy_answer(answer)
+    assert clipboard[1] == "Gilles Rousseau doit [PRIX_9]."
+    assert bridge.save_answer(answer) == {"name": "answer_1.md"}
+    assert "Aucune étiquette" in bridge.save_answer("Rien.")["refused"]
+
+
+def test_a_question_changed_after_the_reading_is_not_checked(originals, clipboard):
+    bridge = Bridge("dossier_01")
+    bridge.choose("source", str(originals))
+    bridge.read_question("Bonjour.")
+    assert "refused" in bridge.give("Bonjour Zoé.", [], [], [])
+    assert "refused" not in bridge.give("Bonjour Zoé.", [], [], [], True)  # the person confirmed
+
+
+def test_a_label_given_to_an_ai_survives_undo(bridge, dossier, clipboard):  # noqa: F811
+    """Its number would otherwise go to someone else, and the answer would name that person."""
+    bridge.mask("NUMERO", "Témoin")
+    name = next(n for n, e in dossier.read_table().labels.items() if e.surface == "Témoin")
+    bridge.give("Et le Témoin ?", [], [], [], True)
+    assert name in clipboard[0]
+    bridge.undo()
+    assert name in dossier.read_table().labels
+
+
 def test_nothing_to_review(tmp_path, monkeypatch):
     monkeypatch.setattr(folder, "ROOT", tmp_path / "Depersonnalisation")
     view = Bridge().documents()

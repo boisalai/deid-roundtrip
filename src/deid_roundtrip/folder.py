@@ -20,6 +20,7 @@ import tempfile
 import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import count
 from pathlib import Path
 from threading import RLock
 
@@ -59,6 +60,8 @@ class Table(BaseModel):
                 return name
         numbers = [int(name.rsplit("_", 1)[1]) for name in self.documents]
         return f"document_{max(numbers, default=0) + 1}"
+
+    given: list[str] = []  # labels that went to an AI in a question: they stay in the table
 
 
 @dataclass(frozen=True)
@@ -210,20 +213,26 @@ class Folder:
         """Writes the answer with the real values in a new file. The answer is only read."""
         if not self.table_file.exists():
             raise FolderError(f"{self.path.name} has no table: no document was masked there")
-        text = read_text(source)
-        path = self.restored / source.name
+        return self.restore_text(read_text(source), source.name)
+
+    def restore_text(self, text: str, name: str | None = None) -> Restored:
+        """The same for an answer that was pasted: it gets the next number, "answer_1.md"."""
+        if name is None:
+            numbers = (n for n in count(1) if not (self.restored / f"answer_{n}.md").exists())
+            name = f"answer_{next(numbers)}.md"
+        path = self.restored / name
         if path.exists():
             raise FolderError(f"{path} already exists: delete it, or rename your file")
         labels = Labels(self.read_table().labels)
-        count, left = restorable(text, labels)
-        if not count:
-            found = f"it only holds {', '.join(left)}" if left else "it holds no label"
+        found, left = restorable(text, labels)
+        if not found:
+            holds = f"it only holds {', '.join(left)}" if left else "it holds no label"
             raise FolderError(
-                f"nothing to restore, {found}; check that {self.path.name} is the right folder"
+                f"nothing to restore, {holds}; check that {self.path.name} is the right folder"
             )
         self.restored.mkdir(mode=0o700, exist_ok=True)
         write_private(path, restore(text, labels))
-        return Restored(path, count, left)
+        return Restored(path, found, left)
 
 
 def read_document(source: Path) -> tuple[str, dict[str, int]]:

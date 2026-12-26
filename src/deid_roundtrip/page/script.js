@@ -31,12 +31,12 @@ function draw() {
   $("#folder").replaceChildren(...[...new Set([state.folder, ...state.folders])].sort().map(f => el("option", { textContent: f, value: f, selected: f === state.folder })), el("option", { textContent: NEW_FOLDER, value: "" }));
   $("#waiting-count").textContent = state.waiting.length || "";
   $("#waiting").replaceChildren(...(state.waiting.length ? state.waiting.map(d => { const b = el("button", { className: "copy", title: nameOf(d), onclick: () => (d === state.document && screen() === "review") || review(d) }, d, el("small", { textContent: nameOf(d) })); attribute(b, "aria-current", d === state.document && screen() === "review"); return b; }) : [el("p", { className: "soft", textContent: "Aucune copie" })]));
-  attribute($("#to-documents"), "aria-current", screen() === "documents");
+  $$("[data-to]").forEach(b => attribute(b, "aria-current", screen() === b.dataset.to));
   $("#approved").hidden = screen() !== "approved";
-  drawDocuments();
+  drawDocuments(); drawAttached();
   if (screen() === "review" && state.document) { drawSheets(); drawValues(); drawChecks(); $("#document").textContent = state.document; $("#document-name").textContent = nameOf(state.document); $("#undo").disabled = !state.corrected; }
 }
-function show(name) { document.body.dataset.screen = name; }
+function show(name) { if (name !== screen()) $("#notice").hidden = true; document.body.dataset.screen = name; }
 
 /* --- Documents --- */
 const STATES = { review: "À vérifier", changed: "Original modifié", altered: "Copie modifiée", none: "Sans copie", untracked: "Non suivie", missing: "Original introuvable", match: "Concorde", unreadable: "Format non lu", wait: "En attente", run: "Masquage…" };
@@ -67,7 +67,7 @@ function drawNothing() {
 }
 function drawPair(p) {
   const job = jobs.get(key(p.path)), shown = job?.state ?? p.state;
-  const [text, action] = { review: ["Vérifier", () => review(p.document)], none: ["Masquer", () => maskAll([p])], changed: ["Refaire la copie", () => maskAll([p])], altered: ["Refaire la copie", () => maskAll([p])], untracked: ["Refaire la copie", () => maskAll([p])], match: ["Voir la copie", () => call("show", p.document)] }[shown] ?? [];
+  const [text, action] = { review: ["Vérifier", () => review(p.document)], none: ["Masquer", () => maskAll([p])], changed: ["Refaire la copie", () => maskAll([p])], altered: ["Refaire la copie", () => maskAll([p])], untracked: ["Refaire la copie", () => maskAll([p])], match: ["Donner à l'IA", () => ask([p.document])] }[shown] ?? [];
   const note = p.state === "missing" ? "Déplacé ou supprimé" : p.state === "unreadable" ? "Ce format n'est pas encore lu" : `Modifié ${day(p.changed_at)}`;
   return el("div", { className: "row document" },
     el("div", {}, el("span", { className: p.state === "missing" ? "gone" : "", textContent: p.name }), el("small", { textContent: p.place ? `${p.place}, ${note[0].toLowerCase()}${note.slice(1)}` : note }), job?.error ? el("small", { className: "failed", textContent: job.error }) : null),
@@ -92,22 +92,23 @@ const compare = () => change("documents");
 $("#update").onclick = () => maskAll(toDo());
 $("#compare").onclick = async () => { if (await compare()) notify("Chaque original et chaque copie ont été relus."); };
 $("#show-copies").onclick = () => call("show");
-$("#to-documents").onclick = () => { close(); show("documents"); compare(); };
+const to = name => { close(); show(name); return compare(); };
+$$("[data-to]").forEach(b => b.onclick = async () => { await to(b.dataset.to); if (b.dataset.to === "ask") { drawQuestion(); $("#question").focus(); } if (b.dataset.to === "restore") $("#answer").focus(); });
 addEventListener("focus", () => { if (screen() === "documents" && state.folder && !running && !$("dialog[open]")) compare(); }); // a file may have changed in Word
 
 async function go(folder) {
   close(); $("#folder").value = state.folder;
   if (state.corrected && !(await confirmLeaving())) return;
-  if (folder) { filter = ""; show("documents"); await change("documents", folder); return; }
+  if (folder) { filter = ""; show("documents"); if (await change("documents", folder)) forget(); return; }
   const name = await askName("Nouveau dossier", "Tous ses documents partageront les mêmes étiquettes.", nextName());
-  if (name) { filter = ""; show("documents"); if (await change("new_folder", name)) openChooser("source"); }
+  if (name) { filter = ""; show("documents"); if (await change("new_folder", name)) { forget(); openChooser("source"); } }
 }
 const nextName = () => { let n = 1; while (state.folders.includes(`dossier_${String(n).padStart(2, "0")}`)) n++; return `dossier_${String(n).padStart(2, "0")}`; };
 $("#folder").onchange = e => go(e.target.value);
-function ask(dialog) { dialog.returnValue = ""; dialog.showModal(); return new Promise(done => { dialog.onclose = () => done(dialog.returnValue === "yes"); }); }
-const confirmLeaving = () => ask($("#leave"));
+function answerOf(dialog) { dialog.returnValue = ""; dialog.showModal(); return new Promise(done => { dialog.onclose = () => done(dialog.returnValue === "yes"); }); }
+const confirmLeaving = () => answerOf($("#leave"));
 $$("#leave button").forEach(b => b.onclick = () => $("#leave").close(b.value));
-async function askName(title, note, value) { const d = $("#name"), input = $("input", d); $("h2", d).textContent = title; $("p", d).textContent = note; input.value = value; const answer = ask(d); input.select(); return (await answer) ? input.value.trim() : ""; }
+async function askName(title, note, value) { const d = $("#name"), input = $("input", d); $("h2", d).textContent = title; $("p", d).textContent = note; input.value = value; const answer = answerOf(d); input.select(); return (await answer) ? input.value.trim() : ""; }
 $("#name input").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#name").close("yes"); } };
 
 /* --- Choosing a folder of this Mac --- */
@@ -131,6 +132,60 @@ $("#new-directory").onclick = async () => { const name = await askName("Nouveau 
 $("#choose").onclick = async () => { if (await change("choose", purpose, here.path)) { $("#chooser").close(); filter = ""; notify(purpose === "source" ? "Dossier des originaux choisi." : "Les copies approuvées sont dans ce dossier."); } };
 $("#close-chooser").onclick = () => $("#chooser").close();
 $("#choose-source").onclick = () => openChooser("source"); $("#choose-copies").onclick = () => openChooser("copies");
+
+/* --- To the AI --- */
+let attached = new Set(), byHand = [], readable = [], asked = { lines: [], text: "", checked: true }, trouble = "", refusal = "", waiting;
+const question = () => $("#question").value;
+const parts = () => [question(), [...attached], byHand, readable];
+async function ask(documents) { attached = new Set(documents); await to("ask"); drawQuestion(); $("#question").focus(); }
+function forget() { attached.clear(); byHand = []; readable = []; trouble = ""; $("#question").value = $("#answer").value = ""; drawAttached(); drawQuestion(); drawAnswer(); } // the labels of another folder mean something else
+function drawAttached() {
+  const copies = state.pairs.filter(p => p.approved);
+  for (const d of attached) if (!copies.some(p => p.document === d && p.state !== "altered")) attached.delete(d);
+  $("#attached").replaceChildren(...(copies.length ? copies.map(p => { const off = p.state === "altered", note = { altered: "changée depuis son approbation", changed: "l'original a changé depuis" }[p.state]; return el("label", { className: off ? "off" : "" }, el("input", { type: "checkbox", checked: attached.has(p.document), disabled: off, onchange: e => { e.target.checked ? attached.add(p.document) : attached.delete(p.document); drawQuestion(); } }), el("span", {}, p.document, " ", el("small", { className: "soft", textContent: [p.name, note].filter(Boolean).join(", ") }))); }) : [el("span", { className: "soft", textContent: "Aucune copie approuvée dans ce dossier." })]));
+}
+function lines(box, all) { box.replaceChildren(...all.map(line => el("div", { className: "line" }, ...line))); }
+async function drawQuestion() {
+  const sent = JSON.stringify(parts()), answer = await window.pywebview.api.question(...parts()).catch(() => ({ refused: "L'action a échoué." }));
+  if (sent !== JSON.stringify(parts())) return; // typed further in the meantime
+  refusal = answer.refused ?? ""; // told in its place: the person is still typing
+  if (refusal) { asked = { lines: [], text: "", checked: false }; $("#message").replaceChildren(); return drawReading(); }
+  asked = answer;
+  lines($("#message"), asked.lines.map(line => line.map(p => typeof p === "string" ? p : Object.assign(el("span", { className: "label", textContent: `[${p.label}]`, tabIndex: 0 }), { piece: p }))));
+  $("#shown-here").hidden = !readable.length;
+  $("#shown-here").replaceChildren("Laissé lisible : ", ...readable.flatMap(([type, words], i) => [i ? ", " : "", el("button", { className: "link", textContent: words, title: "Remasquer", onclick: () => { readable = readable.filter(r => r[1] !== words); drawQuestion(); } })]));
+  $("#with").parentElement.hidden = !attached.size && !$("#message .label");
+  $("#with").textContent = attached.size ? `Suivi de la consigne et de ${plural(attached.size, "copie", "copies")}` : "Suivi de la consigne";
+  drawReading();
+}
+function drawReading() {
+  const note = $("#reading"), empty = !question().trim();
+  note.className = refusal ? "no" : asked.checked ? "yes" : trouble ? "no" : "soft";
+  note.textContent = refusal || (empty ? "" : asked.checked ? asked.lost?.length ? `Le modèle a aussi vu ${asked.lost.map(v => `« ${v} »`).join(", ")}. Cherche-le dans la question.` : "Question relue par le modèle local. Lis-la aussi avant de la copier." : trouble ? `${trouble}\nSeuls les numéros et les noms du dossier ont été cherchés.` : "Le modèle local relit ta question…");
+  $("#confirm").hidden = !(trouble && !asked.checked && !empty && !refusal);
+  $("#give").disabled = !!refusal || (empty && !attached.size) || !(asked.checked || (trouble && $("#confirmed").checked));
+}
+$("#question").oninput = () => {
+  trouble = ""; $("#confirmed").checked = false; asked.checked = false; drawReading(); drawQuestion(); clearTimeout(waiting);
+  if (question().trim()) waiting = setTimeout(async () => { const text = question(); let answer; try { answer = await window.pywebview.api.read_question(text); } catch { answer = { refused: "Le modèle local n'a pas répondu." }; } if (text !== question()) return; trouble = answer.refused ?? ""; drawQuestion(); }, 700);
+};
+$("#confirmed").onchange = drawReading;
+$("#give").onclick = async () => { close(); const answer = await call("give", ...parts(), $("#confirmed").checked); if (answer) notify("Message copié. Colle-le dans ton IA, puis rapporte sa réponse dans « Restaurer »."); };
+$("#message").onclick = e => { const p = e.target.piece; if (!p || !getSelection().isCollapsed) return; openMenu(`[${p.label}]`, [p.value], p.can_be_shown ? button("Laisser lisible dans la question", () => { close(); readable.push([p.category, p.value]); drawQuestion(); }, "wide") : null, e.target.getBoundingClientRect()); };
+
+/* --- And back --- */
+let drawing;
+async function drawAnswer() {
+  const text = $("#answer").value, answer = await call("answer", text); if (!answer || text !== $("#answer").value) return;
+  const wrong = answer.left.length && new RegExp(`(${answer.left.map(l => l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`);
+  lines($("#restored"), answer.lines.map(line => line.flatMap(p => typeof p !== "string" ? [el("span", { className: "value", textContent: p.value, title: p.label })] : wrong ? p.split(wrong).map((s, i) => i % 2 ? el("span", { className: "wrong", textContent: s }) : s) : [p])));
+  $("#restored-count").textContent = !text.trim() ? "" : answer.count ? `${plural(answer.count, "valeur restaurée", "valeurs restaurées")} avec la table de ${state.folder}. Ce texte ne retourne jamais à une IA.` : `Aucune étiquette de ${state.folder} dans ce texte.`;
+  $("#restored-left").hidden = !answer.left.length; $("#restored-left").className = "no"; $("#restored-left").textContent = `Laissé tel quel, inconnu ou déformé : ${answer.left.join(", ")}.`;
+  $("#copy-answer").disabled = $("#save-answer").disabled = !answer.count;
+}
+$("#answer").oninput = () => { clearTimeout(drawing); drawing = setTimeout(drawAnswer, 120); };
+$("#copy-answer").onclick = async () => { if (await call("copy_answer", $("#answer").value)) notify("Copiée, avec les vraies valeurs, sur ce Mac seulement. Ne la donne pas à une IA."); };
+$("#save-answer").onclick = async () => { const answer = await call("save_answer", $("#answer").value); if (answer) { notify(`Enregistrée sous ${answer.name}, sur ce Mac.`); call("show_answers"); } };
 
 /* --- Review --- */
 function drawSheets() {
@@ -181,7 +236,7 @@ $("#approve").onclick = async () => {
   $("#checks").dataset.for = ""; show("approved"); await compare();
   const next = state.waiting[0];
   $("#approved").replaceChildren(el("h1", { textContent: `${answer.approved_now} est approuvé` }), el("p", { textContent: "Donne seulement cette copie. La table des vraies valeurs reste sur ce Mac." }),
-    el("div", { className: "buttons" }, next ? button(`Vérifier ${next}`, () => review(next), "main") : null, button("Voir la copie", () => call("show", answer.approved_now)), button("Documents", () => $("#to-documents").click())));
+    el("div", { className: "buttons" }, next ? button(`Vérifier ${next}`, () => review(next), "main") : null, button("Donner à l'IA", () => ask([answer.approved_now]), next ? "" : "main"), button("Documents", () => to("documents"))));
 };
 $$("[data-view]").forEach(b => b.onclick = () => { $$("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b)); document.body.className = b.dataset.view; });
 $("#undo").onclick = async () => { close(); if (await change("undo")) refresh(); };
@@ -222,12 +277,15 @@ function close() { $("#menu").hidden = true; pair(); }
 function showLabel(e) {
   const group = e.dataset.group, v = state.values.find(x => x.group === group); if (!v) return;
   pair(group);
-  $("#menu").replaceChildren(el("h2", { textContent: `[${v.label}]` }), ...(document.body.classList.contains("copy-only") ? [] : v.forms.map(f => el("p", { className: "soft", textContent: f }))),
-    v.can_be_shown ? button("Laisser lisible dans la copie", () => { close(); change("reveal", v.label); }, "wide") : el("p", { className: "soft", style: "margin-top: 8px", textContent: "Ce type d'information reste toujours masqué." }));
-  place(e.getBoundingClientRect());
+  openMenu(`[${v.label}]`, document.body.classList.contains("copy-only") ? [] : v.forms, v.can_be_shown ? button("Laisser lisible dans la copie", () => { close(); change("reveal", v.label); }, "wide") : null, e.getBoundingClientRect());
+}
+function openMenu(title, forms, action, box) {
+  $("#menu").replaceChildren(el("h2", { textContent: title }), ...forms.map(f => el("p", { className: "soft", textContent: f })), action ?? el("p", { className: "soft", style: "margin-top: 8px", textContent: "Ce type d'information reste toujours masqué." }));
+  place(box);
 }
 async function showSelection() {
-  const s = getSelection(), n = s.anchorNode; if (s.isCollapsed || !n?.parentElement?.closest(".line")) return;
+  const s = getSelection(), n = s.anchorNode; if (s.isCollapsed || !n?.parentElement?.closest("#sheets .line, #message .line")) return;
+  const asking = screen() === "ask", where = asking ? "la question" : "la copie";
   if (n === s.focusNode && n.nodeType === 3) { // the selection grows to whole words
     let [a, b] = [s.anchorOffset, s.focusOffset].sort((x, y) => x - y); const t = n.data, letter = /[\p{L}\p{N}]/u;
     while (a < b && !letter.test(t[a])) a++; while (b > a && !letter.test(t[b - 1])) b--;
@@ -235,10 +293,10 @@ async function showSelection() {
     const r = document.createRange(); r.setStart(n, a); r.setEnd(n, b); s.removeAllRanges(); s.addRange(r);
   }
   const words = s.toString().trim(); if (!words) return;
-  const box = s.getRangeAt(0).getBoundingClientRect(), answer = await call("look", words); if (!answer) return;
+  const box = s.getRangeAt(0).getBoundingClientRect(), answer = await call("look", words, asking ? asked.text : ""); if (!answer) return;
   if (!answer.count) { notify("Une partie est déjà masquée, ou ce n'est pas un mot entier. Sélectionne seulement le reste."); return; }
-  $("#menu").replaceChildren(el("h2", { textContent: `Masquer « ${words} »` }), el("p", { className: "soft", textContent: answer.count > 1 ? `${answer.count} fois dans la copie, sous la même étiquette.` : "Une seule fois dans la copie." }),
-    el("div", { className: "types" }, ...Object.entries(OFFERED).map(([type, name]) => button(name, () => { close(); getSelection().removeAllRanges(); mask(type, words); }, type === offer(answer.category) ? "main" : ""))));
+  $("#menu").replaceChildren(el("h2", { textContent: `Masquer « ${words} »` }), el("p", { className: "soft", textContent: answer.count > 1 ? `${answer.count} fois dans ${where}, sous la même étiquette.` : `Une seule fois dans ${where}.` }),
+    el("div", { className: "types" }, ...Object.entries(OFFERED).map(([type, name]) => button(name, () => { close(); getSelection().removeAllRanges(); if (asking) { byHand.push([type, words]); drawQuestion(); } else mask(type, words); }, type === offer(answer.category) ? "main" : ""))));
   place(box); $("#menu .main").focus({ preventScroll: true });
 }
 $("#sheets").onmousedown = e => { const side = e.target.closest(".line"); document.body.classList.toggle("selecting-copy", !!side?.classList.contains("copy")); document.body.classList.toggle("selecting-real", !!side?.classList.contains("real")); };
@@ -254,5 +312,5 @@ $(".desk").onscroll = () => { $("#menu").hidden = true; };
 
 let timer;
 function notify(text) { const n = $("#notice"); n.textContent = text; n.hidden = false; clearTimeout(timer); timer = setTimeout(() => n.hidden = true, 4200); }
-const start = async () => { if (await compare()) search(""); };
-window.pywebview?.api?.start ? start() : addEventListener("pywebviewready", start);
+const start = async () => { if (await compare()) { search(""); drawQuestion(); drawAnswer(); } };
+window.pywebview?.api?.documents ? start() : addEventListener("pywebviewready", start);

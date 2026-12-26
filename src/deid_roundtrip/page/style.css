@@ -63,6 +63,16 @@ body[data-screen=review] #review { display: grid; grid-template-rows: auto auto 
 @keyframes run { from { transform: scaleX(0); } }
 .nothing { padding: 44px 20px; text-align: center; } .nothing p { margin: 6px 0 16px; }
 
+/* To the AI, and back: what is typed on the left, what comes out of it on the right */
+body[data-screen=ask] #ask { display: grid; grid-column: 2 / 4; grid-template-rows: auto auto minmax(0, 1fr); } body[data-screen=restore] #restore { display: grid; grid-column: 2 / 4; grid-template-rows: auto minmax(0, 1fr); }
+.attach { display: flex; align-items: baseline; gap: 14px; padding: 14px 20px 0; } .attach h2 { flex: none; } #attached { display: flex; flex-wrap: wrap; gap: 6px 18px; max-height: 92px; overflow: auto; } #attached label { display: flex; gap: 7px; align-items: baseline; cursor: pointer; } #attached input { position: relative; top: 2px; } #attached .off { opacity: .55; cursor: default; }
+.panes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px 20px 20px; min-height: 0; }
+.pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--white); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; } .pane:focus-within { border-color: var(--field); }
+.pane .tab { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding-left: 20px; flex: none; }
+.pane textarea { flex: 1; border: 0; outline: 0; resize: none; padding: 16px 20px; background: none; color: inherit; font: 15px/1.65 system-ui, sans-serif; user-select: text; -webkit-user-select: text; } .pane textarea::placeholder { color: var(--grey); }
+.pane .text { flex: 1; overflow: auto; padding: 16px 0; } .pane .line { padding: 0 20px; min-height: 25px; } .pane .wrong { color: var(--wine); font-weight: 600; text-decoration: underline wavy; text-underline-offset: 3px; }
+.foot { flex: none; border-top: 1px solid var(--line); padding: 11px 20px 13px; display: grid; gap: 5px; } .foot label { display: flex; gap: 8px; } .foot .no { color: var(--wine); } .foot .yes { color: var(--green-dark); } .foot summary { color: var(--grey); } .foot details p { padding-top: 6px; color: var(--grey); user-select: text; -webkit-user-select: text; } .foot p { white-space: pre-line; } .foot p:empty { display: none; }
+
 /* Review: two sheets, line by line, so that a label always faces its value */
 .views { display: flex; padding: 2px; border-radius: 8px; background: var(--hover); margin-left: auto; }
 .views button { white-space: nowrap; border: 0; background: none; border-radius: 6px; padding: 5px 11px; font-weight: 550; color: var(--grey); } .views button[aria-pressed=true] { background: var(--white); color: var(--ink); box-shadow: 0 1px 2px rgb(23 25 28 / .18); }
@@ -102,6 +112,8 @@ aside section { padding: 16px 20px; } aside section + section { border-top: 1px 
 #menu h2 { overflow-wrap: anywhere; } #menu .types { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; } #menu .types .button { padding: 4px 10px; } #menu .wide { margin-top: 11px; }
 dialog { border: 0; border-radius: 12px; padding: 24px; max-width: 420px; color: inherit; background: var(--white); box-shadow: var(--pop); margin: auto; } dialog::backdrop { background: rgb(23 25 28 / .36); } dialog p { margin: 6px 0 18px; } dialog .buttons { justify-content: flex-end; } dialog input { width: 100%; margin-bottom: 18px; }
 #notice { position: fixed; z-index: 6; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 8px; padding: 10px 16px; max-width: 70vw; box-shadow: var(--pop); }
+/* over what is typed, never over what must be read */
+:is([data-screen=ask], [data-screen=restore]) #notice { left: calc(216px + (100vw - 216px) / 4); width: max-content; max-width: calc((100vw - 216px) / 2 - 80px); }
 
 /* Choosing a folder of this Mac */
 #chooser { width: 800px; max-width: 94vw; padding: 0; } #chooser[open] { display: grid; grid-template: minmax(0, 1fr) / 186px minmax(0, 1fr); height: min(560px, 90vh); overflow: hidden; }

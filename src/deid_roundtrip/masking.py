@@ -19,8 +19,8 @@ Library use:
 """
 
 import re
-from collections.abc import Callable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Collection, Sequence
+from dataclasses import dataclass, field, replace
 from typing import Literal, get_args
 
 from deid_roundtrip.identifiers import find_announced, find_identifiers
@@ -891,9 +891,49 @@ def mask(
     """
     if conflict := LABEL_TO_RESTORE.search(text):
         raise LabelConflict(f"the text already contains {conflict.group()}")
+    labels = labels or Labels()
     detected = detector(text)
-    labels = Labels(dict(labels.entries) if labels else {})
-    entities = combine(text, detected, remembered(text, labels))
+    return _replace(text, labels, detected, combine(text, detected, remembered(text, labels)))
+
+
+def mask_question(
+    text: str,
+    labels: Labels,
+    detected: list[Entity],
+    by_hand: Sequence[tuple[Category, str]] = (),
+    readable: Collection[tuple[Category, str]] = (),
+) -> Masked:
+    """Masks what a person types for the AI.
+
+    Unlike a document, it can already hold labels of the folder: "Qui est [PERSONNE_1] ?". The
+    values of `readable` (category, value) stay as they are: the copy shows them too.
+    """
+    taken = []
+    for m in LABEL_TO_RESTORE.finditer(text):
+        if label_in(m) not in labels.entries:
+            raise LabelConflict(f"no label {label_in(m)} in this folder")
+        taken.append(m.span())
+
+    def kept(entities: list[Entity]) -> list[Entity]:
+        return [
+            e
+            for e in entities
+            if (e.category, e.value) not in readable
+            and not any(s < e.end and e.start < end for s, end in taken)
+        ]
+
+    detected = kept(detected)
+    entities = combine(text, detected, kept(remembered(text, labels)))
+    masked = _replace(text, labels, detected, entities)
+    in_brackets = LABEL_TO_RESTORE.sub(label_in, masked.text)  # typed as PERSONNE_1
+    masked = replace(masked, text=in_brackets)
+    for category, passage in by_hand:
+        masked = mask_passage(masked.text, masked.labels, category, passage)
+    return masked
+
+
+def _replace(text: str, labels: Labels, detected: list[Entity], entities: list[Entity]) -> Masked:
+    labels = Labels(dict(labels.entries))
     for e in entities:
         labels.expect(e.category, e.value, text[e.start : e.end])
     pieces, position = [], 0
