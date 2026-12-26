@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- A label in its brackets: what stands in the place of a name. -->
+  <rect x="102" y="102" width="820" height="820" rx="184" fill="#ffffff" stroke="#d3d7dc" stroke-width="4"/>
+  <path d="M404 312H296V712H404M620 312H728V712H620" fill="none" stroke="#17191c" stroke-width="60" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="392" y="456" width="240" height="112" rx="34" fill="#17805a"/>
+</svg>

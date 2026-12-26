@@ -40,6 +40,14 @@ uv run deid restore answer.md --folder dossier_01
 uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm
 ```
 
+To open the window without the Terminal, make its icon once on each Mac:
+
+```bash
+uv run deid app
+```
+
+It makes a small app, `Dépersonnaliser`, in `~/Applications`. Find it with Spotlight, or drag it to the Dock. The app holds no code and no key: it starts this project, with its `.env`. If the project moves, run the command again. oMLX still has to be open.
+
 Three sets of texts measure detection: the deeds, short messages (`--set messages`), and an exam written by someone else (`--set exam`), taken from [DocCloak.Core](https://github.com/WLojek/DocCloak.Core) under the Apache License 2.0.
 
 **The window** has five screens. It opens no network port, and its page can neither load nor send anything. macOS only for now.

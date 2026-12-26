@@ -80,13 +80,13 @@ REFUSALS = {
     "a value of category": "Une valeur repérée restait lisible. Rien n'a été écrit.",
     "a spelled-out number": "Un numéro écrit en lettres restait lisible. Rien n'a été écrit.",
     "LLM_MODEL is not set": (
-        "Le modèle local n'est pas réglé. Ferme la fenêtre, puis lance : "
-        "uv run --env-file .env deid window"
+        "Le modèle local n'est pas réglé. Vérifie le fichier .env, puis rouvre l'outil "
+        "par son icône, ou par : uv run --env-file .env deid window"
     ),
     "Refused: the detector": "Refusé : le modèle doit tourner sur ce Mac.",
     "the local server refuses the key": (
-        "La clé du serveur manque ou a changé. Ferme la fenêtre, puis lance : "
-        "uv run --env-file .env deid window"
+        "La clé du serveur manque ou a changé. Vérifie le fichier .env, puis rouvre l'outil "
+        "par son icône, ou par : uv run --env-file .env deid window"
     ),
     "the local server does not answer": "oMLX ne répond pas. Ouvre l'app oMLX, puis actualise.",
     # question and answer
@@ -113,10 +113,9 @@ REFUSALS = {
     "the copies cannot be among": "Refusé : les copies ne vont pas parmi les originaux.",
     "this place already holds copies": "Refusé : cet endroit contient déjà des copies du même nom.",
 }
-NOT_SET = REFUSALS["LLM_MODEL is not set"]
 MODEL_TROUBLES = {
     ModelNotFoundError: "Ce modèle n'est plus sur le serveur. Choisis-en un autre.",
-    ModelAuthenticationError: NOT_SET,
+    ModelAuthenticationError: REFUSALS["the local server refuses the key"],
     UnexpectedModelBehavior: (
         "Le modèle a donné une réponse inutilisable. Recommence, ou choisis un autre modèle."
     ),
@@ -727,7 +726,9 @@ def read_page() -> str:
 
 def show_window(folder: str | None = None) -> None:
     import webview  # here, so that the other commands do not load the system's interface
+    from Foundation import NSBundle
 
+    NSBundle.mainBundle().infoDictionary()["CFBundleName"] = TITLE  # in the menu, not "python"
     bridge = Bridge(folder)
     bridge._window = webview.create_window(
         TITLE,

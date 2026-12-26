@@ -3,7 +3,8 @@
 Usage:
     uv run --env-file .env deid mask document.pdf --folder dossier_01
     uv run deid approve document_1 --folder dossier_01
-    uv run deid window                                # the same review, in a window
+    uv run --env-file .env deid window                # everything, in a window
+    uv run deid app                                   # an icon that opens this window
     uv run deid restore answer.md --folder dossier_01
 """
 
@@ -17,6 +18,7 @@ from typing import get_args
 
 from pydantic_ai.exceptions import AgentRunError
 
+from deid_roundtrip.app import AppError, build_app
 from deid_roundtrip.documents import mask_with_model
 from deid_roundtrip.folder import Folder, FolderError
 from deid_roundtrip.llm_detector import create_masking_agent
@@ -119,6 +121,7 @@ def main(argv: list[str] | None = None) -> None:
     approval.add_argument("--folder", required=True, help="the folder of the copy: dossier_01")
     window = commands.add_parser("window", help="read, correct and approve the copies in a window")
     window.add_argument("--folder", help="the folder to open first")
+    commands.add_parser("app", help="make an app in ~/Applications that opens the window")
     restoring = commands.add_parser("restore", help="put the real values back in an answer")
     restoring.add_argument("answer", type=Path, help="the answer of the AI, in a text file")
     restoring.add_argument("--folder", required=True, help="the folder of the copy: dossier_01")
@@ -130,8 +133,13 @@ def main(argv: list[str] | None = None) -> None:
             approve_command(args.document, args.folder)
         elif args.command == "window":
             show_window(args.folder)
+        elif args.command == "app":
+            print(f"Made: {build_app()}")
+            print("Open it from Spotlight or the Finder; drag it to the Dock to keep it there.")
         else:
             restore_command(args.answer, args.folder)
+    except AppError as error:
+        raise SystemExit(f"No app was made: {error}.") from None
     except ReviewError as error:
         raise SystemExit(f"Nothing to approve: {error}") from None
     except (FolderError, IncompleteMasking, LabelConflict) as error:

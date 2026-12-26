@@ -94,6 +94,7 @@
       - The window first tells the exact words and how many times the AI would read them. A new point to confirm appears before the approval, and the register notes the label.
       - Only the form clicked is shown: "Rousseau" stays masked when "Gilles Rousseau" is shown.
       - Once the copy is approved, the folder no longer looks for that name by itself in new documents. The model can still find it: it is then masked again. The label stays in the table, so that its number never goes to someone else.
+   - [x] An icon: `deid app` makes a small app in `~/Applications` that opens the window without the Terminal. It holds no code and no key, only the place of the project. If something is missing, a dialog tells what to do; an error is told by its kind only.
    - Known limits: a copy approved before the fingerprints says "Non suivie" until it is made again. A scanned PDF still goes through `ocr-pdf` by hand. A folder cannot be dropped on the window yet.
 
 ## It works if
