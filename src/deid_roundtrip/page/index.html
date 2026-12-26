@@ -14,6 +14,7 @@
   <button data-to="ask">Donner à l'IA</button>
   <button data-to="restore">Restaurer</button>
   <h2>À vérifier <span id="waiting-count"></span></h2><div id="waiting" style="display: contents"></div>
+  <button data-to="model" class="current-model"><small>Modèle local</small><span id="current-model"></span></button>
   <p class="local"><svg width="12" height="14" viewBox="0 0 13 15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="6.5" width="11" height="7.5" rx="1.5"/><path d="M3.5 6.5V4a3 3 0 0 1 6 0v2.5"/></svg>Cette fenêtre n'envoie rien</p>
 </nav>
 
@@ -47,6 +48,17 @@
     <section class="pane"><div class="tab"><i class="mark"></i>Avec les vraies valeurs<small>reste ici</small></div><div class="text" id="restored" aria-live="polite"></div>
       <div class="foot"><p id="restored-count"></p><p id="restored-left" hidden></p></div></section>
   </div>
+</main>
+
+<main id="model">
+  <header><h1>Modèle local</h1><button class="button push" id="list-models">Actualiser la liste</button></header>
+  <div class="scroll"><div class="board">
+    <div class="words"><p>Le modèle repère les noms, les adresses et les lieux. Les règles trouvent les numéros, les prix et les dates, quel que soit ton choix.</p>
+      <p class="soft">Chaque modèle a été essayé sur des textes fictifs, un à la fois, pendant 100 secondes : un modèle lent en a donc lu moins.</p></div>
+    <p class="words no" id="model-problem" role="status" hidden></p>
+    <div id="models" role="radiogroup" aria-label="Modèle"></div>
+    <p class="words soft">Ton choix vaut pour les prochains documents. Les copies déjà faites ne changent pas.</p>
+  </div></div>
 </main>
 
 <main id="review">

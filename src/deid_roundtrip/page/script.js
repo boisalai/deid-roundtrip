@@ -93,7 +93,7 @@ $("#update").onclick = () => maskAll(toDo());
 $("#compare").onclick = async () => { if (await compare()) notify("Chaque original et chaque copie ont été relus."); };
 $("#show-copies").onclick = () => call("show");
 const to = name => { close(); show(name); return compare(); };
-$$("[data-to]").forEach(b => b.onclick = async () => { await to(b.dataset.to); if (b.dataset.to === "ask") { drawQuestion(); $("#question").focus(); } if (b.dataset.to === "restore") $("#answer").focus(); });
+$$("[data-to]").forEach(b => b.onclick = async () => { await to(b.dataset.to); if (b.dataset.to === "ask") { drawQuestion(); $("#question").focus(); } if (b.dataset.to === "restore") $("#answer").focus(); if (b.dataset.to === "model") listModels(); });
 addEventListener("focus", () => { if (screen() === "documents" && state.folder && !running && !$("dialog[open]")) compare(); }); // a file may have changed in Word
 
 async function go(folder) {
@@ -186,6 +186,24 @@ async function drawAnswer() {
 $("#answer").oninput = () => { clearTimeout(drawing); drawing = setTimeout(drawAnswer, 120); };
 $("#copy-answer").onclick = async () => { if (await call("copy_answer", $("#answer").value)) notify("Copiée, avec les vraies valeurs, sur ce Mac seulement. Ne la donne pas à une IA."); };
 $("#save-answer").onclick = async () => { const answer = await call("save_answer", $("#answer").value); if (answer) { notify(`Enregistrée sous ${answer.name}, sur ce Mac.`); call("show_answers"); } };
+
+/* --- The local model --- */
+async function listModels() { drawModels(await call("models")); }
+function drawModels(view) {
+  if (!view) return;
+  $("#current-model").textContent = view.current; $(".current-model").classList.toggle("off", !view.models.length); $(".current-model").title = view.problem;
+  $("#model-problem").textContent = view.problem; $("#model-problem").hidden = !view.problem;
+  $("#models").replaceChildren(...view.models.map(m => {
+    const n = m.measure, figures = n ? [el("span", {}, `${n.found} sur ${n.expected}`, el("small", { textContent: "valeurs trouvées" })), el("span", {}, `${n.names_found} sur ${n.names_expected}`, el("small", { textContent: "noms et lieux" })), el("span", {}, `${n.seconds} s par texte`, el("small", { textContent: `${n.texts} textes lus` }))] : [el("span", { className: "never soft", textContent: "Jamais essayé ici : on ne sait pas ce qu'il manque." })];
+    return el("label", { className: "model" }, el("input", { type: "radio", name: "model", checked: m.chosen, onchange: () => chooseModel(m) }), el("span", {}, el("b", { textContent: m.title }), n && el("small", { textContent: n.note })), ...figures);
+  }));
+}
+async function chooseModel(m) {
+  const view = await call("choose_model", m.id); if (!view) return listModels();
+  drawModels(view); notify(m.measure ? `${m.title} lira les prochains documents. Le premier prendra un peu plus de temps.` : `${m.title} n'a jamais été essayé ici. Relis ses copies avec encore plus d'attention.`);
+  if (question().trim()) $("#question").oninput(); // read again, by the new one
+}
+$("#list-models").onclick = listModels;
 
 /* --- Review --- */
 function drawSheets() {
@@ -312,5 +330,5 @@ $(".desk").onscroll = () => { $("#menu").hidden = true; };
 
 let timer;
 function notify(text) { const n = $("#notice"); n.textContent = text; n.hidden = false; clearTimeout(timer); timer = setTimeout(() => n.hidden = true, 4200); }
-const start = async () => { if (await compare()) { search(""); drawQuestion(); drawAnswer(); } };
+const start = async () => { if (await compare()) { search(""); drawQuestion(); drawAnswer(); listModels(); } };
 window.pywebview?.api?.documents ? start() : addEventListener("pywebviewready", start);

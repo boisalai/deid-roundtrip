@@ -6,15 +6,22 @@ the system's own web view and opens no network port. The page loads nothing, and
 policy forbids it to: the real values it shows stay on this machine.
 """
 
+import os
 import re
 import subprocess
 from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
 from functools import wraps
 from pathlib import Path
 
-from pydantic_ai.exceptions import AgentRunError
+from pydantic_ai.exceptions import (
+    AgentRunError,
+    ModelAuthenticationError,
+    ModelNotFoundError,
+    UnexpectedModelBehavior,
+)
 
 from deid_roundtrip import folder as disk
 from deid_roundtrip import locations
@@ -22,7 +29,7 @@ from deid_roundtrip.documents import compare, files_in, mask_with_model
 from deid_roundtrip.exchange import INSTRUCTION, compose, prepare_question
 from deid_roundtrip.folder import TABLE_LOCK, Folder, FolderError, read_document
 from deid_roundtrip.llm_detector import LLMDetection, create_masking_agent, detect_with_llm
-from deid_roundtrip.local_model import build_model
+from deid_roundtrip.local_model import ServerError, build_model, list_models
 from deid_roundtrip.masking import (
     LABEL,
     LABEL_TO_RESTORE,
@@ -35,6 +42,14 @@ from deid_roundtrip.masking import (
     label_in,
     restorable,
     restore,
+)
+from deid_roundtrip.models import (
+    MEASURES,
+    Settings,
+    by_merit,
+    read_settings,
+    title,
+    write_settings,
 )
 from deid_roundtrip.review import REVEALABLE, Review, ReviewError, count_passage
 from deid_roundtrip.word import LIST_NUMBERS
@@ -68,6 +83,11 @@ REFUSALS = {
         "uv run --env-file .env deid window"
     ),
     "Refused: the detector": "Refusé : le modèle doit tourner sur ce Mac.",
+    "the local server refuses the key": (
+        "La clé du serveur manque ou a changé. Ferme la fenêtre, puis lance : "
+        "uv run --env-file .env deid window"
+    ),
+    "the local server does not answer": "oMLX ne répond pas. Ouvre l'app oMLX, puis actualise.",
     # question and answer
     "no label ": "Cette question contient une étiquette qui n'existe pas dans ce dossier.",
     "this copy is not approved": "Cette copie n'est pas approuvée.",
@@ -91,6 +111,14 @@ REFUSALS = {
     "this place belongs to another": "Refusé : cet endroit appartient à un autre dossier.",
     "the copies cannot be among": "Refusé : les copies ne vont pas parmi les originaux.",
     "this place already holds copies": "Refusé : cet endroit contient déjà des copies du même nom.",
+}
+NOT_SET = REFUSALS["LLM_MODEL is not set"]
+MODEL_TROUBLES = {
+    ModelNotFoundError: "Ce modèle n'est plus sur le serveur. Choisis-en un autre.",
+    ModelAuthenticationError: NOT_SET,
+    UnexpectedModelBehavior: (
+        "Le modèle a donné une réponse inutilisable. Recommence, ou choisis un autre modèle."
+    ),
 }
 LEFT_OUT = {
     LIST_NUMBERS: "Numéros de liste remplacés par un tiret",
@@ -119,7 +147,8 @@ KINDS = {".docx": "Word", ".pdf": "PDF", ".txt": "texte", ".md": "texte"}
 
 def french(error: BaseException) -> str:
     if isinstance(error, AgentRunError):  # its message may quote the document
-        return "Le modèle local n'a pas répondu. Ouvre oMLX, puis recommence."
+        kinds = (sentence for kind, sentence in MODEL_TROUBLES.items() if isinstance(error, kind))
+        return next(kinds, "Le modèle local n'a pas répondu. Ouvre oMLX, puis recommence.")
     known = (sentence for words, sentence in REFUSALS.items() if words in str(error))
     return next(known, f"Refusé : {error}.")
 
@@ -151,7 +180,7 @@ class Bridge:
         self._left_out: dict[str, int] = {}
         # One thread: the model reads one document at a time, its answers change otherwise.
         self._model = ThreadPoolExecutor(max_workers=1)
-        self._agent = None
+        self._agent = None  # the name of the model, and its agent
         self._question: tuple[str, LLMDetection] | None = None  # the last one the model read
         self._wanted = ""  # the question as it stands now
         self._folder = Folder(folder) if folder else self._first_folder()
@@ -210,9 +239,45 @@ class Bridge:
         return {}
 
     def _get_agent(self):
-        if self._agent is None:
-            self._agent = create_masking_agent(build_model())
-        return self._agent
+        name = current_model()
+        if self._agent is None or self._agent[0] != name:  # another one was chosen
+            self._agent = (name, create_masking_agent(build_model(name)))
+        return self._agent[1]
+
+    # --- The local model ---------------------------------------------------------------------
+
+    def models(self) -> dict:
+        """Those of the server, with what was measured here. Without the lock: it may not answer."""
+        current = current_model()
+        try:
+            names, problem = by_merit(list_models()), ""
+        except (ServerError, SystemExit) as error:
+            names, problem = [], french(error)
+        if names and current not in names:
+            problem = MODEL_TROUBLES[ModelNotFoundError] if current else "Choisis un modèle."
+        return {
+            "current": title(current) if current else "Aucun",
+            "problem": problem,
+            "models": [
+                {
+                    "id": name,
+                    "title": title(name),
+                    "chosen": name == current,
+                    "measure": asdict(MEASURES[name]) if name in MEASURES else None,
+                }
+                for name in names
+            ],
+        }
+
+    def choose_model(self, name: str) -> dict:
+        """For the next documents: the one being read keeps the model it started with."""
+        view = self.models()
+        if name not in {model["id"] for model in view["models"]}:
+            return {"refused": view["problem"] or MODEL_TROUBLES[ModelNotFoundError]}
+        with TABLE_LOCK:
+            write_settings(Settings(model=name))
+            self._question = None  # to be read again, by the new one
+        return self.models()
 
     @answers
     def show(self, document: str = "") -> dict:
@@ -617,6 +682,11 @@ def values(names: list[str], labels: dict[str, LabelEntry]) -> list[dict]:
             if entry.surface not in line["forms"]:
                 line["forms"].append(entry.surface)
     return list(found.values())
+
+
+def current_model() -> str:
+    """The one chosen in the window, or the one of `.env`."""
+    return read_settings().model or os.environ.get("LLM_MODEL", "")
 
 
 def to_clipboard(text: str) -> None:

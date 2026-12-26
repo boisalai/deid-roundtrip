@@ -35,15 +35,16 @@ nav button { display: flex; justify-content: space-between; border: 0; backgroun
 nav button[aria-current] { background: #dfe2e5; font-weight: 600; } nav button span { color: var(--grey); font-weight: 500; }
 nav button.copy { display: block; } nav button.copy small { display: block; font-weight: 400; color: var(--grey); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 nav h2 { display: flex; justify-content: space-between; margin: 16px 10px 4px; } nav h2 span { color: var(--grey); font-weight: 500; } nav p { margin-left: 10px; }
-nav .local { margin: auto 0 0 10px; padding-top: 18px; display: flex; gap: 7px; align-items: center; color: var(--grey); } nav svg { flex: none; }
+nav .current-model { display: block; margin-top: auto; } nav .current-model small { display: block; font-weight: 400; color: var(--grey); } nav .current-model span { color: inherit; overflow-wrap: anywhere; } nav .current-model.off span::after { content: ", indisponible"; color: var(--wine); }
+nav .local { margin: 0 0 0 10px; padding-top: 8px; display: flex; gap: 7px; align-items: center; color: var(--grey); } nav svg { flex: none; }
 
 main { min-width: 0; min-height: 0; display: none; }
 header { display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px; background: var(--white); border-bottom: 1px solid var(--line); } header .push { margin-left: auto; } header .soft { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-body[data-screen=documents] #documents { display: grid; grid-column: 2 / 4; grid-template-rows: auto minmax(0, 1fr); }
+:is([data-screen=documents] #documents, [data-screen=model] #model) { display: grid; grid-column: 2 / 4; grid-template-rows: auto minmax(0, 1fr); }
 body[data-screen=review] #review { display: grid; grid-template-rows: auto auto minmax(0, 1fr); } body:not([data-screen=review]) aside { display: none; }
 
 /* Documents: each original faces its copy, a line between the two tells if they still match */
-#documents .scroll { overflow: auto; padding: 20px; }
+.scroll { overflow: auto; padding: 20px; }
 .board { max-width: 1240px; margin: 0 auto; background: var(--white); border: 1px solid var(--line); border-radius: 10px; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr) 154px; align-items: center; }
 .places { border-bottom: 1px solid var(--line); }
@@ -72,6 +73,12 @@ body[data-screen=ask] #ask { display: grid; grid-column: 2 / 4; grid-template-ro
 .pane textarea { flex: 1; border: 0; outline: 0; resize: none; padding: 16px 20px; background: none; color: inherit; font: 15px/1.65 system-ui, sans-serif; user-select: text; -webkit-user-select: text; } .pane textarea::placeholder { color: var(--grey); }
 .pane .text { flex: 1; overflow: auto; padding: 16px 0; } .pane .line { padding: 0 20px; min-height: 25px; } .pane .wrong { color: var(--wine); font-weight: 600; text-decoration: underline wavy; text-underline-offset: 3px; }
 .foot { flex: none; border-top: 1px solid var(--line); padding: 11px 20px 13px; display: grid; gap: 5px; } .foot label { display: flex; gap: 8px; } .foot .no { color: var(--wine); } .foot .yes { color: var(--green-dark); } .foot summary { color: var(--grey); } .foot details p { padding-top: 6px; color: var(--grey); user-select: text; -webkit-user-select: text; } .foot p { white-space: pre-line; } .foot p:empty { display: none; }
+
+/* The local model */
+#model .board { max-width: 860px; } #model .words { padding: 14px 18px; line-height: 1.5; } .words p + p { margin-top: 6px; } #model p.no { color: var(--wine); font-weight: 550; border-top: 1px solid var(--line); }
+#models { border-block: 1px solid var(--line); } #models:empty { border-bottom: 0; }
+.model { display: grid; grid-template-columns: 18px minmax(0, 1fr) 128px 118px 118px; gap: 14px; align-items: center; padding: 13px 18px; cursor: pointer; } .model + .model { border-top: 1px solid var(--line); } .model:hover { background: var(--back); } .model:has(:checked) { background: var(--back); }
+.model small { display: block; color: var(--grey); } .model b { font-weight: 600; overflow-wrap: anywhere; } .model input { accent-color: var(--ink); width: 16px; height: 16px; margin: 0; } .model .never { grid-column: 3 / 6; }
 
 /* Review: two sheets, line by line, so that a label always faces its value */
 .views { display: flex; padding: 2px; border-radius: 8px; background: var(--hover); margin-left: auto; }

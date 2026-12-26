@@ -20,7 +20,7 @@ The three steps work: mask, approve, restore. All three are done in a window or 
 - **Labels** keep one number per value and one letter per way of writing it: "TROIS CENT MILLE DOLLARS (300 000 $)" becomes `[PRIX_1]` and "300 000 $" becomes `[PRIX_1b]`. The restored text is identical, except for the case of a name and for line breaks.
 - **Verification** blocks the output if a detected value remains.
 
-Everything runs locally. The model connection refuses any host other than this machine.
+Everything runs locally. The model connection refuses any host other than this machine, ignores the proxies set on it and follows no redirect.
 
 ## Getting started
 
@@ -42,12 +42,13 @@ uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm
 
 Three sets of texts measure detection: the deeds, short messages (`--set messages`), and an exam written by someone else (`--set exam`), taken from [DocCloak.Core](https://github.com/WLojek/DocCloak.Core) under the Apache License 2.0.
 
-**The window** has four screens. It opens no network port, and its page can neither load nor send anything. macOS only for now.
+**The window** has five screens. It opens no network port, and its page can neither load nor send anything. macOS only for now.
 
 - **Documents** shows every original facing its copy, and tells if they still match: to review, original changed since the masking, copy changed since its approval, no copy yet, original missing. A fingerprint (SHA-256) of each side is compared, not a date. You choose the folder of the originals, which is only read, and the folder of the approved copies. A place that iCloud, another cloud, Syncthing or Git watches is refused. The label table never leaves `~/Depersonnalisation/`.
 - **Review** shows the real values and the copy side by side, line by line. Select words to mask them everywhere, click a label to leave a price, a place or a date readable, undo with ⌘Z. The approval waits until you have confirmed each point to look at. The left sheet is rebuilt from the copy and the label table: a name can differ from the original by its case or a line break. "Ouvrir l'original" opens the file itself.
 - **Give to the AI**: type your question with the real names. The window masks it with the same labels as the copies, then the local model reads it again. One button copies the question, an instruction about the labels and the approved copies you ticked. You paste that message where you want.
 - **Restore**: paste the answer to read it with the real values. A label that is unknown or altered is underlined, never guessed. Copy the text, or save it in `restored/`.
+- **Local model**: choose among the models of the server, with what each one found on our fictitious texts. The choice holds for the window; the commands use the one of `.env`.
 
 **Scanned PDFs**: read them first with a local OCR that writes Markdown, such as [Unlimited-OCR](https://github.com/boisalai/Unlimited-OCR), then mask the `.md` file. Keep that file outside the repository, since it holds the real values. Compare it with the scan: a word the OCR misread comes back misread in the answer.
 

@@ -88,7 +88,8 @@
       - The labels of a question that was copied stay in the table, even after an undo in a review: their number would otherwise go to someone else, and the answer would name the wrong person.
       - The clipboard is marked for this Mac only: macOS does not offer it to the other devices.
    - [x] Restore an answer: pasted on the left, shown with the real values on the right. What looks like a label but is unknown or altered is underlined. It can be copied, or saved in `restored/` as `answer_1.md`.
-   - [ ] Choose the local model. On our texts, on 2026-12-25, 100 s each: Qwen4 35B 155/155 (2 s per text), Qwen3.8 27B 67/68 (13 s), Qwen3-VL 30B 92/95 (4 s, 2 failures), Inkling 2 Mini 15/15 (60 s). The prompt was tuned with Qwen4.
+   - [x] Choose the local model, among those of the oMLX server, each with what was measured here. A model never measured says so. The choice is kept in `~/Depersonnalisation/settings.json` and holds for the window only: the commands and the measurements keep the one of `.env`. On our texts, on 2026-12-25, 100 s each: Qwen4 35B 155/155 (2 s per text), Qwen3.8 27B 67/68 (13 s), Qwen3-VL 30B 92/95 (4 s, 2 failures), Inkling 2 Mini 15/15 (60 s). The prompt was tuned with Qwen4.
+   - [x] Found on the way: with a proxy set on the Mac, the whole text went to the proxy before the local server. None was set, so nothing left. The connection now ignores proxies and refuses redirects, and tests check both.
    - [ ] To decide: show again a name masked by mistake. Today a name is never revealed.
    - Known limits: a copy approved before the fingerprints says "Non suivie" until it is made again. A scanned PDF still goes through `ocr-pdf` by hand. A folder cannot be dropped on the window yet.
 

@@ -163,7 +163,7 @@ def originals(tmp_path, monkeypatch):
             {"categorie": "PERSONNE", "texte": "Zoé ABSENTE"},
         ]
     }
-    monkeypatch.setattr(window, "build_model", lambda: TestModel(custom_output_args=output))
+    monkeypatch.setattr(window, "build_model", lambda _: TestModel(custom_output_args=output))
     source = tmp_path / "Originaux"
     (source / "Annexes").mkdir(parents=True)
     (source / "Vente.txt").write_text(DEED, encoding="utf-8")
@@ -208,7 +208,7 @@ def test_a_copy_being_corrected_is_not_replaced(originals):
 
 
 def test_a_model_that_is_not_there(originals, monkeypatch):
-    def not_set():
+    def not_set(_):
         raise SystemExit('LLM_MODEL is not set: run with "uv run --env-file .env".')
 
     def fails(*_):
@@ -218,7 +218,7 @@ def test_a_model_that_is_not_there(originals, monkeypatch):
     path = str(originals / "Vente.txt")
     monkeypatch.setattr(documents, "detect_with_llm", fails)
     refused = bridge.mask_file("dossier_01", path)["refused"]
-    assert "oMLX" in refused and "ROUSSEAU" not in refused
+    assert "inutilisable" in refused and "ROUSSEAU" not in refused
     bridge._agent = None
     monkeypatch.setattr(window, "build_model", not_set)
     assert "--env-file .env deid window" in bridge.mask_file("dossier_01", path)["refused"]
