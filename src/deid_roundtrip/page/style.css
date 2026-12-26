@@ -123,7 +123,7 @@ aside section { padding: 16px 20px; } aside section + section { border-top: 1px 
 .entry .button { grid-column: 2; grid-row: 1 / span 2; padding: 3px 9px; font-size: 13px; }
 .checks { list-style: none; padding: 0; margin: 8px 0 14px; } .checks label { display: grid; grid-template-columns: 20px 1fr; gap: 6px; padding: 5px 0; cursor: pointer; overflow-wrap: anywhere; }
 #approve { width: 100%; padding: 9px; }
-.empty { grid-column: 2 / 4; place-self: center; max-width: 480px; background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 28px 32px; } .empty p { margin: 6px 0 18px; } .buttons { display: flex; gap: 8px; }
+.empty { grid-column: 2 / 4; place-self: center; max-width: 540px; overflow-wrap: anywhere; background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 28px 32px; } .empty p { margin: 6px 0 0; } .empty .buttons { margin-top: 18px; } .buttons { display: flex; gap: 8px; }
 
 #menu { position: fixed; z-index: 5; width: 330px; background: var(--white); border-radius: 10px; box-shadow: var(--pop); padding: 14px 16px; }
 #menu h2 { overflow-wrap: anywhere; } #menu .types { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; } #menu .types .button { padding: 4px 10px; } #menu .wide { margin-top: 11px; }

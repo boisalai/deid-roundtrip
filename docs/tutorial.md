@@ -344,7 +344,7 @@ The button stays pale until every box is ticked. Then click **Approve the copy**
 
 **Human review is the last protection.** No automatic check replaces it.
 
-The next screen offers the next copy to review. Approve the deed and the email. Leave the mandate with the status **To review**: it will be used in Part 7.
+A message confirms the approval and names the next copy to review. Approve the deed and the email. Leave the mandate with the status **To review**: it will be used in Part 7.
 
 ## Part 5. Give to the AI
 

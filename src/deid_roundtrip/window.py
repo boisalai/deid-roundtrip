@@ -874,9 +874,11 @@ def read_page() -> str:
 def leaving() -> dict[str, str]:
     """The question asked when the window closes with corrections in it."""
     return {
-        "global.quitConfirmation": say("Vos corrections ne sont pas approuvées. Les abandonner ?"),
-        "global.quit": say("Abandonner"),
-        "global.cancel": say("Continuer la vérification"),
+        "global.quitConfirmation": say(
+            "Fermer sans garder vos corrections ? La copie n'est pas encore approuvée."
+        ),
+        "global.quit": say("Fermer et les perdre"),
+        "global.cancel": say("Garder mes corrections"),
     }
 
 

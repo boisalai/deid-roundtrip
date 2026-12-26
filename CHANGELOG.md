@@ -2,6 +2,10 @@
 
 What each version brings. The window shows the latest one: click "Version" at the bottom left.
 
+## Next
+
+- The dialogs name the file they speak of, and each button says what it does.
+
 ## 0.5.0, 2026-12-25
 
 - The tool runs on Linux and Windows too. On Linux, the window was tried from end to end, in a virtual computer. On Windows, only the tests ran, in an emulator: consider it experimental until someone tries the window.

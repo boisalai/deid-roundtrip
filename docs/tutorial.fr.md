@@ -343,7 +343,7 @@ Le bouton reste pâle tant qu'une case n'est pas cochée. Cliquez ensuite sur **
 
 **La lecture humaine est la dernière protection.** Aucune vérification automatique ne la remplace.
 
-L'écran suivant propose la prochaine copie à vérifier. Approuvez l'acte et le courriel. Laissez le mandat au statut **À vérifier** : il servira dans la partie 7.
+Un message confirme l'approbation et nomme la prochaine copie à vérifier. Approuvez l'acte et le courriel. Laissez le mandat au statut **À vérifier** : il servira dans la partie 7.
 
 ## Partie 5. Donner à l'IA
 

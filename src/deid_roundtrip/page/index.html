@@ -88,7 +88,7 @@
 
 <div class="empty" id="approved" hidden></div>
 <div id="menu" role="dialog" hidden></div>
-<dialog id="leave"><h2>Abandonner vos corrections ?</h2><p>Elles ne sont pas encore approuvées. La copie reviendra comme avant.</p><div class="buttons"><button class="button" value="">Continuer la vérification</button><button class="button loss" value="yes">Abandonner</button></div></dialog>
+<dialog id="leave"><h2>Perdre vos corrections ?</h2><p></p><div class="buttons"><button class="button" value="">Garder mes corrections</button><button class="button loss" value="yes">Continuer et les perdre</button></div></dialog>
 <dialog id="unmask"><h2></h2><p></p><p class="soft" id="unmask-others"></p><div class="buttons"><button class="button" value="">Garder masqué</button><button class="button loss" value="yes">Démasquer</button></div></dialog>
 <dialog id="help" aria-labelledby="help-title"><h2 id="help-title">Aide</h2><p>Masquez vos documents, vérifiez les copies, donnez-les à une IA, puis remettez les vraies valeurs dans sa réponse.</p>
   <details name="help" data-help="documents"><summary>Documents</summary><ul><li>Chaque ligne de la liste, en haut à gauche, est un dossier de votre ordinateur, avec tous ses fichiers. Ils sont seulement lus.</li><li>Cliquez sur « Masquer ». Le modèle local lit chaque document sur cet ordinateur.</li><li>« À vérifier » : personne n'a encore approuvé la copie. « Concorde » : la copie approuvée correspond à l'original.</li><li>« Original modifié » ou « Copie modifiée » : refaites la copie, puis vérifiez-la.</li><li>Un PDF numérisé passe d'abord par ocr-pdf, qui en tire le texte.</li></ul></details>
@@ -106,7 +106,7 @@
   <ul><li>L'application s'ouvre aussi sous Linux et Windows. Sous Windows, c'est encore à l'essai.</li><li>Le modèle local peut venir d'Ollama, et non seulement d'oMLX.</li><li>Un modèle d'Ollama qui fonctionne sur Internet est refusé.</li></ul>
   <p class="soft">Prototype, pour des données fictives seulement. Les logos appartiennent à leurs propriétaires.</p>
   <form method="dialog" class="buttons"><button class="button">Fermer</button></form></dialog>
-<dialog id="name"><form method="dialog"><h2></h2><p class="soft"></p><input type="text" autocomplete="off" spellcheck="false" aria-label="Nom"><div class="buttons"><button class="button" value="" formnovalidate>Fermer</button><button class="button main" value="yes">Créer</button></div></form></dialog>
+<dialog id="name"><form method="dialog"><h2></h2><p class="soft"></p><input type="text" autocomplete="off" spellcheck="false" aria-label="Nom"><div class="buttons"><button class="button" value="" formnovalidate>Ne pas créer</button><button class="button main" value="yes">Créer le dossier</button></div></form></dialog>
 <dialog id="chooser" aria-labelledby="chooser-title">
   <div class="shortcuts" id="shortcuts"></div>
   <div class="browser">
