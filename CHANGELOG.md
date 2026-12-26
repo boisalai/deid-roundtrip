@@ -2,6 +2,10 @@
 
 What each version brings. The window shows the latest one: click "Version" at the bottom left.
 
+## Next
+
+- In French, the window and the instruction given to the AI say "vous", like the tutorial.
+
 ## 0.4.0, 2026-12-25
 
 - One line of the list is one folder of your Mac, with all its files. It has the name of that folder: there is no other name to invent.

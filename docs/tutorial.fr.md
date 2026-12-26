@@ -206,7 +206,7 @@ Dans la partie 5, l'IA devra calculer 2 % du prix. Elle ne peut pas calculer ave
 
 ![Un clic sur l'étiquette du prix montre sa vraie valeur et le bouton pour la laisser lisible](images/fr/label.png)
 
-Dans la liste de droite, le prix passe dans la section des valeurs laissées lisibles. Le bouton **Remasquer** le masque de nouveau.
+Dans la liste de droite, le prix passe sous **Laissées lisibles par vous**. Le bouton **Remasquer** le masque de nouveau.
 
 La même opération est possible avec une date ou un lieu. Vérifiez chaque fois que l'IA a besoin de cette information. Sinon, gardez l'étiquette.
 
@@ -282,7 +282,7 @@ Cliquez sur **Donner à l'IA**. En haut, sous **Copies à joindre**, cochez la c
 
 Écrivez la question à gauche, **avec les vrais noms** :
 
-> Résume cet acte en trois points pour Mélanie Ouellet : ce qu'elle achète, de qui, et combien font 2 % du prix. Je dois lui répondre avant le 10 janvier 2027.
+> Résumez cet acte en trois points pour Mélanie Ouellet : ce qu'elle achète, de qui, et combien font 2 % du prix. Je dois lui répondre avant le 10 janvier 2027.
 
 Le côté droit montre ce que l'IA recevra. Mélanie Ouellet y porte la même étiquette que dans l'acte.
 

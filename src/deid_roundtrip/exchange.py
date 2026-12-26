@@ -20,10 +20,10 @@ from deid_roundtrip.masking import (
 
 INSTRUCTION = """\
 Consigne : ce message contient des étiquettes entre crochets, comme [PERSONNE_1]. Chacune \
-remplace un renseignement que je garde pour moi. Dans ta réponse, recopie-les exactement, sans \
-rien ajouter ni enlever entre les crochets. Une lettre après le numéro désigne la même chose, \
-écrite autrement : [PERSONNE_1b] est la même personne que [PERSONNE_1]. N'invente aucune étiquette \
-et ne devine pas ce qu'elles remplacent."""
+remplace un renseignement que je garde pour moi. Dans votre réponse, recopiez-les exactement, \
+sans rien ajouter ni enlever entre les crochets. Une lettre après le numéro désigne la même chose, \
+écrite autrement : [PERSONNE_1b] est la même personne que [PERSONNE_1]. N'inventez aucune \
+étiquette et ne devinez pas ce qu'elles remplacent."""
 
 
 def read_approved(folder: Folder, document: str) -> str:

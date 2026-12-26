@@ -75,36 +75,36 @@ TITLE = "Dépersonnaliser"
 REFUSALS = {
     # review
     "this passage is not in the copy": "Ces mots ne sont pas dans la copie, ou sont déjà masqués.",
-    "the passage contains a label": "Une partie est déjà masquée. Sélectionne seulement le reste.",
+    "the passage contains a label": "Une partie est déjà masquée. Sélectionnez seulement le reste.",
     "the file changed during the review": (
-        "La copie a changé sur le disque depuis son ouverture. Rouvre-la avant de l'approuver."
+        "La copie a changé sur le disque depuis son ouverture. Rouvrez-la avant de l'approuver."
     ),
     "no copy": "Cette copie n'attend plus de vérification.",
     # masking
     "this file holds no text": "Aucun texte dans ce fichier.",
     "this file is empty": "Ce fichier est vide.",
-    "this file is not in UTF-8": "Ce fichier n'est pas en UTF-8. Enregistre-le dans ce format.",
+    "this file is not in UTF-8": "Ce fichier n'est pas en UTF-8. Enregistrez-le dans ce format.",
     "cannot read this file: it holds no text": (
-        "Ce PDF ne contient que des images. Lis-le d'abord avec ocr-pdf."
+        "Ce PDF ne contient que des images. Lisez-le d'abord avec ocr-pdf."
     ),
     "cannot read this file": "Ce fichier est abîmé, protégé, ou dans un vieux format.",
     "the text already contains": "Ce document contient déjà une étiquette. Rien n'a été écrit.",
     "a value of category": "Une valeur repérée restait lisible. Rien n'a été écrit.",
     "a spelled-out number": "Un numéro écrit en lettres restait lisible. Rien n'a été écrit.",
     "LLM_MODEL is not set": (
-        "Le modèle local n'est pas réglé. Vérifie le fichier .env, puis rouvre l'outil "
+        "Le modèle local n'est pas réglé. Vérifiez le fichier .env, puis rouvrez l'outil "
         "par son icône, ou par : uv run --env-file .env deid window"
     ),
     "Refused: the detector": "Refusé : le modèle doit tourner sur ce Mac.",
     "the local server refuses the key": (
-        "La clé du serveur manque ou a changé. Vérifie le fichier .env, puis rouvre l'outil "
+        "La clé du serveur manque ou a changé. Vérifiez le fichier .env, puis rouvrez l'outil "
         "par son icône, ou par : uv run --env-file .env deid window"
     ),
-    "the local server does not answer": "oMLX ne répond pas. Ouvre l'app oMLX, puis actualise.",
+    "the local server does not answer": "oMLX ne répond pas. Ouvrez l'app oMLX, puis actualisez.",
     # question and answer
     "no label ": "Cette question contient une étiquette qui n'existe pas dans ce dossier.",
     "this copy is not approved": "Cette copie n'est pas approuvée.",
-    "this copy changed since": "Cette copie a changé depuis son approbation. Refais-la d'abord.",
+    "this copy changed since": "Cette copie a changé depuis son approbation. Refaites-la d'abord.",
     "nothing to restore": "Aucune étiquette de ce dossier dans cette réponse.",
     # folders
     "already exists: delete it": "Ce document a déjà une copie.",
@@ -112,10 +112,11 @@ REFUSALS = {
     "a folder name holds only": "Seulement des lettres, des chiffres et des tirets, sans espace.",
     "this folder does not exist": "Ce dossier n'existe pas ou plus.",
     "this folder holds more than": (
-        "Ce dossier contient plus de 1 000 fichiers. Choisis un dossier plus précis."
+        "Ce dossier contient plus de 1 000 fichiers. Choisissez un dossier plus précis."
     ),
     "this folder holds copies or tables": (
-        "Cet endroit contient des copies ou des tables. Choisis celui de tes documents d'origine."
+        "Cet endroit contient des copies ou des tables. Choisissez celui de vos documents "
+        "d'origine."
     ),
     "iCloud watches": "Refusé : iCloud enverrait les copies chez Apple.",
     "a cloud watches": "Refusé : ce dossier est copié dans un nuage.",
@@ -126,10 +127,10 @@ REFUSALS = {
     "this place already holds copies": "Refusé : cet endroit contient déjà des copies du même nom.",
 }
 MODEL_TROUBLES = {
-    ModelNotFoundError: "Ce modèle n'est plus sur le serveur. Choisis-en un autre.",
+    ModelNotFoundError: "Ce modèle n'est plus sur le serveur. Choisissez-en un autre.",
     ModelAuthenticationError: REFUSALS["the local server refuses the key"],
     UnexpectedModelBehavior: (
-        "Le modèle a donné une réponse inutilisable. Recommence, ou choisis un autre modèle."
+        "Le modèle a donné une réponse inutilisable. Recommencez, ou choisissez un autre modèle."
     ),
 }
 LEFT_OUT = {
@@ -175,7 +176,7 @@ KINDS = {".docx": "Word", ".pdf": "PDF", ".txt": "texte", ".md": "texte"}
 def sentence(error: BaseException) -> str:
     if isinstance(error, AgentRunError):  # its message may quote the document
         kinds = (french for kind, french in MODEL_TROUBLES.items() if isinstance(error, kind))
-        return say(next(kinds, "Le modèle local n'a pas répondu. Ouvre oMLX, puis recommence."))
+        return say(next(kinds, "Le modèle local n'a pas répondu. Ouvrez oMLX, puis recommencez."))
     known = (say(french) for words, french in REFUSALS.items() if words in str(error))
     return next(known, say("Refusé : {reason}.", reason=error))
 
@@ -245,7 +246,7 @@ class Bridge:
             name = Folder(folder).read_table().name_of(path)
             if review and (review.folder.path.name, review.document) == (folder, name):
                 if review.corrected:
-                    return {"refused": say("Approuve ou annule d'abord tes corrections.")}
+                    return {"refused": say("Approuvez ou annulez d'abord vos corrections.")}
                 self._review = None
         return self._run_model(self._mask, folder, Path(path), again)
 
@@ -282,7 +283,9 @@ class Bridge:
         except (ServerError, SystemExit) as error:
             names, problem = [], sentence(error)
         if names and current not in names:
-            problem = say(MODEL_TROUBLES[ModelNotFoundError] if current else "Choisis un modèle.")
+            problem = say(
+                MODEL_TROUBLES[ModelNotFoundError] if current else "Choisissez un modèle."
+            )
         return {
             "current": title(current) if current else say("Aucun"),
             "problem": problem,
@@ -603,7 +606,7 @@ class Bridge:
     def approve(self, folder: str, document: str) -> dict:
         """The page names the copy that was read: another one may have been opened since."""
         if (folder, document) != (self._folder.path.name, self._open().document):
-            return {"refused": say("Une autre copie s'est ouverte. Lis-la avant de l'approuver.")}
+            return {"refused": say("Une autre copie s'est ouverte. Lisez-la avant de l'approuver.")}
         self._open().approve()
         self._review = None
         return self._view() | {"approved_now": document}
@@ -849,7 +852,7 @@ def read_page() -> str:
 def leaving() -> dict[str, str]:
     """The question asked when the window closes with corrections in it."""
     return {
-        "global.quitConfirmation": say("Tes corrections ne sont pas approuvées. Les abandonner ?"),
+        "global.quitConfirmation": say("Vos corrections ne sont pas approuvées. Les abandonner ?"),
         "global.quit": say("Abandonner"),
         "global.cancel": say("Continuer la vérification"),
     }

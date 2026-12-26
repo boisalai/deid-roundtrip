@@ -74,7 +74,7 @@ def test_a_server_that_is_off(served, monkeypatch):
 
     monkeypatch.setattr(window, "list_models", off)
     view = Bridge().models()
-    assert view["models"] == [] and "Ouvre l'app oMLX" in view["problem"]
+    assert view["models"] == [] and "Ouvrez l'app oMLX" in view["problem"]
     assert view["problem"] == Bridge().choose_model(QWEN)["refused"]
 
 

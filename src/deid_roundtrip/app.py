@@ -36,11 +36,11 @@ stop() {{
   exit 1
 }}
 cd "$project" 2>/dev/null || stop "Le projet n'est plus dans $project. \
-Dans son nouveau dossier, lance : uv run deid app" "The project is no longer in $project. \
+Dans son nouveau dossier, lancez : uv run deid app" "The project is no longer in $project. \
 In its new folder, run: uv run deid app"
 [ -f .env ] || stop "Il manque le fichier .env dans $project." \
   "The file .env is missing in $project."
-[ -x .venv/bin/python ] || stop "L'installation manque. Dans $project, lance : uv sync" \
+[ -x .venv/bin/python ] || stop "L'installation manque. Dans $project, lancez : uv sync" \
   "The installation is missing. In $project, run: uv sync"
 set -a
 . ./.env
@@ -147,7 +147,7 @@ def main() -> None:
         except Exception:  # the installation itself may be broken
             say = str.format
         title = say("{name} s'est arrêté", name=NAME)
-        advice = "Erreur : {error}. Dans {project}, lance : uv sync, puis rouvre l'app."
+        advice = "Erreur : {error}. Dans {project}, lancez : uv sync, puis rouvrez l'app."
         advice = say(advice, error=type(error).__name__, project=PROJECT)
         subprocess.run([*shlex.split(ALERT), title, advice], check=False, capture_output=True)
         raise SystemExit(1) from None

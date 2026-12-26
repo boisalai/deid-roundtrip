@@ -107,7 +107,7 @@ def test_the_models_of_the_server(serve, server_at):
 
 
 @pytest.mark.parametrize(
-    ("status", "said"), [(404, "Choisis-en un autre"), (401, "--env-file .env"), (400, "oMLX")]
+    ("status", "said"), [(404, "Choisissez-en un autre"), (401, "--env-file .env"), (400, "oMLX")]
 )
 def test_an_error_of_the_model_never_quotes_the_document(serve, server_at, status, said):
     server_at(serve(status, '{"error": {"message": "Zoé Tanguay"}}')[0])

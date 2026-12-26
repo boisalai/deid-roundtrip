@@ -16,7 +16,7 @@ A local tool that de-identifies a document, then restores the real values in the
 
 - Code, tests, documentation and commits: English.
 - Conversation with Alain: French, short sentences, plain words.
-- The window speaks French and English. Its sentences are written in French where they are used, through `say`; `page/english.json` gives their English. A test fails if one is missing. The tutorial exists in both languages too: change both.
+- The window speaks French and English. Its sentences are written in French where they are used, through `say`; `page/english.json` gives their English. A test fails if one is missing. In French, the window and the tutorial say "vous", never "tu". The tutorial exists in both languages too: change both.
 - Labels (`[PERSONNE_…]`), the detector's prompt and its output schema: French, because the documents are in French. The scores were measured with that prompt; changing it means measuring again.
 
 ## Commands

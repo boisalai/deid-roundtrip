@@ -77,8 +77,8 @@ function drawDocuments() {
 }
 function drawNothing() {
   if (state.problem) return el("div", { className: "nothing" }, el("h2", { textContent: say("Ce dossier ne peut pas être comparé") }), el("p", { className: "soft", textContent: state.problem }));
-  return state.source ? el("div", { className: "nothing" }, el("h2", { textContent: say("Aucun document") }), el("p", { className: "soft", textContent: say("Place des fichiers Word, PDF ou texte dans le dossier des originaux.") }))
-    : el("div", { className: "nothing" }, el("h2", { textContent: say("Où sont tes documents ?") }), el("p", { className: "soft", textContent: say("Choisis leur dossier. L'outil fera une copie masquée de chacun.") }), button(say("Choisir un dossier"), addFolder, "main"));
+  return state.source ? el("div", { className: "nothing" }, el("h2", { textContent: say("Aucun document") }), el("p", { className: "soft", textContent: say("Placez des fichiers Word, PDF ou texte dans le dossier des originaux.") }))
+    : el("div", { className: "nothing" }, el("h2", { textContent: say("Où sont vos documents ?") }), el("p", { className: "soft", textContent: say("Choisissez leur dossier. L'outil fera une copie masquée de chacun.") }), button(say("Choisir un dossier"), addFolder, "main"));
 }
 function drawPair(p) {
   const job = jobs.get(key(p.path)), shown = job?.state ?? p.state;
@@ -180,7 +180,7 @@ async function drawQuestion() {
 function drawReading() {
   const note = $("#reading"), empty = !question().trim();
   note.className = refusal ? "no" : asked.checked ? "yes" : trouble ? "no" : "soft";
-  note.textContent = refusal || (empty ? "" : asked.checked ? asked.lost?.length ? say("Le modèle a aussi vu {words}. Cherche-le dans la question.", { words: quoted(asked.lost) }) : say("Question relue par le modèle local. Lis-la aussi avant de la copier.") : trouble ? `${again(trouble)}\n${say("Seuls les numéros et les noms du dossier ont été cherchés.")}` : say("Le modèle local relit ta question…"));
+  note.textContent = refusal || (empty ? "" : asked.checked ? asked.lost?.length ? say("Le modèle a aussi vu {words}. Cherchez-le dans la question.", { words: quoted(asked.lost) }) : say("Question relue par le modèle local. Lisez-la aussi avant de la copier.") : trouble ? `${again(trouble)}\n${say("Seuls les numéros et les noms du dossier ont été cherchés.")}` : say("Le modèle local relit votre question…"));
   $("#confirm").hidden = !(trouble && !asked.checked && !empty && !refusal);
   $("#give").disabled = !!refusal || (empty && !attached.size) || !(asked.checked || (trouble && $("#confirmed").checked));
 }
@@ -189,7 +189,7 @@ $("#question").oninput = () => {
   if (question().trim()) waiting = setTimeout(async () => { const text = question(); let answer; try { answer = await window.pywebview.api.read_question(text); } catch { answer = { refused: say("Le modèle local n'a pas répondu.") }; } if (text !== question()) return; trouble = answer.refused ?? ""; drawQuestion(); }, 700);
 };
 $("#confirmed").onchange = drawReading;
-$("#give").onclick = async () => { close(); const answer = await call("give", ...parts(), $("#confirmed").checked); if (answer) notify(say("Message copié. Colle-le dans ton IA, puis rapporte sa réponse dans « Restaurer ».")); };
+$("#give").onclick = async () => { close(); const answer = await call("give", ...parts(), $("#confirmed").checked); if (answer) notify(say("Message copié. Collez-le dans votre IA, puis rapportez sa réponse dans « Restaurer ».")); };
 $("#message").onclick = e => { const p = e.target.piece; if (!p || !getSelection().isCollapsed) return; const show = () => { close(); readable.push([p.category, p.value]); drawQuestion(); }, times = asked.lines.flat().filter(o => o.label === p.label).length;
   openMenu(`[${p.label}]`, [p.value], p.can_be_shown ? button(say("Laisser lisible dans la question"), show, "wide") : p.is_name ? button(say("Masqué par erreur…"), async () => { close(); if (await confirmUnmasking([p.value], times, say("la question"))) show(); }, "wide") : null, e.target.getBoundingClientRect()); };
 
@@ -204,7 +204,7 @@ async function drawAnswer() {
   $("#copy-answer").disabled = $("#save-answer").disabled = !answer.count;
 }
 $("#answer").oninput = () => { clearTimeout(drawing); drawing = setTimeout(drawAnswer, 120); };
-$("#copy-answer").onclick = async () => { if (await call("copy_answer", $("#answer").value)) notify(say("Copiée, avec les vraies valeurs, sur ce Mac seulement. Ne la donne pas à une IA.")); };
+$("#copy-answer").onclick = async () => { if (await call("copy_answer", $("#answer").value)) notify(say("Copiée, avec les vraies valeurs, sur ce Mac seulement. Ne la donnez pas à une IA.")); };
 $("#save-answer").onclick = async () => { const answer = await call("save_answer", $("#answer").value); if (answer) { notify(say("Enregistrée sous {name}, sur ce Mac.", { name: answer.name })); call("show_answers"); } };
 
 /* --- The local model --- */
@@ -221,7 +221,7 @@ function drawModels(view) {
 }
 async function chooseModel(m) {
   const view = await call("choose_model", m.id); if (!view) return listModels();
-  drawModels(view); notify(say(m.measure ? "{model} lira les prochains documents. Le premier prendra un peu plus de temps." : "{model} n'a jamais été essayé ici. Relis ses copies avec encore plus d'attention.", { model: m.title }));
+  drawModels(view); notify(say(m.measure ? "{model} lira les prochains documents. Le premier prendra un peu plus de temps." : "{model} n'a jamais été essayé ici. Relisez ses copies avec encore plus d'attention.", { model: m.title }));
   if (question().trim()) $("#question").oninput(); // read again, by the new one
 }
 $("#list-models").onclick = listModels;
@@ -252,7 +252,7 @@ function drawValues() {
   const box = $("#values"), top = box.scrollTop;
   box.replaceChildren(el("h2", { textContent: plural(state.values.length, "valeur masquée", "valeurs masquées") }),
     ...Object.keys(TYPES).filter(t => by.has(t)).flatMap(t => [el("h3", { textContent: say(TYPES[t]) }), ...by.get(t).map(v => entry(v, v.can_be_shown ? button(say("Laisser lisible"), () => change("reveal", v.label)) : null))]),
-    ...(state.readable.length ? [el("h3", { textContent: say("Laissées lisibles par toi") }), ...state.readable.map(v => entry(v, button(say("Remasquer"), () => change("hide", v.label))))] : []));
+    ...(state.readable.length ? [el("h3", { textContent: say("Laissées lisibles par vous") }), ...state.readable.map(v => entry(v, button(say("Remasquer"), () => change("hide", v.label))))] : []));
   box.scrollTop = top;
 }
 function drawChecks() { // a tick belongs to one copy: it stays after a correction or a change of language, and never goes to another copy
@@ -285,7 +285,7 @@ $("#approve").onclick = async () => {
 let approvedNow = "";
 function drawApproved() {
   const next = state.waiting[0]; if (!approvedNow) return;
-  $("#approved").replaceChildren(el("h1", { textContent: say("{document} est approuvé", { document: approvedNow }) }), el("p", { textContent: say("Donne seulement cette copie. La table des vraies valeurs reste sur ce Mac.") }),
+  $("#approved").replaceChildren(el("h1", { textContent: say("{document} est approuvé", { document: approvedNow }) }), el("p", { textContent: say("Donnez seulement cette copie. La table des vraies valeurs reste sur ce Mac.") }),
     el("div", { className: "buttons" }, next ? button(say("Vérifier {document}", { document: next }), () => review(next), "main") : null, button(say("Donner à l'IA"), () => ask([approvedNow]), next ? "" : "main"), button(say("Documents"), () => to("documents"))));
 }
 $$("[data-view]").forEach(b => b.onclick = () => { $$("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b)); document.body.className = b.dataset.view; });
@@ -331,7 +331,7 @@ function showLabel(e) {
 /* A name is shown only once the person has read, in full, what the AI will read. */
 function confirmUnmasking(forms, times, where, others = []) {
   const d = $("#unmask"); $("h2", d).textContent = say("Démasquer {words} ?", { words: quoted(forms) });
-  $("p", d).textContent = say("L'IA pourra lire ces mots, {n} fois dans {where}. Démasque-les seulement s'ils ne désignent personne à protéger.", { n: times, where });
+  $("p", d).textContent = say("L'IA pourra lire ces mots, {n} fois dans {where}. Démasquez-les seulement s'ils ne désignent personne à protéger.", { n: times, where });
   $("#unmask-others").textContent = others.length ? say("Reste masqué : {words}.", { words: quoted(others) }) : ""; $("#unmask-others").hidden = !others.length;
   return answerOf(d);
 }
@@ -355,7 +355,7 @@ async function showSelection() {
   }
   const words = s.toString().trim(); if (!words) return;
   const box = s.getRangeAt(0).getBoundingClientRect(), answer = await call("look", words, asking ? asked.text : ""); if (!answer) return;
-  if (!answer.count) { notify(say("Une partie est déjà masquée, ou ce n'est pas un mot entier. Sélectionne seulement le reste.")); return; }
+  if (!answer.count) { notify(say("Une partie est déjà masquée, ou ce n'est pas un mot entier. Sélectionnez seulement le reste.")); return; }
   $("#menu").replaceChildren(el("h2", { textContent: say("Masquer {words}", { words: quoted([words]) }) }), el("p", { className: "soft", textContent: say(answer.count > 1 ? "{n} fois dans {where}, sous la même étiquette." : "Une seule fois dans {where}.", { n: answer.count, where }) }),
     el("div", { className: "types" }, ...Object.entries(OFFERED).map(([type, name]) => button(say(name), () => { close(); getSelection().removeAllRanges(); if (asking) { byHand.push([type, words]); drawQuestion(); } else mask(type, words); }, type === offer(answer.category) ? "main" : ""))));
   place(box); $("#menu .main").focus({ preventScroll: true });

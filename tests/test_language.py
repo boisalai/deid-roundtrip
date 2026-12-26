@@ -125,6 +125,12 @@ def test_no_english_without_its_french():
     assert set(ENGLISH) - in_the_page() - in_the_script() - in_python() == set()
 
 
+def test_the_french_says_vous():
+    tutorial = (PAGE.parents[2] / "docs/tutorial.fr.md").read_text("utf-8")
+    familiar = re.compile(r"\b(?:tu|te|ton|ta|tes|toi)\b|\bt'", re.I)
+    assert [s for s in [*ENGLISH, app.LAUNCHER, *tutorial.splitlines()] if familiar.search(s)] == []
+
+
 def test_both_languages_hold_the_same_values():
     values = {french: re.findall(r"\{\w+\}", french) for french in ENGLISH}
     assert all(sorted(re.findall(r"\{\w+\}", ENGLISH[f])) == sorted(v) for f, v in values.items())
