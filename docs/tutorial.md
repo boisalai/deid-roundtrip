@@ -1,405 +1,455 @@
-# Tutorial: everything the app can do
+# Tutorial: from the deed to the answer of the AI
 
 En français : [tutorial.fr.md](tutorial.fr.md)
 
-You will take a fictitious sale, make copies without the names, ask an AI a question, then read its answer with the real names. On the way, you will meet every screen and every button.
+This tutorial presents every feature of the application, using a fictitious sale. It follows the work from start to finish: preparing copies without the names, reviewing them, approving them, asking an AI a question, then reading its answer with the real names.
 
-> Use fictitious documents only. This is a prototype.
+> **Fictitious documents only.** The tool is a prototype. It must never receive a real client document. Every document in this tutorial is invented.
 
-## What you will learn
+## Objectives
 
-- why a label is better than a black bar;
-- what the tool finds by itself, and what only you can see;
-- how to correct a copy, in both directions;
-- what may go to an AI, and what must never go;
-- what to do when a document changes after its copy was made.
+At the end of this tutorial, you will be able to:
 
-The parts follow each other. Do them in order the first time.
+- explain why a label is better than a black bar;
+- distinguish what the tool detects from what only a person can see;
+- correct a copy, to mask more or to mask less;
+- recognize what can be given to an AI, and what must never be;
+- check that a copy still matches its original.
 
-## Before you start
+The parts build on each other. Reading them in order is recommended the first time.
 
-1. **Install the tool** and make its icon, as the [README](../README.md#install) says.
-2. **Copy the practice folder.** Everything in it is invented. Run this from the folder of the project:
+## Preparation
+
+1. Install the tool and create its icon. The [README](../README.md#install) describes these steps.
+2. Copy the practice folder. In the Terminal, from the folder of the project:
 
    ```bash
    cp -R data/practice/en ~/Examples
    ```
 
-3. **Open oMLX.** This app runs the model on your Mac. It does not start by itself.
-4. **Open Dépersonnaliser** with Spotlight.
-5. **Click English** at the bottom left. The window opens in French the first time. It then remembers your choice.
+3. Open **oMLX**. This application runs the model on your Mac. It does not start by itself.
+4. Open **Dépersonnaliser** with Spotlight: ⌘ + Space, then its name.
+5. Click **English**, at the bottom left. The window opens in French the first time, then keeps this choice.
 
-The practice folder is called `Sale`. It holds five files, and each one teaches something:
+The folder `~/Examples/Sale` contains five files. Each one illustrates a different case.
 
-| File | Why it is there |
+| File | Case illustrated |
 | --- | --- |
-| `Deed of sale.docx` | A Word file with a comment, a deleted passage and a sketch |
-| `Email from the seller.txt` | A short text that names the same people another way |
-| `Annexes/Mandate.pdf` | A PDF with text, a date of birth and a social insurance number |
-| `Annexes/Scanned receipt.pdf` | A scan: the page is a picture, without any text |
-| `Annexes/Budget.xlsx` | An Excel file, which the tool does not read |
+| `Deed of sale.docx` | A Word file, with a comment, a deleted passage and a sketch |
+| `Email from the seller.txt` | The same people, named differently |
+| `Annexes/Mandate.pdf` | A PDF that contains text |
+| `Annexes/Scanned receipt.pdf` | A PDF that contains only an image |
+| `Annexes/Budget.xlsx` | A format that the tool does not read |
 
-## The window at a glance
+## Overview of the window
 
-The bar on the left is always there. From top to bottom:
+The left bar gives access to every feature.
 
-| Place | What it does |
+| Element | Purpose |
 | --- | --- |
-| The list at the top | Shows the folder you work on, and lets you open or add another one |
-| **Originals** and **De-identified copies** | Show where the originals of this case are, and where the approved copies go. Click a line to change the place |
-| **Documents** | Shows each original facing its copy |
-| **Give to the AI** | Prepares your question |
-| **Restore** | Puts the real values back in an answer |
-| **To review** | Lists the copies that nobody has approved yet |
-| **Local model** | Shows the model in use, and lets you choose another one |
-| **Français**, **English** | Changes the language of the window |
-| Version, with its number | Tells what is new |
-| **Help** | Explains the screen you are on |
+| The list, at the top | Select the working folder, or add one |
+| **Originals** and **De-identified copies** | See where the documents are and where the approved copies go. A click changes the location |
+| **Documents** | See each original facing its copy |
+| **Give to the AI** | Prepare the question and the copies to attach |
+| **Restore** | Put the real values back in the answer |
+| **To review** | Open a copy that is not approved yet |
+| **Local model** | Select the model that finds the names |
+| **Français** and **English** | Change the language of the window |
+| **Help** | Open a short help on the current screen |
+| **Version** | See the version number and what is new |
 
-Two colours guide you everywhere:
+Two colours always have the same meaning:
 
-- **burgundy** is a real value. It stays on your Mac.
-- **green** is a label, or a copy that can leave.
+- **burgundy** marks a real value, which stays on the Mac;
+- **green** marks a label, or a copy that can leave.
 
-The window sends nothing to the Internet. You copy a text, and you paste it where you want. A message leaves your Mac only when you paste it in an online AI. The section **Where my data goes**, in the help, says it again.
+The window sends nothing to the Internet. A message leaves the Mac only when a person pastes it in an online AI. The section **Where my data goes**, in the help, gives more details.
 
-## Part 1. Choose the folder
+## Part 1. Select the folder
 
-One line of the list, at the top left, is **one folder of your Mac, with all its files**. It has the name of that folder.
+Each line of the list, at the top left, stands for **one folder of the Mac, with all its files**. It has the name of that folder.
 
-Keep one folder per case. You will see why [below](#add-another-folder).
+Keeping one folder per case is recommended. The [end of this part](#add-another-folder) gives the reason.
 
-### The first time
-
-On your first visit, the window asks where your documents are.
+### First opening
 
 ![The first screen, which asks where the documents are](images/en/start.png)
 
-Click **Choose a folder**. A dialog opens. Go to `Examples`, then `Sale`.
+Click **Choose a folder**. A dialog opens.
 
 ![The dialog to choose a folder: the grey box tells what the folder holds](images/en/choose.png)
 
-There are several ways to get there:
+There are several ways to reach a folder:
 
-- click the folders one after the other, or a name in the path above the list;
-- type a part of the name in the search box, such as "Sale";
-- paste a full path, such as `~/Examples/Sale`;
-- use **Recent**, which appears once you have chosen a folder;
-- click **Open the Finder** to use the usual dialog of the Mac.
+- **by its name**: type `Sale` in the field at the top;
+- **by its path**: paste `~/Examples/Sale` in the same field;
+- **by browsing**: click in the list, or in the path shown above it;
+- **by a shortcut**, on the left: **Home**, **Documents**, **Desktop** or **Downloads**. The locations already chosen appear under **Recent**;
+- **by the usual macOS dialog**: click **Open the Finder**.
 
-Read the grey box before you go on. It tells how many files the folder holds, subfolders included. Then click **Choose this folder**.
+Read the grey box before confirming. It states how many files the tool sees, subfolders included. Then click **Choose this folder**.
 
-The tool only reads your originals. It never changes them.
+The tool reads the originals, but never changes them.
 
-### What the left bar shows
+### Locations shown
 
-The list now shows `Sale`. Two lines under it give the places:
+The list now shows `Sale`. The two lines under it give the locations:
 
-- **Originals**: `~/Examples/Sale`. The tool only reads them.
-- **De-identified copies**: `~/Depersonnalisation/Sale/approved`. The copies you approve go there. [Part 8](#part-8-choose-where-the-copies-go) tells how to choose another place.
+- **Originals**: `~/Examples/Sale`. The tool has read-only access to them.
+- **De-identified copies**: `~/Depersonnalisation/Sale/approved`. The approved copies are stored there. [Part 8](#part-8-select-the-location-of-the-copies) explains how to select another location.
 
-The **Documents** screen shows the same places. Each one has a button **Change** and a link **Open in the Finder**.
+The **Documents** screen shows the same locations. Each one has a **Change** button and an **Open in the Finder** link.
 
 ### Add another folder
 
-1. Open the list at the top left.
-2. Choose **Add a folder…**.
-3. Show the folder, then click **Choose this folder**.
+1. Open the list, at the top left.
+2. Select **Add a folder…**.
+3. Select the folder, then click **Choose this folder**.
 
-It joins the list under its name. If it is already there, it opens: you never get a duplicate.
+The folder joins the list under its own name. If it is already in the list, it opens, without a duplicate.
 
-Do two folders have the same name? The list adds the folder that holds them: `Smith/Sale` and `Brown/Sale`.
+If two folders have the same name, the list adds the folder that contains them: `Smith/Sale` and `Brown/Sale`.
 
-**Change**, beside **Originals**, is for two cases:
+The **Change** button, beside **Originals**, is used in two cases:
 
-- **you chose the wrong folder**, and nothing is masked yet: the new one takes its place in the list;
-- **you moved or renamed the folder**: show its new place, and your copies stay linked to their originals.
+- **the wrong folder was selected**, and nothing is masked yet: the new one replaces it in the list;
+- **the folder was moved or renamed**: once its new location is given, the copies stay linked to their originals.
 
-Otherwise, the new folder is added to the list, and the old one stays there with its copies.
+In all other cases, the new folder is added to the list. The previous one stays there, with its copies.
 
-**Why one folder per case?** All the documents of a folder share their labels. The buyer has the same label in the deed and in the email, so the AI can make the link. In another folder, the labels start again from 1 and stand for other people.
+**Reason for one folder per case.** All the documents of a folder share the same labels. A person therefore has the same label in the deed, in the email and in the mandate, and the AI can make the link. In another folder, the numbering starts again and refers to other people.
 
-## Part 2. Mask
+## Part 2. Mask the documents
 
-Click **Mask 4 documents**. The model reads them one after the other, on your Mac. You can already review a copy while it reads the next one.
+Click the black button, at the top right. It states the number of documents to process: **Mask 4 documents**.
+
+The model reads the documents one at a time, on the Mac. A copy that is ready can be reviewed while the model reads the next ones.
 
 ![Three copies to review, a scan without a copy and an Excel file that is not read](images/en/documents.png)
 
-Look at the right side. The copies are called `document_1`, `document_2` and so on. The name of a file often holds the name of a client, so the copy does not keep it. Your numbers can differ from the pictures.
+Each line links an original, on the left, to its copy, on the right. The status, in the middle, gives the state of the document.
 
-Now look at the middle:
+| Status | Meaning |
+| --- | --- |
+| **Waiting** | The model will read this document in its turn |
+| **Masking…** | The model is reading this document now |
+| **To review** | The copy is made, but nobody has approved it yet |
+| **No copy yet** | The document has no copy |
+| **Format not read** | The tool does not read this type of file |
 
-- **To review**: the copy is made, and nobody has approved it yet. Three documents are there.
-- **No copy yet**: the scan has no copy. The message in burgundy says why.
-- **Format not read**: the tool does not read Excel files.
+The copies are called `document_1`, `document_2`, and so on. They do not keep the name of the file, which often contains the name of a client. The numbers can differ from those in the pictures.
 
-### The scan
+### The scanned PDF
 
-A scan is a picture. The tool cannot find a name in a picture. You must first turn the picture into text, with a tool of character recognition. [Unlimited-OCR](https://github.com/boisalai/Unlimited-OCR) does it on your Mac:
+`Scanned receipt.pdf` has no copy. A message in burgundy gives the reason: this PDF contains only images.
+
+A scanned page is a picture. Its text must first be extracted with optical character recognition (OCR). [Unlimited-OCR](https://github.com/boisalai/Unlimited-OCR) does this on the Mac:
 
 ```bash
-~/Code/Unlimited-OCR/ocr-pdf ~/Examples/Sale/Annexes/"Scanned receipt.pdf" -o ~/Examples/Sale/Annexes/"Scanned receipt.md"
+cd ~/Examples/Sale/Annexes
+~/Code/Unlimited-OCR/ocr-pdf "Scanned receipt.pdf" -o "Scanned receipt.md"
 ```
 
-Then click **Compare again**. The new text file appears, and you can mask it like the others. Compare it with the scan: a word that was misread comes back misread. This step is optional here.
+In the window, click **Compare again**. The new `.md` file appears in the list, ready to be masked. Compare it with the image first: a word misread by the OCR stays wrong until the end.
 
-### The Excel file
+This step is optional. The rest of the tutorial does not depend on it.
 
-Nothing to do. If you need such a document, save it as a PDF or as a text, then mask that file.
+### The Excel workbook
 
-## Part 3. Review
+`Budget.xlsx` has the status **Format not read**. The tool reads Word files (`.docx`), PDFs that contain text, and `.txt` and `.md` files. It also lists the other files, to show that they have no copy.
 
-Click **Review** beside "Deed of sale.docx". The real values are on the left, and the copy is on the right.
+## Part 3. Review a copy
 
-### Read
+This step is the most important one. The tool proposes, and the person decides.
 
-**Why labels, and not black bars?** With black bars, the AI could not tell the seller from the buyers. With labels, one person sells and two others buy. The AI follows the story without knowing the people.
+Click **Review**, beside `Deed of sale.docx`.
 
-A letter sometimes follows the number. `[PERSONNE_1]` can be "Priya Ramanathan", and `[PERSONNE_1b]` "Ramanathan" alone. It is the same person, written another way. You will see it in the email.
+### Read the copy
 
-A few things help you read:
+The real values are on the left and the copy is on the right, line facing line.
 
-- Move the mouse over a label. Its real value lights up on the other side.
-- Click a label in the list on the right of the window. The copy scrolls to it.
-- Use the three views at the top: **Real values**, **Side by side** and **Copy only**. **Copy only** is what the AI would see. It is also useful when someone can see your screen.
-- Click **Open the original** to see the file itself. The left side is rebuilt from the copy, so a name can differ from the original by its capitals or a line break.
+**Purpose of the labels.** With black bars, the AI could not distinguish the seller from the buyers. With labels, it sees that one person sells and that two others buy. It follows the facts without knowing who the people are.
 
-### Mask what is missing
+Four features make reading easier:
 
-Read the copy as a stranger would. **Could you guess who these people are?**
+- **Hovering over a label**: its real value is highlighted on the other side.
+- **Clicking a label in the list on the right**: the text scrolls to it.
+- **Selecting a view**, at the top: **Real values**, **Side by side** or **Copy only**. The last one shows only what the AI will read.
+- **Open the original**: the original file opens. The text on the left is rebuilt from the copy, so a name can differ from the original by its capitals.
 
-The names are gone, but the professions are still there: "retired teacher", "physician". The tool leaves them on purpose, since they are not names. In a small town, they could be enough.
+**Letter after the number.** The number identifies the person or the thing. The letter marks another way of writing it. For example, `[PERSONNE_1]` can stand for "Priya Ramanathan" and `[PERSONNE_1b]` for "Ramanathan". Both refer to the same person.
 
-Select **retired teacher** in the copy. A menu opens. Click **Other**.
+### Mask information that was missed
+
+Read the copy as someone who does not know the case would. The question to ask is the following: **does this text make it possible to guess who the people are?**
+
+The names are gone, but the professions remain: "retired teacher", "physician". The tool leaves them on purpose, since they are not names. In a small town, they could still be enough to identify someone.
+
+1. In the copy, select **retired teacher**.
+2. A menu opens and offers the types of label.
+3. Click **Other**.
 
 ![The words "retired teacher" are selected, and a menu offers the kinds of label](images/en/select.png)
 
-Do the same with **physician**. The deed says it twice, and one click masks both.
+Repeat the operation with **physician**.
 
-You can also type the words instead of selecting them:
+There is a second method. On the right, under **Mask something**, type the words, select the type, then click **Mask**. The tool states how many times these words can still be read. This method also confirms that a name does not remain anywhere.
 
-1. Type them in the box under **Mask something**, on the right.
-2. The window tells how many times the copy still holds them.
-3. Choose the kind of label, then click **Mask**.
-
-This is the best way to check that a word is really gone.
+In both cases, the words are masked everywhere in the copy.
 
 ### Leave a price readable
 
-The AI cannot compute with a label such as `[PRIX_1]`. In Part 5, you will ask it for a percentage of the price. So it must see the price.
+In Part 5, the AI will have to compute 2% of the price. It cannot compute with a label. The price must therefore stay readable.
 
-Click the label of the price in the copy. A menu shows the real value. Click **Leave readable in the copy**.
+1. Find the price in the deed.
+2. Click its green label.
+3. Click **Leave readable in the copy**.
 
 ![The menu of the price shows its real value and a button to leave it readable](images/en/label.png)
 
-You can do this with a price, a place or a date. The value moves to **Left readable by you**, in the list on the right. Click **Mask again** there if you change your mind.
+In the list on the right, the price moves to **Left readable by you**. The **Mask again** button masks it again.
 
-### Go back
+The same operation is possible with a date or a place. Each time, check that the AI needs this information. Otherwise, keep the label.
 
-Click **Undo**, or press ⌘Z. You can go back several times, one correction at a time.
+### Undo a correction
 
-You can visit the other screens in the middle of a review: your corrections wait for you. If you open another copy or another folder, the window asks first. Choose **Go on reviewing** to keep them.
+Click **Undo**, or press ⌘Z. Each click undoes the last correction.
 
-### A name masked by mistake
+The corrections become final when the copy is approved. You can visit the other screens during a review: the corrections are kept. Before it opens another copy or another folder, the window asks for confirmation.
 
-Approve the deed first, as Part 4 explains. Then open the email and come back here.
+### Unmask a name masked by mistake
 
-The email names Frank Lloyd Wright. He was a famous architect, and he has nothing to do with this sale. There is nobody to protect here.
+For this exercise, approve the deed first, as [Part 4](#part-4-approve-a-copy) explains. Then open the email from the seller.
 
-The model may have masked him, or not. If his name is still readable, mask it yourself to practise: select it, then click **Person**.
+The email says that the plan of the house was inspired by Frank Lloyd Wright. This famous architect has no connection with the sale. Masking his name protects nobody.
 
-Now click his label. The menu offers **Masked by mistake…**.
+The model may have masked the name or left it readable. If it is readable, mask it for the exercise: select the name, then click **Person**.
+
+Then click its label. For a name, the menu does not offer to leave it readable in one click. It offers **Masked by mistake…**.
 
 ![The menu of a name offers "Masked by mistake…"](images/en/mistake.png)
 
-A name is never shown with one click. The window tells which words the AI would read, and how many times.
+Click this button. The window shows the exact words that the AI will be able to read, and how many times they appear.
 
 ![The dialog asks you to confirm before the name is shown](images/en/unmask.png)
 
-Click **Unmask** to confirm, or **Keep masked**. If you unmask a name, a new box to tick appears before the approval.
+- **Keep masked** changes nothing.
+- **Unmask** makes the name readable. This choice is suitable only if the name does not refer to anyone who must be protected.
 
-### What always stays masked
+The tool unmasks only the form shown. If the same name is written differently elsewhere, that other form stays masked.
 
-Addresses, postal codes, phone numbers, emails, dates of birth and every number that points to a person, a property or a file. Click such a label: the menu says that it always stays masked. A wrong click would give away too much. What you mask as **Other** stays masked too, unless you undo it.
+### Information that always stays masked
 
-The [sanitization standard](sanitization.md) gives the full list, and the reasons.
+| Type of information | Possible action |
+| --- | --- |
+| A price, a date, a place | Leave it readable |
+| A person, a professional, a company | Unmask it after confirmation, if it was masked by mistake |
+| An address, a postal code, a phone number, an email, a date of birth, a number | None: **This kind of information always stays masked.** |
 
-## Part 4. Approve
+The mandate gives two examples: a date of birth and a social insurance number. Their labels offer no button.
 
-Look at the bottom right, under **Before you approve**. The button stays pale until you have ticked every box.
+Information masked with **Other** follows the same rule. To make it readable, use **Undo** before the approval.
+
+The [sanitization standard](sanitization.md) gives the full list and the reasons for these choices.
+
+## Part 4. Approve a copy
+
+A copy that nobody has read cannot be given to an AI. The approval certifies that it was read.
 
 ![Every box is ticked and the button to approve is green](images/en/approve.png)
 
-Each box is there for a reason:
+Under **Before you approve**, tick each box after doing the check that it describes.
 
-| The box speaks of | Why |
+| Box | Reason |
 | --- | --- |
-| Comments not copied | A comment can hold a name. It stays in the original |
-| Deleted passages not copied | Word keeps what was deleted. It stays in the original |
-| Images not copied | The tool cannot read a picture. Look at what it shows |
-| Words that the model also saw | The model named something that is not in the text as such. Look for it |
-| Unmasked names | The AI will read them. Be sure of it |
-| **I have read the whole copy.** | The tool can miss a value |
+| Comments not copied | A Word comment can contain a name. It does not go in the copy |
+| Deleted passages not copied | Word sometimes keeps deleted text. It does not go in the copy |
+| Images not copied | The tool does not read images. The sketch of the deed must be checked by eye |
+| The model also saw… | The model named words that the tool did not find in the text. They must be looked for |
+| Unmasked: … | A name was unmasked. The AI will be able to read it |
+| I have read the whole copy. | The tool can miss a value |
 
-The last box is always there. This is not a formality: **your reading is the last protection**.
+Only the boxes that apply to the document appear. **Open the original** gives access to the comment, the deleted passage and the sketch.
 
-Click **Approve the copy**. The next screen offers the next copy to review, or your question to the AI.
+The button stays pale until every box is ticked. Then click **Approve the copy**.
+
+**Human review is the last protection.** No automatic check replaces it.
+
+The next screen offers the next copy to review. Approve the deed and the email. Leave the mandate with the status **To review**: it will be used in Part 7.
 
 ## Part 5. Give to the AI
 
-Click **Give to the AI**. Under **Copies to attach**, tick the deed. Then type this question on the left, with the real names:
+Click **Give to the AI**. At the top, under **Copies to attach**, tick the copy of the deed. Only the approved copies appear there.
+
+Write the question on the left, **with the real names**:
 
 > Sum up this deed in three points for Priya Ramanathan: what she is buying, from whom, and how much 2% of the price is. I must answer her before January 10, 2027.
 
-The right side shows what the AI will receive. "Priya Ramanathan" has the same label as in the deed. The rules mask first. Then the local model reads the question again, and the note at the bottom tells you when it is done.
+The right side shows what the AI will receive. Priya Ramanathan has the same label as in the deed.
 
-Always write your question here, never straight in the AI. The AI does not know how to hide a name.
+Always write the question in this window, never directly in the AI, which would then see the real name.
 
 ### Correct the question
 
-The date was masked too. The AI may need it, and it identifies nobody. Click its label, then **Leave readable in the question**.
+The deadline is masked too. It identifies nobody, and the AI may need it. Click its label, on the right, then **Leave readable in the question**.
 
 ![The menu of the date in the question, with a button to leave it readable](images/en/date.png)
 
-The date is now listed after **Left readable:**. Click it there to mask it again.
+Under the question, the line **Left readable:** keeps a record of this choice. A click on the date, in this line, masks it again.
 
-You can also select words on the right side to mask them, as in a copy.
+The reverse operation is possible: select a word on the right, then select its type to mask it.
 
-### Copy the message
+### Check the message, then copy it
 
-Open the line at the bottom, which starts with "Followed by". It shows the instruction that the AI will receive with your question.
+Wait for the green sentence confirming that the local model has read the question. Then click the line that starts with "Followed by the instruction".
 
 ![The question is ready, and the instruction for the AI is open below it](images/en/message.png)
 
-Read the right side one last time. Then click **Copy the message**. The message holds three things:
+The message contains three elements:
 
-1. your question, masked;
-2. the instruction, which asks the AI to copy the labels exactly;
-3. the approved copies that you ticked.
+- the question, masked;
+- an instruction, which asks the AI to copy the labels without changing them;
+- the ticked copies.
 
-Paste it in the AI of your choice. The copied text stays on this Mac: your other devices do not receive it.
+Read the right side one last time. Click **Copy the message**, then paste it in the AI of your choice. The text stays in the clipboard of this Mac: macOS does not offer it to the other devices.
 
-### If the local model does not answer
+### When the local model does not answer
 
-The window says so. Only the numbers and the names it already knows were looked for. A new name could still be there. Read the question yourself, then tick **I have read it again: no name is left.** The button to copy becomes available.
+The tool then looks only for the numbers, the prices, the dates and the names already known in the folder. A new name could be missed. The question must therefore be read again, and the box **I have read it again: no name is left.** ticked, to enable the button.
+
+It is preferable to open oMLX, then to change the question, which starts a new reading.
 
 ## Part 6. Restore the answer
 
-Copy the answer of the AI. In the window, click **Restore** and paste it on the left.
+Copy the answer of the AI. In the window, click **Restore**, then paste it on the left.
 
 ![The answer with its labels on the left, and with the real values in burgundy on the right](images/en/restore.png)
 
-The real values come back on the right. They never went to the AI, except the price and the date that you chose to show.
+The real values come back on the right. Those that were masked were never sent to the AI.
 
-For these pictures, the local model played the part of the AI. Your answer will be different.
+For these pictures, the local model played the part of the AI. The answer obtained will therefore be different.
 
-**Read the answer too.** The tool restores the names. It does not correct the AI. Check the arithmetic, for example: 2% of $612,000 is $12,240.
+### Read the answer
 
-### A label that the AI changed
+**The tool restores the names, but does not correct the AI.** Always check:
 
-An AI can alter a label, or invent one. Try it: in the text on the left, change the number of a label to 99. In another one, translate `ADRESSE` to `ADDRESS`.
+- **the arithmetic**: 2% of $612,000 is $12,240;
+- **the roles**: who sells and who buys;
+- **the wording**: a label does not say whether to write "he" or "she".
+
+### Correct a label changed by the AI
+
+An AI can change a label, or invent one. To try it, replace the number of a label with 99 in the text on the left, as in `[PERSONNE_99]`. The picture also shows `[ADDRESS_2]`: an AI sometimes translates the word of a label.
 
 ![Two altered labels are underlined on the right, and named at the bottom](images/en/altered.png)
 
-Both labels are underlined, and named at the bottom. The tool does not guess. Find the right labels in the copy, and correct them on the left.
+On the right, the label is underlined. At the bottom, a line names it: **Left as it is, unknown or altered**. The tool never guesses. Find the right label in the copy, then correct it on the left.
 
 ### Keep the answer
 
-- **Copy** puts the restored text in the clipboard, on this Mac only.
-- **Save** writes it in `~/Depersonnalisation/Sale/restored/`, and opens that folder.
+- **Copy** places the restored text in the clipboard of this Mac.
+- **Save** writes it in `~/Depersonnalisation/Sale/restored/`, then opens that folder.
 
-This text holds the real names. It never goes back to an AI.
+**This text contains the real names. It must never go back to an AI.** To ask another question, return to **Give to the AI**.
 
 ## Part 7. Follow the changes
 
-A document can change after its copy was made. The copy is then out of date.
+An original can change after the masking. The copy then no longer matches it.
 
-Try it. Approve the email if you have not done it yet. Open the original, change the phone number and save it. Go back to **Documents** and click **Compare again**.
+To try it:
+
+1. Open `Email from the seller.txt` in TextEdit.
+2. Change the phone number, then save the file.
+3. Return to **Documents**, then click **Compare again**.
 
 ![One copy to review, one whose original changed, one that matches and two files without a copy](images/en/match.png)
 
-Here is every status you can meet:
-
-| Status | What it means | What to do |
+| Status | Meaning | Action |
 | --- | --- | --- |
-| **To review** | The copy waits for a person | Click **Review** |
-| **Original changed** | The original changed after the masking | Click **Redo the copy** |
-| **Copy changed** | Someone changed the approved copy | Click **Redo the copy** |
-| **No copy yet** | The document was never masked, or it could not be | Click **Mask**, or read the message |
-| **Not tracked** | The copy comes from an old version of the tool, which kept no fingerprint | Click **Redo the copy** |
-| **Original missing** | The original was moved out of the folder, or deleted | Put it back, or leave it |
-| **Matches** | The copy is approved, and nothing has changed since | Click **Give to the AI** |
-| **Format not read** | The tool does not read this kind of file | Save it as Word, PDF or text |
+| **To review** | Nobody has approved the copy yet | Click **Review** |
+| **Original changed** | The original has changed since the masking | Click **Redo the copy**, then review it |
+| **Copy changed** | The copy has changed since its approval | Click **Redo the copy**, then review it |
+| **No copy yet** | The document is not masked, or could not be | Click **Mask**, or read the message |
+| **Not tracked** | The copy comes from an old version of the tool | Click **Redo the copy** |
+| **Original missing** | The original was moved or deleted | Put it back in the folder. The tool recognizes it, even renamed |
+| **Matches** | The copy is approved and nothing has changed | The copy can be given to the AI |
+| **Format not read** | The tool does not read this type of file | Save it as Word, PDF or text |
 
-**Redo the copy** makes a new copy, to review like the first one. The words you masked by hand are masked again. The prices you left readable are masked too: show them again if you need to. The old approved copy stays until you approve the new one.
+**Redo the copy** keeps the same labels. The words masked by hand stay masked. The prices left readable are masked again: make them readable a second time, if needed. The previous approved copy stays in place until the new one is approved.
 
-The buttons above the list are filters. Click one to see a single status.
+The filters, above the list, show one status at a time. **All** shows the whole list again.
 
-**How does the tool know?** It does not trust the date of a file. It compares a fingerprint of the content: a short code that changes as soon as one letter changes.
+**Method of comparison.** The tool does not rely on the date of the file. It compares a fingerprint, which is a short code computed from the content. If a single letter changes, the fingerprint changes too.
 
-## Part 8. Choose where the copies go
+## Part 8. Select the location of the copies
 
-The approved copies go to `~/Depersonnalisation/`, in a folder with the name of your own folder. You can choose another place. On the **Documents** screen, click **Change** beside **De-identified copies**. The line with the same name, in the left bar, opens the same dialog.
+By default, the approved copies go to `~/Depersonnalisation/`, in a folder with the name of the folder of originals. Another location can be selected.
 
-Some places are refused:
+On the **Documents** screen, click **Change**, beside **De-identified copies**. The line with the same name, in the left bar, opens the same dialog.
 
 ![A folder watched by Syncthing is refused, and the button is disabled](images/en/refused.png)
 
-| Refused | Why |
+Some locations are refused. The box turns red and gives the reason.
+
+| Refused location | Reason |
 | --- | --- |
-| iCloud, or another cloud | The copies would leave your Mac at once |
-| Syncthing | The copies would go to your other devices |
-| Git | A commit could publish the copies |
-| The folder of the originals | Originals and copies must not be mixed |
-| A folder that the tool made for another line of the list | The copies of the two must not be mixed |
+| iCloud, or another cloud | The copies would leave the Mac at once |
+| A folder watched by Syncthing | The copies would go to another device |
+| A folder watched by Git | A commit could publish the copies |
+| The folder of the originals | The copies would mix with the originals |
+| A folder of the tool, for another folder of originals | The copies of the two folders would mix |
 
-Only you decide when a copy leaves. A folder that sends files by itself would decide for you.
+To see a refusal, paste the path of the folder of this project, which Git watches. Then click **Close**, without changing anything.
 
-If you choose another place, the copies already approved move there, in a folder with the name of your own folder. If it is the name of a client, give the copies to the AI one by one, never the folder. The table of the real values never moves. It stays in `~/Depersonnalisation/`.
+When the selected location is allowed:
 
-## Part 9. Choose the local model
+- the tool creates a folder there, with the name of the folder of originals. If it is the name of a client, give the copies to the AI one by one, never the folder;
+- the copies already approved are moved there;
+- **the table of the real values never moves**.
 
-Click **Local model** at the bottom left.
+The originals can be in a cloud. The window mentions it, but does not forbid it.
+
+## Part 9. Select the local model
+
+Click **Local model**, at the bottom left.
 
 ![The models of the server, with what each one found on our fictitious texts](images/en/model.png)
 
-The model finds names, addresses and places. The rules find numbers, prices and dates, whatever model you choose.
+The model finds the names, the addresses and the places. The rules find the numbers, the prices and the dates, whatever the model.
 
-For each model, the figures tell:
+Each line gives four measurements:
 
-- how many values were found, out of how many;
-- how many names and places were found. **This is the figure that counts most**, since the rules cannot find most of them;
-- how long a text takes, and how many texts were read. A slow model read fewer texts, so its score says less.
+- **values found**: what the model and the rules masked, out of the total to mask;
+- **names and places**: the most important measurement, since the rules find very few of them;
+- **s per text**: the average time for a short text;
+- **texts read**: the number of texts processed in 100 seconds. A slow model read fewer texts, so its result is less conclusive.
 
-Our advice: keep **Qwen4 35B**. It found everything on our texts, and it is the fastest. Ministral 3 14B missed 8 names or places out of 63. If you use it, read its copies with more care.
+**Qwen4 35B** is recommended. It found everything in the test texts, and it is the fastest. **Ministral 3 14B**, from Mistral, missed 8 names or places out of 63. Each missed name must be found by the person who reviews.
 
-A perfect score on our texts does not promise a perfect score on yours.
+The test texts were fictitious and known in advance. A perfect result on them does not guarantee a perfect result on other documents.
 
-**To add a model**, add it in oMLX, then click **Refresh the list**. A model that was never tried here says so. Nobody knows what it misses.
+### Add a model
 
-Your choice holds for the next documents. The copies already made do not change.
+1. Download the model in the oMLX application.
+2. In the window, click **Refresh the list**.
+3. If the model does not appear, close oMLX, then open it again.
+
+A new model is marked "Never tried here: nobody knows what it misses." Its copies need an even more careful review.
+
+The choice applies to the next documents. The copies already made do not change.
 
 ## Part 10. Language, help and version
 
-Click **Français** or **English** at any time, even in the middle of a review. You lose nothing. The menu at the top of the screen follows the next time you open the app.
+### Language
 
-### Help
+Click **Français**, at the bottom left, to change to French. Click **English** to return to English.
 
-You do not need to keep this page open. Click **Help** at the bottom left, or press F1. ⌘? works too.
+- Nothing is lost: neither the corrections, nor the question, nor the pasted answer.
+- The tool keeps this choice for the next openings.
+- The instruction given to the AI follows the language of the window.
+- The macOS menu, at the top of the screen, changes at the next opening.
 
-![The help sheet, open at the section of the current screen](images/en/help.png)
-
-The sheet opens at the section of the screen you are on. There is one section for each screen. Three more follow: **Where my data goes**, **Labels and colours** and **Shortcuts**. Press Esc to close it. Your work is as you left it.
-
-### Version
-
-Click the version, at the bottom left, to see what is new. The [changelog](../CHANGELOG.md) tells the whole story.
-
-![The card of the version, with what is new](images/en/about.png)
-
-### Why do the labels stay in French?
-
-The tool was made for documents in French, and its detection was measured with French labels. The labels are only names in brackets. The instruction asks the AI to copy them exactly, without translating them. Here is what they mean:
+**The labels stay in French**, even in the English window. The detection was measured with these labels. Translating them would mean repeating every measurement.
 
 | Label | Meaning |
 | --- | --- |
@@ -416,111 +466,139 @@ The tool was made for documents in French, and its detection was measured with F
 | `IDENTIFIANT` | Health insurance, licence, passport, account, password |
 | `LOT`, `INSCRIPTION`, `MINUTE` | Lot, registration at the land register, notarial minute |
 | `NEQ`, `TAXE`, `DOSSIER` | Enterprise number, tax number, court file |
-| `NUMERO` | Any other number, and what you mask as **Other** |
+| `NUMERO` | Any other number, and what is masked as **Other** |
 
-## Part 11. Without the window
+### Help
 
-The same steps exist in the Terminal. Run them from the folder of the project:
+Click **Help**, at the bottom left, or press F1.
+
+![The help sheet, open at the section of the current screen](images/en/help.png)
+
+The sheet opens at the section of the current screen. It also contains the other sections: **Documents**, **Review a copy**, **Give to the AI**, **Restore an answer**, **Local model**, **Where my data goes**, **Labels and colours** and **Shortcuts**. A click on a title opens the section. The Esc key, or the **Close** button, closes the sheet.
+
+### Version
+
+Click the version number, beside the help.
+
+![The card of the version, with what is new](images/en/about.png)
+
+The sheet states the version in use and what is new. The [changelog](../CHANGELOG.md) gives the full history.
+
+## Part 11. Use the commands of the Terminal
+
+The same steps exist as commands. Run them from the folder of the project.
 
 ```bash
-uv run --env-file .env deid mask ~/Examples/Sale/"Deed of sale.docx" --folder practice-terminal
-uv run deid approve document_1 --folder practice-terminal
-uv run deid restore ~/Depersonnalisation/answer.md --folder practice-terminal
+uv run --env-file .env deid mask ~/Examples/Sale/"Deed of sale.docx" --folder practice
+uv run deid approve document_1 --folder practice
+uv run deid restore ~/Depersonnalisation/answer.md --folder practice
 ```
 
-- `mask` writes a copy to review.
-- `approve` shows the copy, then waits for your corrections. Type `mask PERSONNE` and a name, `reveal PRIX_1`, `show`, `approve` or `quit`.
-- `restore` reads the answer of the AI in a file, and writes it again with the real values. Save the answer in that file first.
+- `mask` creates the copy.
+- `approve` shows the copy, then waits for an instruction: `mask`, `reveal`, `show`, `approve` or `quit`.
+- `restore` puts the real values back in the answer of the AI. Paste that answer in a file first, outside the folder of the project.
 
-Three things differ from the window:
+Three differences with the window:
 
-- the commands use the model of the file `.env`, not the one you chose in the window;
-- they do not mask your question, and you explain the labels to the AI yourself, as the [README](../README.md#the-commands) says;
+- the commands use the model of the file `.env`, not the one selected in the window;
+- they do not mask the question, and do not explain the labels to the AI. The [README](../README.md#the-commands) suggests an instruction;
 - they never unmask a name, even one masked by mistake.
 
-With the commands, you name the folder of the tool yourself, after `--folder`. The window keeps one line per folder of your Mac. If two folders of the tool have the same originals, it shows the one with the most copies. To see the other one, write its name: `uv run --env-file .env deid window --folder practice-terminal`. If the originals come from several folders of your Mac, the window shows only the ones already masked.
+**Folders created with the commands.** The name given after `--folder` is the name of the folder of the tool. The window keeps one line per folder of originals:
 
-A scanned PDF goes through `ocr-pdf` first, as in Part 2. Then give the `.md` file to `mask`.
+- if two folders of the tool have the same originals, it shows the one with the most copies. This command opens the other one: `uv run --env-file .env deid window --folder practice`;
+- if the originals come from several folders of the Mac, it shows only the documents already masked.
 
-## Check what you have learned
+A scanned PDF must first go through the OCR, as in [Part 2](#the-scanned-pdf). Then give the `.md` file to `mask`.
 
-Try to answer before you open each one.
+## Self-assessment
+
+Answering each question before showing the answer is recommended.
 
 <details>
-<summary>1. The copy holds no name. Is it anonymized?</summary>
+<summary>1. A copy no longer contains any name. Is it anonymized?</summary>
 
-No. It is de-identified. The label table can bring the names back, and the context can still point to someone. See the [sanitization standard](sanitization.md#de-identified-is-not-anonymized).
+No. It is de-identified. The label table makes it possible to find the real values again, and the context can still point to someone. The [sanitization standard](sanitization.md#de-identified-is-not-anonymized) explains the difference.
 </details>
 
 <details>
-<summary>2. The AI must compute a tax on the price. What do you do?</summary>
+<summary>2. The AI must compute a tax on the price. What must be done?</summary>
 
-Leave the price readable during the review. The AI cannot compute with a label.
+During the review, click the label of the price, then **Leave readable in the copy**. The AI cannot compute with a label.
 </details>
 
 <details>
-<summary>3. Every name is masked, but the copy says "the only physician of the village". Is that enough?</summary>
+<summary>3. The restored answer contains a mistake. Can it be pasted in the AI to be corrected?</summary>
 
-No. These words can identify someone by themselves. The tool does not see it. You do: select them and mask them.
+No. It contains the real names. The remark must be written in **Give to the AI**, which masks it.
 </details>
 
 <details>
-<summary>4. The restored answer has a mistake. Can you paste it back to the AI?</summary>
+<summary>4. Every name is masked, but the copy says "the only physician of the village, aged 42". Can it be approved?</summary>
 
-No. It holds the real names. Write your remark in **Give to the AI**, which masks it.
+Not yet. Together, these words can point to a single person. The tool does not see it. They must be selected, then masked with **Other**.
 </details>
 
 <details>
-<summary>5. A document says "Original changed". Can you still use its copy?</summary>
+<summary>5. A document has the status "Original changed". Can its approved copy still be given to the AI?</summary>
 
-It is safer to redo it. The copy may no longer say what the original says.
+The tool allows it, but the copy no longer matches the original. It is preferable to click **Redo the copy**, then to review it and approve it again.
 </details>
 
 <details>
 <summary>6. Which file must never leave the Mac?</summary>
 
-`table.json`. It links each label to its real value. The files of `restored/` must not go to an AI either.
+`table.json`, which links each label to its real value. The texts of the folder `restored/` must never be given to an AI either.
 </details>
 
-## If something goes wrong
+## Troubleshooting
 
-Start with **Help**, at the bottom left of the window. Then look here:
+See the **Help** first, at the bottom left of the window, then this table.
 
-| What you see | What to do |
+| Situation | Solution |
 | --- | --- |
-| The model does not answer | Open oMLX, then click **Local model** and **Refresh the list** |
-| The key of the server is missing or has changed | Check the file `.env` of the project, then open the app again |
-| A name is still readable in the copy | Select it and choose its kind. It is masked everywhere in the copy |
-| The window refuses to mask the words you selected | Part of them is already masked, or it is not a whole word. Select only the rest |
-| A copy cannot be ticked in **Give to the AI** | It changed since its approval. Redo it from **Documents** |
-| The window finds no label when you restore | You may be in another folder. Choose the right one at the top left |
-| You no longer know where a folder of the list is | Choose it in the list, then read the line **Originals** under it |
-| A document has no copy, and a message in burgundy | Read the message. It tells what is wrong with the file |
-| The Mac asks for access to a folder | Accept it if you chose that folder. The question may name "python" |
+| The local model, oMLX, does not answer | Open oMLX. In **Local model**, click **Refresh the list** |
+| The key of the server is missing or has changed | Check the file `.env` of the project, then open the tool again |
+| A name is still readable in the copy | Select it, then select its type |
+| The window refuses to mask the selected words | Part of them is already masked, or a word is cut. Select only the rest, in whole words |
+| The **Approve the copy** button stays pale | Tick every box |
+| The copy changed on the disk | Another program changed it. Open it again, then review it |
+| A copy is greyed out in **Give to the AI** | It has changed since its approval. Redo it |
+| A label is underlined after the restoration | The AI changed it. Correct it in the text on the left |
+| No value comes back | Check the selected folder, at the top left |
+| A document has no copy, with a message in burgundy | Read the message: it states the problem of the file |
+| macOS asks for access to a folder | Accept, if this folder was selected in the window. The question may name "python" |
+| The location of a folder of the list is no longer known | Select it in the list, then read the line **Originals** |
 
-## Where your files are
+## Location of the files
 
-The tool keeps everything in `~/Depersonnalisation/`, with one folder for each line of the list. To go there, open the Finder, then the menu Go, then "Go to Folder…", and paste `~/Depersonnalisation`.
+Each folder of the list has its own folder in `~/Depersonnalisation/`. To open it, use the menu Go of the Finder, then "Go to Folder…", and paste `~/Depersonnalisation`.
 
-| File | Holds real values? | Can it go to an AI? |
+| File | Contains real values | Can be given to an AI |
 | --- | --- | --- |
-| `to_review/` | It may: nobody has approved it yet | No |
-| `approved/` | Only what you chose to show | **Yes** |
+| `to_review/` | Possibly: nobody has approved it yet | No |
+| `approved/` | Only those left readable | **Yes** |
 | `table.json` | Yes, all of them | Never |
 | `restored/` | Yes | Never |
 
-## Shortcuts
+A register, `register.jsonl`, also keeps a record of each approval.
 
-| Key | What it does |
+## Keyboard shortcuts
+
+| Key | Effect |
 | --- | --- |
-| ⌘Z | Takes back the last correction of a copy |
-| F1, or ⌘? | Opens the help |
-| Esc | Closes a menu, a dialog or the help |
-| Enter, on a label of a copy | Opens the menu of the label |
+| F1 or ⌘? | Open the help of the current screen |
+| ⌘Z | Undo the last correction, during a review |
+| Esc | Close a menu or a sheet |
+| Tab, then Enter | Go to a label of the copy, then open its menu |
 
-## To finish
+## End of the exercise
 
-- First check in the window that `Sale` stands for `~/Examples/Sale`.
-- Put `~/Examples` in the Trash.
-- The tool still keeps its copies and its table in `~/Depersonnalisation/Sale`. Put that folder in the Trash too: `Sale` will leave the list. Without its table, an answer can no longer be restored.
-- Did you try Part 11? Put `~/Depersonnalisation/practice-terminal` in the Trash too.
+Once the exercise is finished, the practice files can be deleted:
+
+1. In the window, check that `Sale` stands for `~/Examples/Sale`.
+2. Put `~/Examples` in the Trash.
+3. Put `~/Depersonnalisation/Sale` in the Trash. This folder contains the copies and the table of the exercise. Without this table, an answer can no longer be restored. `Sale` then leaves the list.
+4. If you followed Part 11, put `~/Depersonnalisation/practice` in the Trash too.
+
+To consolidate these skills, repeating the exercise with another fictitious deed, without the tutorial, is recommended.
