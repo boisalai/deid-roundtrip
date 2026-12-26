@@ -289,6 +289,27 @@ def test_what_a_folder_stands_for(originals, tmp_path, monkeypatch):
     assert Bridge("dossier_10").documents()["originals"]["dossier_09"] == ""
 
 
+def test_what_a_folder_made_with_the_commands_stands_for(tmp_path, monkeypatch):
+    opened, made = [], Folder("dossier_09")
+    monkeypatch.setattr(window.subprocess, "run", lambda command, **_: opened.append(command[1]))
+    acts, others = tmp_path / "Actes", tmp_path / "Autres"
+    for path in (acts / "Un.txt", acts / "Deux.txt", others / "Trois.txt"):
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("Rien à masquer.", "utf-8")
+    bridge = Bridge("dossier_09")
+    assert bridge.documents()["origin"] is None  # nothing is masked yet
+    made.mask_document(acts / "Un.txt", lambda text: [])
+    made.mask_document(acts / "Deux.txt", lambda text: [])
+    view = bridge.documents()
+    assert view["originals"]["dossier_09"] == "Un.txt, Deux.txt"
+    assert view["origin"].endswith("Actes") and bridge.show_folder("source") == {}
+    assert opened == [str(acts)]
+    made.mask_document(others / "Trois.txt", lambda text: [])
+    view = bridge.documents()
+    assert view["originals"]["dossier_09"] == "Un.txt, Deux.txt et 1 de plus"
+    assert view["origin"] is None and "introuvable" in bridge.show_folder("source")["refused"]
+
+
 def test_browse_tells_what_can_be_chosen(originals, tmp_path):
     bridge = Bridge("dossier_01")
     view = bridge.browse("source", str(originals))

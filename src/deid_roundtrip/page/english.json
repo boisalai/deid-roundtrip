@@ -71,7 +71,9 @@
 
   "Nouveau dossier": "New folder",
   "Donne-lui un nom clair, comme « vente-tremblay ». Il sera rangé dans {place}. Tous ses documents partageront les mêmes étiquettes.": "Give it a clear name, such as “smith-sale”. It will be kept in {place}. All its documents will share the same labels.",
+  "Contient": "Holds",
   "Rangé dans": "Kept in",
+  "{names} et {n} de plus": "{names} and {n} more",
   "Une autre copie s'est ouverte. Lis-la avant de l'approuver.": "Another copy was opened. Read it before you approve it.",
   "Rien n'est encore rangé à cet endroit.": "Nothing is kept in this place yet.",
   "Nom": "Name",

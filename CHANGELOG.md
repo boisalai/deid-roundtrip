@@ -2,6 +2,10 @@
 
 What each version brings. The window shows the latest one: click "Version" at the bottom left.
 
+## Next
+
+- A folder made with the commands also tells what it stands for: the names of its documents, and where they are.
+
 ## 0.2.0, 2026-12-25
 
 - The window speaks French or English. The choice is at the bottom left, and it is kept. The labels stay in French.

@@ -107,6 +107,8 @@ L'outil ne fait que lire tes originaux. Il ne les modifie jamais.
 
 Clique sur l'une de ces lignes pour ouvrir l'endroit dans le Finder.
 
+Un dossier créé avec les commandes du Terminal n'a pas d'originaux choisis. La liste montre alors les noms de ses documents, comme `dossier_01 (acte.txt, bail.txt)`, et une ligne **Contient** les répète en dessous.
+
 ## Partie 2. Masquer
 
 Clique sur le bouton noir en haut à droite. Il annonce le nombre de documents : **Masquer 4 documents**.

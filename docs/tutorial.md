@@ -94,6 +94,8 @@ Two folders are at work, and they are easy to mix up. "Dossier" is the French wo
 
 The top left of the window links the two. The list shows `dossier_01 (Sale)`: the name of the case, then the name of your folder. Under the list, **Originals** and **Kept in** give the two places in full. The first line appears once you have chosen the originals. Click a line to open its folder in the Finder.
 
+A case made with the commands of the Terminal has no chosen originals. The list then shows the names of its documents, such as `dossier_01 (deed.txt, lease.txt)`, and a line **Holds** repeats them below.
+
 ### One case, one folder
 
 All the documents of a case share their labels. The buyer has the same label in the deed and in the email.

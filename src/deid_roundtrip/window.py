@@ -28,7 +28,7 @@ from deid_roundtrip import __version__, locations
 from deid_roundtrip import folder as disk
 from deid_roundtrip.documents import compare, files_in, mask_with_model
 from deid_roundtrip.exchange import INSTRUCTION, compose, prepare_question
-from deid_roundtrip.folder import TABLE_LOCK, Folder, FolderError, read_document
+from deid_roundtrip.folder import TABLE_LOCK, Folder, FolderError, Table, read_document
 from deid_roundtrip.language import ENGLISH, say
 from deid_roundtrip.llm_detector import LLMDetection, create_masking_agent, detect_with_llm
 from deid_roundtrip.local_model import ServerError, build_model, list_models
@@ -322,10 +322,10 @@ class Bridge:
     @answers
     def show_folder(self, which: str) -> dict:
         """The originals, or what the tool keeps for them, in the Finder."""
-        source = self._folder.read_table().source
-        directory = Path(source) if which == "source" and source else self._folder.path
-        if not directory.is_dir():
-            if which == "source":
+        origin = which == "source"
+        directory = self._place_of(self._folder.read_table()) if origin else self._folder.path
+        if not directory or not directory.is_dir():
+            if origin:
                 return {"refused": say("Ce dossier est introuvable.")}
             return {"refused": say("Rien n'est encore rangé à cet endroit.")}
         subprocess.run(["open", str(directory)], check=False)
@@ -625,11 +625,22 @@ class Bridge:
 
     @staticmethod
     def _originals_of(name: str) -> str:
-        """What "dossier_01" stands for: the name of the folder of its originals."""
+        """What "dossier_01" stands for: the folder of its originals, or their names."""
         try:
-            return Path(Folder(name).read_table().source or "").name
+            table = Folder(name).read_table()
         except FolderError:  # told when that folder is opened
             return ""
+        names = [Path(original).name for original in table.documents.values()]
+        return Path(table.source).name if table.source else some(names)
+
+    @staticmethod
+    def _place_of(table: Table) -> Path | None:
+        """The folder chosen in the window. The commands choose none: then the one that holds
+        every original, if there is only one."""
+        if table.source:
+            return Path(table.source)
+        places = {Path(original).parent for original in table.documents.values()}
+        return places.pop() if len(places) == 1 else None
 
     def _first_folder(self) -> Folder:
         """The first folder with a copy to review, or the first one, or an empty new one."""
@@ -656,11 +667,16 @@ class Bridge:
 
     def _view(self) -> dict:
         """All that the page shows."""
+        try:
+            origin = self._place_of(self._folder.read_table())
+        except FolderError:  # told by the screen Documents
+            origin = None
         view = {
             "folders": self._names(),
             "folder": self._folder.path.name,
             "place": shown(self._folder.path),
             "originals": {name: self._originals_of(name) for name in self._names()},
+            "origin": shown(origin) if origin else None,
             "waiting": self._waiting(),
             "approved": documents_in(self._folder.approved),
             "document": None,
@@ -701,6 +717,12 @@ def suggest(passage: str) -> Category:
     if LOOKS_LIKE_AN_ADDRESS.match(passage):
         return "ADRESSE"
     return "PERSONNE" if passage[:1].isupper() else "NUMERO"
+
+
+def some(names: list[str]) -> str:
+    """The first two names, and how many others."""
+    first = ", ".join(names[:2])
+    return say("{names} et {n} de plus", names=first, n=len(names) - 2) if names[2:] else first
 
 
 def documents_in(directory: Path) -> list[str]:
