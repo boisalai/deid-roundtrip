@@ -11,7 +11,7 @@ De-identify a document on your own machine, use the copy with the AI of your cho
 
 ## Status
 
-The three commands work: mask, approve, restore. `mask` reads text files (`.txt`, `.md`), Word files (`.docx`) and PDFs that hold text (`.pdf`). A scanned PDF goes through an OCR first, see below. The copy is always a plain text: the file itself, with its author, comments and deleted passages, is never handed over. Next steps: see [docs/plan.md](docs/plan.md).
+The three steps work: mask, approve, restore. The approval is done in the Terminal or in a window; the other two in the Terminal. `mask` reads text files (`.txt`, `.md`), Word files (`.docx`) and PDFs that hold text (`.pdf`). A scanned PDF goes through an OCR first, see below. The copy is always a plain text: the file itself, with its author, comments and deleted passages, is never handed over. Next steps: see [docs/plan.md](docs/plan.md).
 
 ## How it works
 
@@ -34,12 +34,14 @@ To use the local model, copy `.env.example` to `.env`, fill it in and start the 
 
 ```bash
 uv run --env-file .env deid mask document.txt --folder dossier_01
-uv run deid approve document_1 --folder dossier_01
+uv run deid window                                    # or: deid approve document_1 --folder dossier_01
 uv run deid restore answer.md --folder dossier_01
 uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm
 ```
 
 Three sets of texts measure detection: the deeds, short messages (`--set messages`), and an exam written by someone else (`--set exam`), taken from [DocCloak.Core](https://github.com/WLojek/DocCloak.Core) under the Apache License 2.0.
+
+**The window** (`deid window`) shows the real values and the copy side by side, line by line. Select words to mask them everywhere, click a label to leave a price, a place or a date readable, undo with ⌘Z. The approval waits until you have confirmed each point to look at. It opens no network port, and its page can neither load nor send anything. The left sheet is rebuilt from the copy and the label table: a name can differ from the original by its case or a line break. "Ouvrir l'original" opens the file itself. macOS only for now.
 
 **Scanned PDFs**: read them first with a local OCR that writes Markdown, such as [Unlimited-OCR](https://github.com/boisalai/Unlimited-OCR), then mask the `.md` file. Keep that file outside the repository, since it holds the real values. Compare it with the scan: a word the OCR misread comes back misread in the answer.
 

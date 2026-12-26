@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Nothing can be loaded nor sent from this page. pywebview needs 'unsafe-eval' to answer it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; form-action 'none'; base-uri 'none'">
+<title>Dépersonnaliser</title>
+<style>
+/* Burgundy marker: a real value, which stays here. Green label: what can leave. */
+:root {
+  color-scheme: light;
+  --ink: #1d2925; --grey: #5d675f; --line: #e5dccb; --sand: #efe6d5; --cream: #f8f4ec; --paper: #fffefb;
+  --green: #1c8a5c; --green-dark: #0f5a3c; --green-pale: #dff0e6; --green-line: #a6d6bd;
+  --wine: #7a1f3a; --wine-pale: #f3e1e4; --wine-line: #dfb9c2;
+  --ui: system-ui, -apple-system, sans-serif; --deed: ui-serif, "New York", Charter, Georgia, serif; --label: ui-monospace, "SF Mono", Menlo, monospace;
+  --lift: 0 1px 2px rgb(74 56 24 / .08), 0 10px 28px -8px rgb(74 56 24 / .20);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { height: 100vh; display: grid; grid-template-columns: 206px minmax(0, 1fr) 336px; overflow: hidden; color: var(--ink); font: 14px/1.45 var(--ui); cursor: default; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(90% 120% at 50% 0%, #fdfbf6 0%, var(--cream) 45%, #efe5d2 100%); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+h1 { font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
+h2 { font-size: 14px; font-weight: 650; }
+.soft { color: var(--grey); }
+.button { border: 1px solid var(--line); background: var(--paper); border-radius: 9px; padding: 7px 13px; font-weight: 550; }
+.button:hover:not(:disabled) { border-color: #cbbfa8; background: #fff; } .button:disabled { opacity: .45; cursor: default; }
+.button.main { background: var(--green); border-color: var(--green); color: #fff; } .button.main:hover:not(:disabled) { background: var(--green-dark); border-color: var(--green-dark); }
+.button.loss { background: var(--wine); border-color: var(--wine); color: #fff; } .button.loss:hover:not(:disabled) { background: #5f1429; }
+.link { border: 0; background: none; padding: 0; color: var(--green-dark); text-decoration: underline; text-underline-offset: 3px; }
+
+/* The folder and its copies */
+nav { padding: 20px 8px 18px 16px; display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: auto; }
+nav select, #type { width: 100%; appearance: none; border: 1px solid var(--line); border-radius: 9px; padding: 8px 28px 8px 11px; font-weight: 600;
+  background: linear-gradient(45deg, transparent 50%, var(--grey) 50%) right 15px center / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, var(--grey) 50%) right 10px center / 5px 5px no-repeat, var(--paper); }
+nav h2 { margin: 18px 0 4px 11px; } nav p { margin-left: 11px; }
+nav .copy-name { border: 0; background: none; text-align: left; padding: 8px 11px; border-radius: 9px; }
+nav .copy-name:hover { background: rgb(255 254 251 / .6); } nav .copy-name[aria-current] { background: var(--paper); box-shadow: var(--lift); font-weight: 600; }
+nav .local { margin: auto 0 0 11px; padding-top: 18px; display: flex; gap: 7px; align-items: center; color: var(--green-dark); font-weight: 550; }
+nav svg { flex: none; }
+
+/* The desk: two sheets, line by line, so that a label always faces its value */
+main { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+header { display: flex; align-items: center; gap: 14px; padding: 18px 18px 8px 14px; }
+.views { display: flex; padding: 3px; border-radius: 10px; background: var(--sand); margin-left: auto; }
+.views button { white-space: nowrap; border: 0; background: none; border-radius: 7px; padding: 5px 12px; font-weight: 550; color: var(--grey); } .views button[aria-pressed=true] { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgb(74 56 24 / .22); }
+.tabs, .desk { padding: 0 18px 0 14px; } .desk { overflow: auto; }
+.pair { position: relative; display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; align-content: start; max-width: 1180px; margin: 0 auto; }
+.real-only .pair, .copy-only .pair { grid-template-columns: 1fr; max-width: 760px; } .real-only .copy, .copy-only .real { display: none; }
+#sheets { min-height: calc(100% - 24px); margin-bottom: 24px; padding-bottom: 40px; }
+.paper { position: absolute; inset: 0; background: var(--paper); border-radius: 0 14px 14px 14px; box-shadow: var(--lift); }
+.paper.real { right: calc(50% + 10px); } .paper.copy { left: calc(50% + 10px); } .real-only .paper.real { right: 0; } .copy-only .paper.copy { left: 0; }
+.tab { min-width: 0; display: flex; }
+.tab div { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 15px; border-radius: 12px 12px 0 0; font-weight: 650; white-space: nowrap; max-width: 100%; }
+.tab.real div { background: var(--wine-pale); color: var(--wine); } .tab.copy div { background: var(--green-pale); color: var(--green-dark); }
+.tab small { font-size: 13px; font-weight: 450; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tab .link { color: inherit; font-weight: 550; margin-left: 4px; white-space: nowrap; }
+.line { position: relative; min-height: 12px; padding: 4px 30px; font: 16px/1.62 var(--deed); white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; user-select: text; -webkit-user-select: text; }
+.line.first { padding-top: 26px; }
+.selecting-copy .line.real, .selecting-real .line.copy { user-select: none; -webkit-user-select: none; }
+::selection { background: #f6dc8c; }
+.value { background: var(--wine-pale); color: var(--wine); border-radius: 3px 8px 4px 9px; padding: .1em .3em; -webkit-box-decoration-break: clone; box-decoration-break: clone; cursor: pointer; }
+.label { position: relative; display: inline-block; background: var(--green-pale); color: var(--green-dark); border: 1px solid var(--green-line); border-radius: 6px; padding: 0 .45em; font: 600 .74em/1.6 var(--label); white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.value.paired { background: #e6bcc5; } .label.paired { background: var(--green); border-color: var(--green); color: #fff; }
+.found { background: none; color: inherit; border-radius: 3px; outline: 2px dashed var(--wine); outline-offset: 1px; }
+/* The value wipes away and leaves its label: only right after the person masked it. */
+.label.fresh::after { content: ""; position: absolute; inset: -2px; background: var(--wine-pale); border-left: 3px solid var(--green); border-radius: 3px 8px 4px 9px; animation: wipe .7s cubic-bezier(.5, 0, .2, 1) .1s both; }
+@keyframes wipe { to { clip-path: inset(0 0 0 100%); transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { .label.fresh::after { display: none; } }
+
+@media (max-width: 1280px) { body { grid-template-columns: 184px minmax(0, 1fr) 304px; } .views button { padding: 5px 9px; } .tab small { display: none; } .line { padding-inline: 22px; } }
+
+/* What to do about this copy */
+aside { margin: 18px 18px 18px 0; background: var(--paper); border-radius: 18px; box-shadow: var(--lift); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; overflow: hidden; }
+aside section { padding: 16px 20px; } #count:empty { display: none; } aside section + section { border-top: 1px solid var(--line); }
+.add { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 10px 0 6px; }
+#words { grid-column: 1 / -1; width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; background: #fff; user-select: text; -webkit-user-select: text; }
+#type { font-weight: 500; }
+.list { overflow: auto; }
+.list h3 { font-size: 13px; font-weight: 600; color: var(--grey); margin: 13px 0 1px; }
+.entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; align-items: center; padding: 5px 0; }
+.entry + .entry { border-top: 1px dashed var(--line); }
+.entry .label { justify-self: start; font-size: 12px; } .entry .times { font-size: 13px; color: var(--grey); margin-left: 7px; }
+.entry .form { grid-column: 1; color: var(--wine); overflow-wrap: anywhere; } .copy-only .entry .form { display: none; }
+.entry .button { grid-column: 2; grid-row: 1 / span 2; padding: 4px 10px; font-size: 13px; }
+.checks { list-style: none; padding: 0; margin: 8px 0 14px; } .checks label { display: grid; grid-template-columns: 20px 1fr; gap: 8px; padding: 5px 0; cursor: pointer; }
+input[type=checkbox] { accent-color: var(--green); width: 16px; height: 16px; margin: 2px 0 0; }
+#approve { width: 100%; padding: 10px; }
+
+/* When there is nothing to read */
+.empty { grid-column: 2 / 4; place-self: center; max-width: 520px; background: var(--paper); border-radius: 18px; box-shadow: var(--lift); padding: 34px 38px; }
+.empty p { margin: 8px 0 16px; } .empty code { display: block; background: var(--sand); border-radius: 9px; padding: 11px 14px; margin-bottom: 18px; font: 13px/1.5 var(--label); user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+.empty .row { display: flex; gap: 10px; }
+
+#menu { position: fixed; z-index: 5; width: 330px; background: var(--paper); border-radius: 14px; box-shadow: 0 0 0 1px var(--line), 0 18px 44px -8px rgb(74 56 24 / .38); padding: 15px 17px; }
+#menu h2 { overflow-wrap: anywhere; } #menu .types { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; } #menu .types .button { padding: 5px 11px; } #menu .button.wide { margin-top: 11px; }
+dialog { border: 0; border-radius: 18px; padding: 26px 28px; max-width: 420px; color: inherit; background: var(--paper); box-shadow: 0 24px 60px rgb(74 56 24 / .4); margin: auto; } dialog::backdrop { background: rgb(60 48 28 / .32); } dialog p { margin: 8px 0 18px; } dialog .row { display: flex; gap: 10px; justify-content: flex-end; }
+#notice { position: fixed; z-index: 6; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 11px; padding: 11px 18px; max-width: 70vw; box-shadow: var(--lift); }
+</style>
+</head>
+<body>
+<nav aria-label="Dossier et copies">
+  <select id="folder" aria-label="Dossier"></select>
+  <h2>À vérifier</h2><div id="waiting" style="display: contents"></div>
+  <h2 id="approved-title">Approuvées</h2><p class="soft" id="approved"></p>
+  <p class="local"><svg width="13" height="15" viewBox="0 0 13 15" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1" y="6.5" width="11" height="7.5" rx="2"/><path d="M3.5 6.5V4a3 3 0 0 1 6 0v2.5"/></svg>Rien ne quitte ce Mac</p>
+</nav>
+
+<main hidden>
+  <header>
+    <h1 id="document"></h1>
+    <button class="button" id="undo" title="⌘Z">Annuler</button>
+    <div class="views" role="group" aria-label="Affichage"><button data-view="real-only" aria-pressed="false">Vraies valeurs</button><button data-view="" aria-pressed="true">Côte à côte</button><button data-view="copy-only" aria-pressed="false">Copie seule</button></div>
+  </header>
+  <div class="tabs"><div class="pair" id="tabs"></div></div>
+  <div class="desk"><div class="pair" id="sheets"></div></div>
+</main>
+
+<aside hidden>
+  <section>
+    <h2>Masquer une information</h2>
+    <form class="add" id="add"><input id="words" type="text" placeholder="Écris-la, ou sélectionne-la dans le texte" aria-label="Information à masquer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><select id="type" aria-label="Type"></select><button class="button" id="add-button" disabled>Masquer</button></form>
+    <p class="soft" id="count" aria-live="polite"></p>
+  </section>
+  <section class="list" id="values"></section>
+  <section>
+    <h2>Avant d'approuver</h2>
+    <ul class="checks" id="checks"></ul>
+    <button class="button main" id="approve" disabled>Approuver la copie</button>
+  </section>
+</aside>
+
+<div class="empty" id="empty" hidden></div>
+<div id="menu" role="dialog" hidden></div>
+<dialog id="leave"><h2>Abandonner tes corrections ?</h2><p>Elles ne sont pas encore approuvées. La copie reviendra comme avant.</p><div class="row"><button class="button" value="stay">Continuer la vérification</button><button class="button loss" value="leave">Abandonner</button></div></dialog>
+<div id="notice" role="status" hidden></div>
+
+<script>
+const $ = (s, root = document) => root.querySelector(s), $$ = (s, root = document) => [...root.querySelectorAll(s)];
+// Text always goes through textContent: a document can hold anything, HTML included.
+const el = (name, props = {}, ...children) => { const { data, ...rest } = props, e = Object.assign(document.createElement(name), rest); Object.assign(e.dataset, data); e.append(...children.filter(c => c != null)); return e; };
+const button = (text, action, kind = "") => el("button", { className: `button ${kind}`, type: "button", textContent: text, onclick: action });
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+
+const TYPES = { PERSONNE: "Personnes", PROFESSIONNEL: "Professionnels", SOCIETE: "Sociétés", ADRESSE: "Adresses", CODE_POSTAL: "Codes postaux", LIEU: "Lieux", COURRIEL: "Courriels", TELEPHONE: "Téléphones", DATE_NAISSANCE: "Dates de naissance", NAS: "Numéros d'assurance sociale", IDENTIFIANT: "Identifiants", LOT: "Lots", INSCRIPTION: "Inscriptions", MINUTE: "Minutes", NEQ: "Entreprises (NEQ)", TAXE: "Numéros de taxe", DOSSIER: "Dossiers de cour", PRIX: "Prix", DATE: "Dates", NUMERO: "Autres" };
+const OFFERED = { PERSONNE: "Personne", PROFESSIONNEL: "Professionnel", SOCIETE: "Société", ADRESSE: "Adresse", LIEU: "Lieu", DATE: "Date", DATE_NAISSANCE: "Date de naissance", PRIX: "Prix", TELEPHONE: "Téléphone", COURRIEL: "Courriel", IDENTIFIANT: "Identifiant", LOT: "Lot", NUMERO: "Autre" };
+const offer = type => type in OFFERED ? type : "NUMERO";
+let state = {}, searched = "";
+
+async function call(name, ...args) {
+  let answer;
+  try { answer = await window.pywebview.api[name](...args); }
+  catch { notify("L'action a échoué. Rien n'a été approuvé."); return null; }
+  if (answer?.refused) { notify(answer.refused); return null; }
+  return answer;
+}
+async function change(name, ...args) {
+  const answer = await call(name, ...args);
+  if (answer) { state = answer; draw(); }
+  return answer;
+}
+
+/* --- Drawing --- */
+function draw() {
+  $("#folder").replaceChildren(...[...new Set([state.folder, ...state.folders])].sort().map(f => el("option", { textContent: f, value: f, selected: f === state.folder })));
+  $("#waiting").replaceChildren(...(state.waiting.length ? state.waiting.map(d => { const b = el("button", { className: "copy-name", textContent: d, onclick: () => d === state.document || go(state.folder, d) }); if (d === state.document) b.setAttribute("aria-current", "true"); return b; }) : [el("p", { className: "soft", textContent: "Aucune" })]));
+  $("#approved").replaceChildren(state.approved.length ? el("button", { className: "link", textContent: plural(state.approved.length, "copie", "copies"), onclick: () => call("show_approved") }) : "Aucune");
+  const open = !!state.document; $("main").hidden = $("aside").hidden = !open; $("#empty").hidden = open;
+  if (open) { drawSheets(); drawValues(); drawChecks(); $("#document").textContent = state.document; $("#undo").disabled = !state.corrected; }
+  else drawEmpty();
+}
+function drawSheets() {
+  const fresh = new Set(state.changed ?? []);
+  const part = (piece, real) => {
+    if (typeof piece === "string") return document.createTextNode(piece);
+    const e = el("span", { className: real ? "value" : "label" + (fresh.has(piece.label) ? " fresh" : ""), textContent: real ? piece.value : `[${piece.label}]`, data: { group: piece.group } });
+    e.setAttribute("role", "button"); if (!real) e.tabIndex = 0;
+    return e;
+  };
+  const tab = (side, title, note, extra) => el("div", { className: `tab ${side}` }, el("div", {}, title, el("small", { textContent: note }), extra));
+  const original = state.original ? el("button", { className: "link", textContent: "Ouvrir l'original", title: state.original, onclick: () => call("open_original") }) : null;
+  const top = $(".desk").scrollTop;
+  $("#tabs").replaceChildren(tab("real", "Vraies valeurs", original ? "restent ici" : "original introuvable", original), tab("copy", "Copie à donner", "une fois approuvée"));
+  $("#sheets").replaceChildren(el("div", { className: "paper real" }), el("div", { className: "paper copy" }),
+    ...state.lines.flatMap((line, i) => ["real", "copy"].map(side => el("div", { className: `line ${side}` + (i ? "" : " first") }, ...line.map(p => part(p, side === "real"))))));
+  $(".desk").scrollTop = top; highlight();
+}
+function entry(v, action) {
+  const line = el("div", { className: "entry" }, el("div", {}, el("span", { className: "label", textContent: v.group, data: { group: v.group } }), v.count > 1 ? el("span", { className: "times", textContent: `${v.count} fois` }) : null), ...v.forms.map(f => el("div", { className: "form", textContent: f })), action);
+  $(".label", line).onclick = () => find(v.group); return line;
+}
+function drawValues() {
+  const by = Map.groupBy ? Map.groupBy(state.values, v => v.category) : state.values.reduce((m, v) => m.set(v.category, [...(m.get(v.category) ?? []), v]), new Map());
+  const box = $("#values"), top = box.scrollTop;
+  box.replaceChildren(el("h2", { textContent: plural(state.values.length, "valeur masquée", "valeurs masquées") }),
+    ...Object.keys(TYPES).filter(t => by.has(t)).flatMap(t => [el("h3", { textContent: TYPES[t] }), ...by.get(t).map(v => entry(v, v.can_be_shown ? button("Laisser lisible", () => change("reveal", v.label)) : null))]),
+    ...(state.readable.length ? [el("h3", { textContent: "Laissées lisibles par toi" }), ...state.readable.map(v => entry(v, button("Remasquer", () => change("hide", v.label))))] : []));
+  box.scrollTop = top;
+}
+function drawChecks() {
+  const points = [...Object.entries(state.left_out).map(([what, n]) => `${what} : ${n}. J'ai regardé l'original.`), "J'ai lu la copie en entier."];
+  const box = $("#checks"); if (box.dataset.for === state.folder + state.document) return; // the ticks stay after a correction
+  box.dataset.for = state.folder + state.document;
+  box.replaceChildren(...points.map(p => el("li", {}, el("label", {}, el("input", { type: "checkbox", onchange: ready }), p)))); ready();
+}
+const ready = () => { $("#approve").disabled = !$$("#checks input").every(c => c.checked); };
+function drawEmpty() {
+  const next = state.waiting[0], folder = button("Voir les copies approuvées", () => call("show_approved"), next ? "" : "main");
+  $("#checks").dataset.for = "";
+  $("#empty").replaceChildren(...(state.approved_now ? [el("h1", { textContent: `${state.approved_now} est approuvé` }), el("p", { textContent: "Donne seulement cette copie. La table des vraies valeurs reste sur ce Mac." }), el("div", { className: "row" }, next ? button(`Vérifier ${next}`, () => go(state.folder, next), "main") : null, folder)]
+    : [el("h1", { textContent: `Aucune copie à vérifier dans ${state.folder}` }), el("p", { textContent: "Masque d'abord un document, dans le Terminal :" }), el("code", { textContent: `uv run --env-file .env deid mask document.docx --folder ${state.folder}` }), el("div", { className: "row" }, button("Regarder de nouveau", () => go(state.folder), "main"), state.approved.length ? el("span", {}, button("Voir les copies approuvées", () => call("show_approved"))) : null)]));
+}
+
+/* --- Moving to another copy --- */
+async function go(folder, document = "") {
+  close();
+  if (state.corrected && !(await confirmLeaving())) { $("#folder").value = state.folder; return; }
+  if (await change("open", folder, document)) { search(""); $(".desk").scrollTop = 0; } else $("#folder").value = state.folder;
+}
+function confirmLeaving() { const d = $("#leave"); d.returnValue = "stay"; d.showModal(); return new Promise(done => { d.onclose = () => done(d.returnValue === "leave"); }); }
+$$("#leave button").forEach(b => b.onclick = () => $("#leave").close(b.value));
+$("#folder").onchange = e => go(e.target.value);
+$$("[data-view]").forEach(b => b.onclick = () => { $$("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b)); document.body.className = b.dataset.view; });
+$("#undo").onclick = async () => { close(); if (await change("undo")) refresh(); };
+$("#approve").onclick = async () => { close(); await change("approve"); };
+
+/* --- Finding: a value and its label light up together --- */
+const pair = group => $$("#sheets [data-group]").forEach(e => e.classList.toggle("paired", e.dataset.group === group));
+$("#sheets").onmouseover = e => { if ($("#menu").hidden) pair(e.target.dataset.group); };
+$("#sheets").onmouseleave = () => { if ($("#menu").hidden) pair(); };
+function find(group) { pair(group); $$(`#sheets [data-group="${group}"]`).find(e => e.offsetParent)?.scrollIntoView({ block: "center", behavior: "smooth" }); }
+function highlight() {
+  $$(".found").forEach(m => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  const words = searched.trim(); if (!words) return;
+  const pattern = new RegExp(words.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+"), "giu");
+  for (const line of $$(".line")) for (const node of [...line.childNodes]) {
+    if (node.nodeType !== 3) continue;
+    const hits = [...node.data.matchAll(pattern)]; if (!hits.length) continue;
+    const parts = []; let at = 0; for (const h of hits) { parts.push(node.data.slice(at, h.index), el("mark", { className: "found", textContent: h[0] })); at = h.index + h[0].length; }
+    node.replaceWith(...parts, node.data.slice(at));
+  }
+}
+
+/* --- Masking what the tool missed --- */
+$("#type").append(...Object.entries(OFFERED).map(([value, textContent]) => el("option", { value, textContent })));
+function search(words) { $("#words").value = words; refresh(); }
+async function refresh() {
+  const words = $("#words").value; searched = words; highlight(); $$(".found").find(m => m.offsetParent)?.scrollIntoView({ block: "nearest" });
+  const answer = words.trim() && state.document ? await call("look", words) : null;
+  if (words !== $("#words").value) return; // typed further in the meantime
+  $("#add-button").disabled = !answer?.count; if (answer) $("#type").value = offer(answer.category);
+  $("#count").textContent = !answer ? "" : answer.count ? `Encore lisible ${answer.count} fois dans la copie.` : "Absente de la copie, ou déjà masquée.";
+}
+$("#words").oninput = refresh;
+$("#add").onsubmit = async e => { e.preventDefault(); const words = $("#words").value; if (!$("#add-button").disabled && await mask($("#type").value, words)) search(""); };
+async function mask(type, words) { const answer = await change("mask", type, words); if (answer) notify(`Masqué ${answer.changed.length} fois : [${[...new Set(answer.changed)].join("], [")}]`); return answer; }
+
+function place(box) { const m = $("#menu"); m.hidden = false; m.style.left = `${Math.max(10, Math.min(box.left, innerWidth - 342))}px`; const below = box.bottom + 8; m.style.top = `${Math.max(10, below + m.offsetHeight > innerHeight - 10 ? box.top - m.offsetHeight - 8 : below)}px`; }
+function close() { $("#menu").hidden = true; pair(); }
+function showLabel(e) {
+  const group = e.dataset.group, v = state.values.find(x => x.group === group); if (!v) return;
+  pair(group);
+  $("#menu").replaceChildren(el("h2", { textContent: `[${v.label}]` }), ...(document.body.classList.contains("copy-only") ? [] : v.forms.map(f => el("p", { className: "soft", textContent: f }))),
+    v.can_be_shown ? button("Laisser lisible dans la copie", () => { close(); change("reveal", v.label); }, "wide") : el("p", { className: "soft", style: "margin-top: 8px", textContent: "Ce type d'information reste toujours masqué." }));
+  place(e.getBoundingClientRect());
+}
+async function showSelection() {
+  const s = getSelection(), n = s.anchorNode; if (s.isCollapsed || !n?.parentElement?.closest(".line")) return;
+  if (n === s.focusNode && n.nodeType === 3) { // the selection grows to whole words
+    let [a, b] = [s.anchorOffset, s.focusOffset].sort((x, y) => x - y); const t = n.data, letter = /[\p{L}\p{N}]/u;
+    while (a < b && !letter.test(t[a])) a++; while (b > a && !letter.test(t[b - 1])) b--;
+    if (a < b) { while (a > 0 && letter.test(t[a - 1])) a--; while (b < t.length && letter.test(t[b])) b++; }
+    const r = document.createRange(); r.setStart(n, a); r.setEnd(n, b); s.removeAllRanges(); s.addRange(r);
+  }
+  const words = s.toString().trim(); if (!words) return;
+  const box = s.getRangeAt(0).getBoundingClientRect(), answer = await call("look", words); if (!answer) return;
+  if (!answer.count) { notify("Une partie est déjà masquée, ou ce n'est pas un mot entier. Sélectionne seulement le reste."); return; }
+  $("#menu").replaceChildren(el("h2", { textContent: `Masquer « ${words} »` }), el("p", { className: "soft", textContent: answer.count > 1 ? `${answer.count} fois dans la copie, sous la même étiquette.` : "Une seule fois dans la copie." }),
+    el("div", { className: "types" }, ...Object.entries(OFFERED).map(([type, name]) => button(name, () => { close(); getSelection().removeAllRanges(); mask(type, words); }, type === offer(answer.category) ? "main" : ""))));
+  place(box); $("#menu .main").focus({ preventScroll: true });
+}
+$("#sheets").onmousedown = e => { const side = e.target.closest(".line"); document.body.classList.toggle("selecting-copy", !!side?.classList.contains("copy")); document.body.classList.toggle("selecting-real", !!side?.classList.contains("real")); };
+document.addEventListener("mousedown", e => { if (!e.target.closest("#menu")) close(); });
+document.addEventListener("mouseup", e => { if (e.target.closest("#menu, aside, nav, dialog")) return; setTimeout(() => { const chip = e.target.closest?.("#sheets [data-group]"); if (getSelection().isCollapsed && chip) showLabel(chip); else showSelection(); }); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") close();
+  if (e.key === "Enter" && e.target.matches("#sheets .label")) showLabel(e.target);
+  if (e.key === "z" && e.metaKey && !e.target.matches("#words") && !$("#undo").disabled && !$("main").hidden) { e.preventDefault(); $("#undo").click(); }
+});
+document.addEventListener("contextmenu", e => e.preventDefault()); // no "search the web" for a name
+$(".desk").onscroll = () => { $("#menu").hidden = true; };
+
+let timer;
+function notify(text) { const n = $("#notice"); n.textContent = text; n.hidden = false; clearTimeout(timer); timer = setTimeout(() => n.hidden = true, 4200); }
+const start = async () => { if (await change("start")) search(""); };
+window.pywebview?.api?.start ? start() : addEventListener("pywebviewready", start);
+</script>
+</body>
+</html>

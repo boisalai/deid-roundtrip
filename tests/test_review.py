@@ -64,6 +64,13 @@ def test_mask_a_missed_name_in_every_spelling(dossier):
     assert restored == DEED.replace("DU-\nBOIS", "DUBOIS")
 
 
+def test_a_name_selected_where_the_line_cuts_it(dossier):
+    review = Review(dossier, "document_1")
+    review.text += " Rue des Pins-\nGris, rue des Pins-Gris."
+    assert review.mask("PERSONNE", "Anne DU-\nBOIS") == ["[PERSONNE_2]", "[PERSONNE_2]"]
+    assert review.mask("LIEU", "Rue des Pins-\nGris") == ["[LIEU_2]", "[LIEU_2]"]
+
+
 def test_a_passage_masked_by_hand_gets_the_label_of_its_value(dossier):
     review = Review(dossier, "document_1")
     review.text += " Reste cent mille dollars, le 2026-03-14, lot 7."
@@ -113,6 +120,53 @@ def test_a_value_shown_then_masked_again_is_not_noted_as_shown(dossier):
     review.reveal("LIEU_1")
     assert review.mask("LIEU", "Lévis") == ["[LIEU_1]"]
     assert review.revealed == [] and review.masked == ["[LIEU_1]"]
+
+
+def test_undo_takes_back_the_text_and_the_table(dossier):
+    review = Review(dossier, "document_1")
+    text, table = review.text, dossier.read_table()
+    review.mask("NUMERO", "témoin")
+    review.reveal("LIEU_1")
+    assert review.corrected
+    review.undo()
+    assert "[LIEU_1]" in review.text and review.revealed == []
+    review.undo()
+    # Otherwise "témoin" would be masked in every next document of the folder.
+    assert (review.text, review.masked, dossier.read_table()) == (text, [], table)
+    assert not review.corrected
+    with pytest.raises(ReviewError, match="nothing to undo"):
+        review.undo()
+
+
+def test_undo_keeps_a_label_that_another_copy_uses(dossier, tmp_path):
+    review = Review(dossier, "document_1")
+    review.mask("PERSONNE", "Anne DUBOIS")
+    other = tmp_path / "other.txt"
+    other.write_text("DOCUMENT FICTIF. Anne Dubois signe.", encoding="utf-8")
+    copy = dossier.mask_document(other, names)
+    assert "[PERSONNE_2]" in copy.masked.text
+    review.undo()
+    assert "Anne" in review.text and "[PERSONNE_2]" in dossier.read_table().labels
+
+
+def test_hide_masks_every_form_again(dossier):
+    review = Review(dossier, "document_1")
+    before = review.text
+    review.reveal("PRIX_1")
+    assert sorted(review.hide("PRIX_1b")) == ["[PRIX_1]", "[PRIX_1b]"]
+    assert review.text == before and review.revealed == []
+    review.undo()  # one correction, one step back
+    assert "100 000 $" in review.text and review.revealed == ["[PRIX_1]", "[PRIX_1b]"]
+    with pytest.raises(ReviewError, match="not shown"):
+        review.hide("LIEU_1")
+
+
+def test_count_changes_nothing(dossier):
+    review = Review(dossier, "document_1")
+    before = review.text, dossier.read_table()
+    assert review.count("anne dubois") == 2 and review.count("Témoin") == 1
+    assert review.count("Gilles ROUSSEAU") == review.count("[PERSONNE_1]") == review.count(" ") == 0
+    assert (review.text, dossier.read_table()) == before and not review.corrected
 
 
 # --- Approval -----------------------------------------------------------------------------

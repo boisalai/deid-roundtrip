@@ -10,6 +10,7 @@ requires-python = ">=3.12"
 dependencies = [
     "pydantic-ai-slim[openai]>=2.77.0",
     "pypdfium2>=5.16.0",
+    "pywebview>=6.2.1",
 ]
 
 [project.scripts]

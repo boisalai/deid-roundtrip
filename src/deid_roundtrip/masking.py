@@ -952,10 +952,21 @@ def canonical_value(category: Category, passage: str) -> str:
     return normalize(category, passage) or normalize_text(passage)
 
 
+def without_line_break(text: str, passage: str) -> str:
+    """ "DU-⏎BOIS" is "DUBOIS" if the text also holds it in one piece: both are then masked.
+    Otherwise the hyphen may belong to the name ("Pins-⏎Gris"), and the passage does not change."""
+    joined = LINE_BREAK_HYPHEN.sub("", passage)
+    if joined == passage or not joined.strip():
+        return passage
+    found = text_pattern(normalize_text(joined)).finditer(text)
+    return joined if any(not LINE_BREAK_HYPHEN.search(m.group()) for m in found) else passage
+
+
 def mask_passage(text: str, labels: Labels, category: Category, passage: str) -> Masked:
     """Masks every occurrence of a passage the tool missed, whatever its case and line breaks."""
     if LABEL_TO_RESTORE.search(passage):
         raise LabelConflict("the passage contains a label")
+    passage = without_line_break(text, passage)
     value = canonical_value(category, passage)
     labels = Labels(dict(labels.entries))
     taken = [m.span() for m in LABEL.finditer(text)]

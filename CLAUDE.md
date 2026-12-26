@@ -26,6 +26,7 @@ uv run pytest                                                # tests, offline
 uv run ruff check . && uv run ruff format .                  # quality
 uv run --env-file .env deid mask document.docx --folder dossier_01  # .docx, .pdf, .txt or .md; writes to ~/Depersonnalisation/
 uv run deid approve document_1 --folder dossier_01           # read, correct, approve
+uv run deid window                                           # the same review, in a window
 uv run deid restore answer.md --folder dossier_01            # real values back, in restored/
 uv run python -m deid_roundtrip.evaluation [--detail]        # score, rules alone
 uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm [--detail]          # rules and Qwen4

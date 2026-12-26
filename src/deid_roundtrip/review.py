@@ -44,9 +44,69 @@ class Review:
         self.text = self._on_disk = self.file.read_text(encoding="utf-8")
         self.masked: list[str] = []  # labels put by hand
         self.revealed: list[str] = []  # labels whose value is shown
+        # The state before each correction, and the labels that correction added to the table.
+        self._history: list[tuple[str, list[str], list[str], list[str]]] = []
+
+    @property
+    def corrected(self) -> bool:
+        return bool(self._history)
+
+    def count(self, passage: str) -> int:
+        """How many times `mask` would mask this passage; nothing changes."""
+        try:
+            return len(mask_passage(self.text, Labels(), "NUMERO", passage).entities)
+        except LabelConflict:
+            return 0
 
     def mask(self, category: Category, passage: str) -> list[str]:
         """Masks a passage the tool missed; returns the label of each occurrence."""
+        return self._mask(category, [passage])
+
+    def hide(self, label: str) -> list[str]:
+        """Masks again, in all its forms, a value that `reveal` had shown."""
+        entries = self.folder.read_table().labels
+        name = f"[{label.strip().strip('[]')}]"
+        if name not in self.revealed:
+            raise ReviewError("this value is not shown")
+        shown = entries[name]
+        forms = {
+            entries[n].surface
+            for n in self.revealed
+            if (entries[n].category, entries[n].value) == (shown.category, shown.value)
+        }
+        # The longest first: "300 000 $" is also inside "TROIS CENT MILLE DOLLARS (300 000 $)".
+        return self._mask(shown.category, sorted(forms, key=len, reverse=True))
+
+    def undo(self) -> None:
+        """Takes back the last correction. The labels it had added leave the table, or the folder
+        would go on masking these words, unless another copy already uses them."""
+        if not self._history:
+            raise ReviewError("there is nothing to undo")
+        self.text, self.masked, self.revealed, added = self._history.pop()
+        if not added:
+            return
+        copies = [*self.folder.to_review.glob("*.txt"), *self.folder.approved.glob("*.txt")]
+        used = {label for c in copies for label in LABEL.findall(c.read_text(encoding="utf-8"))}
+        table = self.folder.read_table()
+        for name in set(added) - used:
+            table.labels.pop(name, None)
+        write_private(self.folder.table_file, table.model_dump_json(indent=2))
+
+    def _mask(self, category: Category, passages: list[str]) -> list[str]:
+        before = (self.text, [*self.masked], [*self.revealed])
+        known = set(self.folder.read_table().labels)
+        added: list[str] = []
+        try:
+            for passage in passages:
+                added += self._mask_one(category, passage)
+        except ReviewError:  # all of it or nothing
+            self.text, self.masked, self.revealed = before
+            raise
+        new = [n for n in self.folder.read_table().labels if n not in known]
+        self._history.append((*before, new))
+        return added
+
+    def _mask_one(self, category: Category, passage: str) -> list[str]:
         table = self.folder.read_table()
         try:
             result = mask_passage(self.text, Labels(table.labels), category, passage)
@@ -75,6 +135,7 @@ class Review:
             allowed = ", ".join(sorted(REVEALABLE))
             raise ReviewError(f"{entry.category} always stays masked; only {allowed} can be shown")
         before = set(LABEL.findall(self.text))
+        self._history.append((self.text, [*self.masked], [*self.revealed], []))
         self.text, count = reveal(self.text, labels, name)
         self._note(self.revealed, self.masked, sorted(before - set(LABEL.findall(self.text))))
         return count

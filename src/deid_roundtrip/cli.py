@@ -3,6 +3,7 @@
 Usage:
     uv run --env-file .env deid mask document.pdf --folder dossier_01
     uv run deid approve document_1 --folder dossier_01
+    uv run deid window                                # the same review, in a window
     uv run deid restore answer.md --folder dossier_01
 """
 
@@ -21,6 +22,7 @@ from deid_roundtrip.llm_detector import create_masking_agent, detect_with_llm
 from deid_roundtrip.local_model import build_model
 from deid_roundtrip.masking import Category, Entity, IncompleteMasking, LabelConflict
 from deid_roundtrip.review import Review, ReviewError
+from deid_roundtrip.window import show_window
 
 REVIEW_HELP = """\
 mask CATEGORY passage   mask a passage the tool missed: mask PERSONNE Gilles ROUSSEAU
@@ -121,6 +123,8 @@ def main(argv: list[str] | None = None) -> None:
     approval = commands.add_parser("approve", help="read a copy, correct it, then approve it")
     approval.add_argument("document", help="the copy to review: document_1")
     approval.add_argument("--folder", required=True, help="the folder of the copy: dossier_01")
+    window = commands.add_parser("window", help="read, correct and approve the copies in a window")
+    window.add_argument("--folder", help="the folder to open first")
     restoring = commands.add_parser("restore", help="put the real values back in an answer")
     restoring.add_argument("answer", type=Path, help="the answer of the AI, in a text file")
     restoring.add_argument("--folder", required=True, help="the folder of the copy: dossier_01")
@@ -130,6 +134,8 @@ def main(argv: list[str] | None = None) -> None:
             mask_command(args.document, args.folder)
         elif args.command == "approve":
             approve_command(args.document, args.folder)
+        elif args.command == "window":
+            show_window(args.folder)
         else:
             restore_command(args.answer, args.folder)
     except ReviewError as error:
