@@ -7,19 +7,25 @@
         register.jsonl              one line per approval, without any real value
         restored/answer.md          the answers, with the real values put back
 
+The approved copies can go to another folder that the person chose, never the rest.
+
 Copies are numbered, because the name of a file often holds the name of a client. Only the owner
 of the session can read these files.
 """
 
+import hashlib
 import os
 import re
 import tempfile
+import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from threading import RLock
 
 from pydantic import BaseModel, ValidationError
 
+from deid_roundtrip.locations import watcher
 from deid_roundtrip.masking import Entity, LabelEntry, Labels, Masked, mask, restorable, restore
 from deid_roundtrip.pdf import NotPdf, read_pdf
 from deid_roundtrip.word import NotWord, read_word
@@ -29,6 +35,10 @@ ROOT = Path.home() / "Depersonnalisation"
 TEXT_FILES = {".txt", ".md"}
 READERS = {".docx": read_word, ".pdf": read_pdf}
 
+# Taken to read the table, complete it and write it: in the window, a document can be masked while
+# a person corrects another one.
+TABLE_LOCK = RLock()
+
 
 class FolderError(Exception):
     """The command cannot go on; the message holds no text from the document."""
@@ -37,11 +47,15 @@ class FolderError(Exception):
 class Table(BaseModel):
     documents: dict[str, str] = {}  # "document_1" -> path of the original
     labels: dict[str, LabelEntry] = {}
+    fingerprints: dict[str, str] = {}  # "document_1" -> SHA-256 of the original, once masked
+    lost: dict[str, list[tuple[str, str]]] = {}  # seen by the model, not found in the text
+    source: str | None = None  # the folder of the originals
+    copies: str | None = None  # where the approved copies go, if not in this folder
 
     def name_of(self, source: str) -> str:
         """The number this original already has, or the next one."""
         for name, path in self.documents.items():
-            if path == source:
+            if same_name(path) == same_name(source):
                 return name
         numbers = [int(name.rsplit("_", 1)[1]) for name in self.documents]
         return f"document_{max(numbers, default=0) + 1}"
@@ -68,9 +82,13 @@ class Folder:
         self.path = ROOT / name
         self.table_file = self.path / "table.json"
         self.to_review = self.path / "to_review"
-        self.approved = self.path / "approved"
         self.register_file = self.path / "register.jsonl"
         self.restored = self.path / "restored"
+
+    @property
+    def approved(self) -> Path:
+        copies = self.read_table().copies
+        return Path(copies) / self.path.name if copies else self.path / "approved"
 
     def read_table(self) -> Table:
         if not self.table_file.exists():
@@ -80,27 +98,113 @@ class Folder:
         except (ValidationError, UnicodeDecodeError):  # their message would show real values
             raise FolderError(f"{self.table_file} is damaged: nothing was changed") from None
 
-    def mask_document(self, source: Path, detector: Callable[[str], list[Entity]]) -> Copy:
-        """Writes the masked copy and completes the table. The original is only read."""
-        text, left_out = read_document(source)
-        table = self.read_table()
+    def write_table(self, table: Table) -> None:
+        for directory in (ROOT, self.path):
+            directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        write_private(self.table_file, table.model_dump_json(indent=2))
+
+    def mask_document(
+        self, source: Path, detector: Callable[[str], list[Entity]], again: bool = False
+    ) -> Copy:
+        """Writes the masked copy and completes the table. The original is only read.
+
+        With `again`, the new copy replaces the one to review; an approved one stays where it is
+        until the new one is approved.
+        """
         original = str(source.resolve())
-        name = table.name_of(original)
-        path = self.to_review / f"{name}.txt"
-        for copy in (path, self.approved / path.name):
+        if not again:
+            self._refuse_second_copy(original)
+        mark = fingerprint(source)
+        text, left_out = read_document(source)
+        found = detector(text)  # it can take a minute: the table is only read afterwards
+        with TABLE_LOCK:
+            if not again:
+                self._refuse_second_copy(original)
+            table = self.read_table()
+            name = table.name_of(original)
+            masked = mask(text, Labels(table.labels), lambda _: found)
+            table.documents[name], table.fingerprints[name] = original, mark
+            table.labels = masked.labels.entries
+            table.lost.pop(name, None)
+            # The table first: a copy without its table could never be restored.
+            self.write_table(table)
+            self.to_review.mkdir(mode=0o700, exist_ok=True)
+            path = self.to_review / f"{name}.txt"
+            write_private(path, masked.text)
+        return Copy(path, masked, left_out)
+
+    def _refuse_second_copy(self, original: str) -> None:
+        name = self.read_table().name_of(original)
+        for copy in (self.to_review / f"{name}.txt", self.approved / f"{name}.txt"):
             if copy.exists():
                 raise FolderError(f"{copy} already exists: delete it to mask this document again")
-        masked = mask(text, Labels(table.labels), detector)
 
-        for directory in (ROOT, self.path, self.to_review):
-            directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        # The table first: a copy without its table could never be restored.
-        completed = Table(
-            documents=table.documents | {name: original}, labels=masked.labels.entries
-        )
-        write_private(self.table_file, completed.model_dump_json(indent=2))
-        write_private(path, masked.text)
-        return Copy(path, masked, left_out)
+    def keep_lost(self, name: str, lost: list[tuple[str, str]]) -> None:
+        """What the model saw but the code did not find: the person who reviews must look."""
+        with TABLE_LOCK:
+            table = self.read_table()
+            table.lost[name] = lost
+            self.write_table(table)
+
+    def check_source(self, directory: Path) -> Path:
+        """The folder of the originals: it is only read, but it must hold no copy nor table."""
+        directory = directory.resolve()
+        if not directory.is_dir():
+            raise FolderError("this folder does not exist")
+        root, approved = ROOT.resolve(), self.approved.resolve()
+        dossier = root / directory.relative_to(root).parts[0] if root in directory.parents else None
+        if (
+            directory in (root, *root.parents, approved, *approved.parents)
+            or approved in directory.parents
+            or (dossier and (dossier / "table.json").exists())
+        ):
+            raise FolderError("this folder holds copies or tables")
+        return directory
+
+    def set_source(self, directory: Path) -> None:
+        directory = self.check_source(directory)
+        with TABLE_LOCK:
+            table = self.read_table()
+            table.source = str(directory)
+            self.write_table(table)
+
+    def check_copies(self, directory: Path) -> Path | None:
+        """Where the approved copies may go; None for their usual place, in this folder."""
+        directory, root, own = directory.resolve(), ROOT.resolve(), self.path.resolve()
+        if directory in (root, own) or own in directory.parents:
+            return None
+        if root in directory.parents:
+            raise FolderError("this place belongs to another folder")
+        if not directory.is_dir():
+            raise FolderError("this folder does not exist")
+        if service := watcher(directory):
+            raise FolderError(f"{service} watches this place")
+        if source := self.read_table().source:
+            source, copies = Path(source), directory / self.path.name
+            if copies == source or source in copies.parents or copies in source.parents:
+                raise FolderError("the copies cannot be among the originals")
+        return directory
+
+    def set_copies(self, directory: Path) -> None:
+        """The approved copies go to a folder of that place that bears the name of this one, since
+        every folder has its own "document_1". Those already approved move there."""
+        chosen = self.check_copies(directory)
+        with TABLE_LOCK:
+            table = self.read_table()
+            before = self.approved
+            table.copies = str(chosen) if chosen else None
+            after = chosen / self.path.name if chosen else self.path / "approved"
+            if after == before:
+                return
+            moving = sorted(before.glob("document_*.txt"))
+            if any((after / copy.name).exists() for copy in moving):
+                raise FolderError("this place already holds copies with the same names")
+            after.mkdir(mode=0o700, exist_ok=True)
+            for copy in moving:
+                write_private(after / copy.name, copy.read_text(encoding="utf-8"))
+            self.write_table(table)
+            for copy in moving:
+                copy.unlink()
 
     def restore_answer(self, source: Path) -> Restored:
         """Writes the answer with the real values in a new file. The answer is only read."""
@@ -153,6 +257,20 @@ def read_text(source: Path, accepted: set[str] = TEXT_FILES) -> str:
     if not text.strip():
         raise FolderError("this file is empty")
     return text
+
+
+def fingerprint(file: Path) -> str:
+    """What tells that a file has not changed since it was masked."""
+    try:
+        with file.open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest()
+    except OSError as error:
+        raise FolderError(f"cannot read this file: {error.strerror}") from None
+
+
+def same_name(path: str) -> str:
+    """macOS can write "é" as one character or as two: it is the same file."""
+    return unicodedata.normalize("NFC", path)
 
 
 def append_private(file: Path, line: str) -> None:

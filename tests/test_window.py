@@ -4,19 +4,21 @@ import re
 from typing import get_args
 
 import pytest
+from pydantic_ai.exceptions import UnexpectedModelBehavior
+from pydantic_ai.models.test import TestModel
 from test_review import DEED, dossier, names  # noqa: F401 (dossier is a fixture)
 from test_word import word  # noqa: F401 (fixture)
 
-from deid_roundtrip import cli, folder, window
+from deid_roundtrip import cli, documents, folder, locations, window
 from deid_roundtrip.folder import Folder
 from deid_roundtrip.masking import Category
-from deid_roundtrip.window import PAGE, Bridge, suggest
+from deid_roundtrip.window import PAGE, Bridge, read_page, suggest
 
 
 @pytest.fixture
 def bridge(dossier) -> Bridge:  # noqa: F811
     result = Bridge()
-    result.start()
+    result.open("document_1")
     return result
 
 
@@ -35,7 +37,7 @@ def sheet(view: dict, key: str) -> str:
 
 
 def test_the_two_sheets_hold_the_copy_and_the_real_values(bridge, dossier):  # noqa: F811
-    view = bridge.start()
+    view = bridge.open("document_1")
     assert (view["folder"], view["document"], view["waiting"]) == (
         "dossier_01",
         "document_1",
@@ -47,7 +49,7 @@ def test_the_two_sheets_hold_the_copy_and_the_real_values(bridge, dossier):  # n
 
 
 def test_one_line_per_value_with_all_its_forms(bridge):
-    values = {v["group"]: v for v in bridge.start()["values"]}
+    values = {v["group"]: v for v in bridge.open("document_1")["values"]}
     price = values["PRIX_1"]
     assert (price["count"], price["can_be_shown"]) == (2, True)
     assert price["forms"] == ["CENT MILLE DOLLARS (100 000 $)", "100 000 $"]
@@ -59,9 +61,9 @@ def test_what_the_original_holds_besides_its_text(word, dossier):  # noqa: F811
         "<w:p><w:r><w:t>DOCUMENT FICTIF.</w:t><w:drawing><pic:pic/></w:drawing></w:r></w:p>"
     )
     dossier.mask_document(file, names)
-    assert Bridge().open("dossier_01", "document_2")["left_out"] == {"Images non copiées": 1}
+    assert Bridge().open("document_2")["left_out"] == {"Images non copiées": 1}
     file.unlink()
-    view = Bridge().open("dossier_01", "document_2")
+    view = Bridge().open("document_2")
     assert (view["original"], view["left_out"]) == (None, {})
 
 
@@ -93,13 +95,13 @@ def test_a_refusal_is_a_french_sentence(bridge):
     assert "déjà masqués" in bridge.mask("PERSONNE", "Gilles ROUSSEAU")["refused"]
     assert "déjà masquée" in bridge.mask("PERSONNE", "[PERSONNE_1] vend")["refused"]
     assert "refused" in bridge.reveal("PERSONNE_1")  # a name is never shown
-    assert "n'attend plus" in bridge.open("dossier_01", "document_9")["refused"]
+    assert "n'attend plus" in bridge.open("document_9")["refused"]
 
 
 def test_leaving_a_copy_loses_its_corrections(bridge, dossier):  # noqa: F811
     table = dossier.read_table()
     bridge.mask("NUMERO", "Témoin")
-    view = bridge.open("dossier_01", "document_1")
+    view = bridge.open("document_1")
     assert "Témoin" in sheet(view, "label") and dossier.read_table() == table
 
 
@@ -148,13 +150,147 @@ def test_a_copy_that_changed_on_disk_is_not_approved(bridge, dossier):  # noqa: 
     assert not dossier.approved.exists()
 
 
+# --- Documents ----------------------------------------------------------------------------
+
+
+@pytest.fixture
+def originals(tmp_path, monkeypatch):
+    """A new folder with three originals, and a model that finds one name."""
+    monkeypatch.setattr(folder, "ROOT", tmp_path / "Depersonnalisation")
+    output = {
+        "renseignements": [
+            {"categorie": "PERSONNE", "texte": "Gilles ROUSSEAU"},
+            {"categorie": "PERSONNE", "texte": "Zoé ABSENTE"},
+        ]
+    }
+    monkeypatch.setattr(window, "build_model", lambda: TestModel(custom_output_args=output))
+    source = tmp_path / "Originaux"
+    (source / "Annexes").mkdir(parents=True)
+    (source / "Vente.txt").write_text(DEED, encoding="utf-8")
+    (source / "Annexes/Vide.txt").write_text(" ", encoding="utf-8")
+    (source / "Budget.xlsx").touch()
+    return source
+
+
+def test_from_the_originals_to_an_approved_copy(originals):
+    bridge = Bridge("dossier_01")
+    view = bridge.choose("source", str(originals))
+    pairs = {p["name"]: p for p in view["pairs"]}
+    assert {n: p["state"] for n, p in pairs.items()} == {
+        "Vente.txt": "none",
+        "Vide.txt": "none",
+        "Budget.xlsx": "unreadable",
+    }
+    assert pairs["Vide.txt"]["place"] == "Annexes" and pairs["Vente.txt"]["place"] == ""
+
+    assert bridge.mask_file("dossier_01", pairs["Vente.txt"]["path"]) == {}
+    assert "est vide" in bridge.mask_file("dossier_01", pairs["Vide.txt"]["path"])["refused"]
+    pair = bridge.documents()["pairs"][0]
+    assert (pair["state"], pair["document"], pair["approved"]) == ("review", "document_1", False)
+
+    # What the model saw but that is not in the text must be looked for by the person.
+    assert bridge.open("document_1")["lost"] == ["Zoé ABSENTE"]
+    bridge.approve()
+    pair = next(p for p in bridge.documents()["pairs"] if p["name"] == "Vente.txt")
+    assert (pair["state"], pair["approved"]) == ("match", True)
+
+
+def test_a_copy_being_corrected_is_not_replaced(originals):
+    bridge = Bridge("dossier_01")
+    path = bridge.choose("source", str(originals))["pairs"][-2]["path"]
+    bridge.mask_file("dossier_01", path)
+    bridge.open("document_1")
+    bridge.mask("NUMERO", "Témoin")
+    assert "corrections" in bridge.mask_file("dossier_01", path, True)["refused"]
+    bridge.undo()
+    assert bridge.mask_file("dossier_01", path, True) == {}
+    assert bridge.documents()["document"] is None  # the copy that was open is no longer that one
+
+
+def test_a_model_that_is_not_there(originals, monkeypatch):
+    def not_set():
+        raise SystemExit('LLM_MODEL is not set: run with "uv run --env-file .env".')
+
+    def fails(*_):
+        raise UnexpectedModelBehavior("Gilles ROUSSEAU")
+
+    bridge = Bridge("dossier_01")
+    path = str(originals / "Vente.txt")
+    monkeypatch.setattr(documents, "detect_with_llm", fails)
+    refused = bridge.mask_file("dossier_01", path)["refused"]
+    assert "oMLX" in refused and "ROUSSEAU" not in refused
+    bridge._agent = None
+    monkeypatch.setattr(window, "build_model", not_set)
+    assert "--env-file .env deid window" in bridge.mask_file("dossier_01", path)["refused"]
+    assert not folder.ROOT.exists()
+
+
+def test_a_new_folder_writes_nothing_before_its_originals_are_chosen(originals):
+    bridge = Bridge("dossier_01")
+    bridge.choose("source", str(originals))
+    view = bridge.new_folder("dossier_02")
+    assert (view["folder"], view["folders"]) == ("dossier_02", ["dossier_01"])
+    assert "sans espace" in bridge.new_folder("Vente Rousseau")["refused"]
+    assert "existe déjà" in bridge.new_folder("dossier_01")["refused"]
+    assert bridge.documents("dossier_01")["source"]["exists"]
+
+
+# --- Choosing a folder --------------------------------------------------------------------
+
+
+def test_browse_tells_what_can_be_chosen(originals, tmp_path):
+    bridge = Bridge("dossier_01")
+    view = bridge.browse("source", str(originals))
+    assert view["verdict"]["ok"] and "2 texte, 1 non lu" in view["verdict"]["text"]
+    assert [(f["name"], f["count"]) for f in view["folders"]] == [("Annexes", 1)]
+    bridge.choose("source", str(originals))
+    assert bridge.browse("source")["recent"][0]["name"] == "Originaux"
+    assert not bridge.browse("copies", str(originals))["verdict"]["ok"]
+    (tmp_path / "projet/.git").mkdir(parents=True)
+    line = next(f for f in bridge.browse("copies", str(tmp_path))["folders"] if f["watched"])
+    assert (line["name"], line["watched"]) == ("projet", "Git")
+    verdict = bridge.browse("copies", str(tmp_path / "projet"))["verdict"]
+    assert not verdict["ok"] and "Git" in verdict["text"]
+    assert "Git" in bridge.choose("copies", str(tmp_path / "projet"))["refused"]
+    # A path that is gone leads to the nearest folder that still exists.
+    assert bridge.browse("source", str(tmp_path / "gone/deeper"))["path"] == str(tmp_path)
+
+
+def test_search_and_new_directory(originals, tmp_path, monkeypatch):
+    bridge = Bridge("dossier_01")
+    monkeypatch.setattr(locations, "search", lambda words: [originals])
+    assert bridge.search("orig")["folders"][0]["name"] == "Originaux"
+    assert bridge.search(str(tmp_path)) == {"folders": [], "path": str(tmp_path)}
+    assert bridge.search("/nowhere/at/all")["path"] is None
+    view = bridge.new_directory("copies", str(tmp_path), "Copies")
+    assert view["path"] == str(tmp_path / "Copies") and "dossier_01" in view["verdict"]["text"]
+    for name in ("", "../x", ".cache"):
+        assert "refused" in bridge.new_directory("copies", str(tmp_path), name)
+
+
+def test_every_refusal_of_the_engine_has_a_french_sentence():
+    source = "".join(
+        (PAGE.parent / f).read_text("utf-8")
+        for f in ("folder.py", "documents.py", "review.py", "masking.py")
+    )
+    raised = re.findall(
+        r'raise (?:FolderError|ReviewError|LabelConflict|IncompleteMasking)\(\s*f?"([^"]+)"', source
+    )
+    # Those that only a command can meet, or that the page prevents.
+    elsewhere = ("nothing to restore", "this kind of file", "this label is not", "is not shown")
+    elsewhere += ("nothing to undo", "has no table", "delete it, or rename", "always stays masked")
+    left = [m for m in raised if not any(w in m for w in (*window.REFUSALS, *elsewhere))]
+    assert len(raised) > 20 and left == ["{service} watches this place"]  # four of them, above
+
+
 # --- Opening ------------------------------------------------------------------------------
 
 
 def test_nothing_to_review(tmp_path, monkeypatch):
     monkeypatch.setattr(folder, "ROOT", tmp_path / "Depersonnalisation")
-    view = Bridge().start()
+    view = Bridge().documents()
     assert (view["folder"], view["folders"], view["document"]) == ("dossier_01", [], None)
+    assert (view["source"], view["pairs"]) == (None, [])
     assert not folder.ROOT.exists()  # looking creates nothing
 
 
@@ -162,7 +298,7 @@ def test_the_first_folder_is_one_with_a_copy_to_review(dossier, tmp_path):  # no
     Folder("autre").mask_document(tmp_path / "Vente Rousseau.txt", names)
     assert Bridge()._folder.path.name == "autre"
     bridge = Bridge("autre")
-    bridge.start()
+    bridge.open("document_1")
     bridge.approve()
     assert Bridge()._folder.path.name == "dossier_01"
 
@@ -179,18 +315,18 @@ def test_the_command_opens_the_window(monkeypatch):
 
 
 def test_the_page_can_neither_load_nor_send_anything():
-    page = PAGE.read_text("utf-8")
-    assert "default-src 'none'" in page
+    page = read_page()
+    assert "default-src 'none'" in page and "const TYPES" in page and "--wine" in page
     assert not re.search(r"https?://|\bsrc=|@import|url\(|innerHTML|insertAdjacentHTML", page)
 
 
 def test_the_page_names_every_category():
-    named = re.search(r"const TYPES = \{(.+?)\}", PAGE.read_text("utf-8")).group(1)
+    named = re.search(r"const TYPES = \{(.+?)\}", read_page()).group(1)
     assert set(re.findall(r"(\w+): \"", named)) == set(get_args(Category))
 
 
 def test_the_page_calls_only_what_exists():
-    page = PAGE.read_text("utf-8")
-    called = set(re.findall(r'(?:call|change)\("(\w+)"', page))
+    page = read_page()
+    called = set(re.findall(r'(?:(?:call|change)\("|pywebview\.api\.)(\w+)', page))
     exposed = {name for name in vars(Bridge) if not name.startswith("_")}
     assert called == exposed

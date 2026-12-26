@@ -6,7 +6,7 @@ A local tool that de-identifies a document, then restores the real values in the
 
 - **Fictitious data only**, never real client data, even de-identified. The notary's professional secrecy applies (Quebec's Notaries Act, s. 14.1).
 - **Everything runs on this Mac.** The only connection is to the local oMLX server; `local_model.py` refuses any other host, and `__init__.py` turns off Pydantic AI's update check. Never add a client for a remote AI.
-- **No text, label table or register in the repository.** Processed documents go to `~/Depersonnalisation/`, outside git, Syncthing and iCloud.
+- **No text, label table or register in the repository.** Processed documents go to `~/Depersonnalisation/`, outside git, Syncthing and iCloud. Only the approved copies can go to another folder that the person chose; the code refuses one that git, Syncthing or a cloud watches.
 - **Never commit a secret**: the server key lives in `.env`, ignored by git. Never print it.
 - **Say "de-identified", never "anonymized".** The label table makes the process reversible, so the output is still personal information (Quebec's private sector privacy Act, P-39.1, ss. 12 and 23).
 - **Quote the law word for word, never from memory.** Source: the canon in the Droit vault, `~/Workspace/Obsidian/Droit/canon/legislation/`, then LégisQuébec.
@@ -26,7 +26,7 @@ uv run pytest                                                # tests, offline
 uv run ruff check . && uv run ruff format .                  # quality
 uv run --env-file .env deid mask document.docx --folder dossier_01  # .docx, .pdf, .txt or .md; writes to ~/Depersonnalisation/
 uv run deid approve document_1 --folder dossier_01           # read, correct, approve
-uv run deid window                                           # the same review, in a window
+uv run --env-file .env deid window                           # documents, masking and review, in a window
 uv run deid restore answer.md --folder dossier_01            # real values back, in restored/
 uv run python -m deid_roundtrip.evaluation [--detail]        # score, rules alone
 uv run --env-file .env python -m deid_roundtrip.evaluation --detector llm [--detail]          # rules and Qwen4

@@ -78,11 +78,14 @@
    - [x] Review a copy: both sheets side by side, mask a selection or typed words, leave a price, a place or a date readable, undo, approve. The page names what was not copied from the original (images, comments).
    - [x] Undo also removes from the table the labels that the correction had added. Otherwise the folder would go on masking these words in the next documents.
    - [x] Found by the tests of the window: a name selected where the line cuts it ("DU-⏎BOIS") left "DUBOIS" readable elsewhere. Both are now masked. Only the masking by hand changes, not the detection.
-   - [ ] Documents and folders: choose the source folder and the folder of the copies, mask several documents, tell which copies still match their original (a fingerprint of the original has to be kept).
+   - [x] Documents and folders: choose the source folder and the folder of the approved copies, mask several documents one after the other, tell which copies still match their original. A fingerprint of each original is kept in the table; an original that moved inside the source folder keeps its number. A document masked again keeps its approved copy until the new one is approved.
+   - [x] The values that the model saw but that are not in the text as written are kept in the table, and the window asks the person to look for them.
+   - [x] The model reads before the table is opened: a correction made in the meantime is no longer lost.
+   - [x] A neutral look, at Alain's request: grey and white, no serif, colour only for the real values (burgundy) and for what can leave (green).
    - [ ] Restore an answer, and mask the question typed for the AI.
    - [ ] Choose the local model. On our texts, on 2026-12-25, 100 s each: Qwen4 35B 155/155 (2 s per text), Qwen3.8 27B 67/68 (13 s), Qwen3-VL 30B 92/95 (4 s, 2 failures), Inkling 2 Mini 15/15 (60 s). The prompt was tuned with Qwen4.
    - [ ] To decide: show again a name masked by mistake. Today a name is never revealed.
-   - Known limit: the values that the model saw but that were not found in the text are only counted by `deid mask`, in the Terminal; the window does not show them yet.
+   - Known limits: a copy approved before the fingerprints says "Non suivie" until it is made again. A scanned PDF still goes through `ocr-pdf` by hand. A folder cannot be dropped on the window yet.
 
 ## It works if
 

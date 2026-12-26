@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Nothing can be loaded nor sent from this page. pywebview needs 'unsafe-eval' to answer it. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'; form-action 'none'; base-uri 'none'">
+<title>Dépersonnaliser</title>
+<style>/* style.css */</style>
+</head>
+<body data-screen="documents">
+<nav aria-label="Dossier et écrans">
+  <select id="folder" aria-label="Dossier"></select>
+  <button id="to-documents">Documents<span id="to-do"></span></button>
+  <h2>À vérifier <span id="waiting-count"></span></h2><div id="waiting" style="display: contents"></div>
+  <p class="local"><svg width="12" height="14" viewBox="0 0 13 15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="6.5" width="11" height="7.5" rx="1.5"/><path d="M3.5 6.5V4a3 3 0 0 1 6 0v2.5"/></svg>Rien ne quitte ce Mac</p>
+</nav>
+
+<main id="documents">
+  <header><h1>Documents</h1><button class="button push" id="compare">Comparer de nouveau</button><button class="button main" id="update"></button></header>
+  <div class="scroll"><div class="board">
+    <div class="row places">
+      <div class="place"><h2><i class="mark"></i>Originaux</h2><span class="path" id="source"></span><small id="source-note"></small><button class="button" id="choose-source">Changer</button></div>
+      <div class="tally" id="tally"></div>
+      <div class="place copies"><h2><i class="mark copy"></i>Copies dépersonnalisées</h2><span class="path" id="copies"></span><small><button class="link" id="show-copies">Ouvrir dans le Finder</button></small><button class="button" id="choose-copies">Changer</button></div>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="Filtrer"></div>
+    <div id="pairs"></div>
+  </div></div>
+</main>
+
+<main id="review">
+  <header>
+    <h1 id="document"></h1><span class="soft" id="document-name"></span>
+    <button class="button" id="undo" title="⌘Z">Annuler</button>
+    <div class="views" role="group" aria-label="Affichage"><button data-view="real-only" aria-pressed="false">Vraies valeurs</button><button data-view="" aria-pressed="true">Côte à côte</button><button data-view="copy-only" aria-pressed="false">Copie seule</button></div>
+  </header>
+  <div class="tabs"><div class="pair" id="tabs"></div></div>
+  <div class="desk"><div class="pair" id="sheets"></div></div>
+</main>
+<aside>
+  <section>
+    <h2>Masquer une information</h2>
+    <form class="add" id="add"><input id="words" type="text" placeholder="Écris-la, ou sélectionne-la" aria-label="Information à masquer" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><select id="type" aria-label="Type"></select><button class="button" id="add-button" disabled>Masquer</button></form>
+    <p class="soft" id="count" aria-live="polite"></p>
+  </section>
+  <section class="list" id="values"></section>
+  <section>
+    <h2>Avant d'approuver</h2>
+    <ul class="checks" id="checks"></ul>
+    <button class="button leave" id="approve" disabled>Approuver la copie</button>
+  </section>
+</aside>
+
+<div class="empty" id="approved" hidden></div>
+<div id="menu" role="dialog" hidden></div>
+<dialog id="leave"><h2>Abandonner tes corrections ?</h2><p>Elles ne sont pas encore approuvées. La copie reviendra comme avant.</p><div class="buttons"><button class="button" value="">Continuer la vérification</button><button class="button loss" value="yes">Abandonner</button></div></dialog>
+<dialog id="name"><form method="dialog"><h2></h2><p class="soft"></p><input type="text" autocomplete="off" spellcheck="false" aria-label="Nom"><div class="buttons"><button class="button" value="" formnovalidate>Fermer</button><button class="button main" value="yes">Créer</button></div></form></dialog>
+<dialog id="chooser" aria-labelledby="chooser-title">
+  <div class="shortcuts" id="shortcuts"></div>
+  <div class="browser">
+    <h2 id="chooser-title"></h2>
+    <input type="search" id="look-for" autofocus placeholder="Cherche un dossier par son nom, ou colle un chemin" aria-label="Chercher un dossier" autocomplete="off" spellcheck="false">
+    <div class="crumbs" id="crumbs"></div>
+    <div class="folders" id="folders"></div>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+    <div class="buttons"><button class="button" id="finder">Ouvrir le Finder</button><button class="button" id="new-directory">Nouveau dossier</button><button class="button main" id="choose">Choisir ce dossier</button><button class="button" id="close-chooser">Fermer</button></div>
+  </div>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<script>/* script.js */</script>
+</body>
+</html>

@@ -153,7 +153,10 @@ class Review:
         """One line in the register, then the copy moves to the approved ones."""
         if not self.file.exists() or self.file.read_text(encoding="utf-8") != self._on_disk:
             raise ReviewError("the file changed during the review: quit and start again")
-        self.folder.approved.mkdir(mode=0o700, exist_ok=True)
+        if chosen := self.folder.read_table().copies:
+            self.folder.check_copies(Path(chosen))  # Git or a cloud may watch it since
+        directory = self.folder.approved
+        directory.mkdir(mode=0o700, exist_ok=True)
         line = {
             "document": self.document,
             "approved_at": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -163,7 +166,7 @@ class Review:
             "sha256": hashlib.sha256(self.text.encode()).hexdigest(),  # of the approved copy
         }
         append_private(self.folder.register_file, json.dumps(line, ensure_ascii=False))
-        approved = self.folder.approved / self.file.name
+        approved = directory / self.file.name
         write_private(approved, self.text)
         self.file.unlink()
         return approved

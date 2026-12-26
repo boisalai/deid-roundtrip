@@ -17,10 +17,11 @@ from typing import get_args
 
 from pydantic_ai.exceptions import AgentRunError
 
+from deid_roundtrip.documents import mask_with_model
 from deid_roundtrip.folder import Folder, FolderError
-from deid_roundtrip.llm_detector import create_masking_agent, detect_with_llm
+from deid_roundtrip.llm_detector import create_masking_agent
 from deid_roundtrip.local_model import build_model
-from deid_roundtrip.masking import Category, Entity, IncompleteMasking, LabelConflict
+from deid_roundtrip.masking import Category, IncompleteMasking, LabelConflict
 from deid_roundtrip.review import Review, ReviewError
 from deid_roundtrip.window import show_window
 
@@ -34,15 +35,8 @@ quit                    leave without approving; your corrections are lost"""
 
 def mask_command(document: Path, folder: str) -> None:
     agent = create_masking_agent(build_model())
-    lost: list[tuple[str, str]] = []
-
-    def detector(text: str) -> list[Entity]:
-        detection = detect_with_llm(text, agent)
-        lost.extend(detection.lost())
-        return detection.entities
-
     print("The local model is reading the document…", file=sys.stderr)
-    copy = Folder(folder).mask_document(document, detector)
+    copy, lost = mask_with_model(Folder(folder), document, agent)
     counts = Counter(e.category for e in copy.masked.entities)
     detail = ", ".join(f"{category} {n}" for category, n in counts.most_common())
     print(f"Copy to review: {copy.path}")

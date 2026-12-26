@@ -7,7 +7,7 @@ import pytest
 from pydantic_ai.exceptions import ModelConnectionError
 from pydantic_ai.models.test import TestModel
 
-from deid_roundtrip import cli, folder
+from deid_roundtrip import cli, documents, folder
 from deid_roundtrip.folder import Folder
 from deid_roundtrip.masking import Entity, IncompleteMasking, Labels, restore
 
@@ -87,7 +87,7 @@ def test_nothing_is_written_when_the_model_fails(deed, monkeypatch):
     def fails(text, agent):
         raise ModelConnectionError("model", f"could not send: {text}")
 
-    monkeypatch.setattr(cli, "detect_with_llm", fails)
+    monkeypatch.setattr(documents, "detect_with_llm", fails)
     with pytest.raises(SystemExit) as stop:
         cli.main(["mask", str(deed), "--folder", "dossier_01"])
     assert "Nothing was written" in str(stop.value) and "ROUSSEAU" not in str(stop.value)

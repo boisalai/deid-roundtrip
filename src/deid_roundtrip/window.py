@@ -1,34 +1,84 @@
-"""The review of a copy in a window: the same corrections and the same approval as `deid approve`.
+"""The window: which documents still match their copy, and the review of each copy.
 
-The page (window.html) shows; `Review` decides. pywebview gives the page to the system's own web
-view and opens no network port. The page loads nothing, and its security policy forbids it to: the
-real values it shows stay on this machine.
+The page (folder page/) shows; `Folder`, `compare` and `Review` decide. pywebview gives the page to
+the system's own web view and opens no network port. The page loads nothing, and its security
+policy forbids it to: the real values it shows stay on this machine.
 """
 
 import re
 import subprocess
+from collections import Counter
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from functools import wraps
 from pathlib import Path
-from threading import RLock
+
+from pydantic_ai.exceptions import AgentRunError
 
 from deid_roundtrip import folder as disk
-from deid_roundtrip.folder import Folder, FolderError, read_document
-from deid_roundtrip.masking import LABEL, Category, LabelEntry, detect
+from deid_roundtrip import locations
+from deid_roundtrip.documents import compare, files_in, mask_with_model
+from deid_roundtrip.folder import TABLE_LOCK, Folder, FolderError, read_document
+from deid_roundtrip.llm_detector import create_masking_agent
+from deid_roundtrip.local_model import build_model
+from deid_roundtrip.masking import (
+    LABEL,
+    Category,
+    IncompleteMasking,
+    LabelConflict,
+    LabelEntry,
+    detect,
+)
 from deid_roundtrip.review import REVEALABLE, Review, ReviewError
 from deid_roundtrip.word import LIST_NUMBERS
 
-PAGE = Path(__file__).with_name("window.html")
+PAGE = Path(__file__).with_name("page")
 TITLE = "Dépersonnaliser"
 
-# The engine speaks English, the page speaks French.
+# The engine speaks English, the page speaks French. A few words are enough to tell; the first
+# line that fits counts.
 REFUSALS = {
+    # review
     "this passage is not in the copy": "Ces mots ne sont pas dans la copie, ou sont déjà masqués.",
     "the passage contains a label": "Une partie est déjà masquée. Sélectionne seulement le reste.",
     "the file changed during the review": (
         "La copie a changé sur le disque depuis son ouverture. Rouvre-la avant de l'approuver."
     ),
     "no copy": "Cette copie n'attend plus de vérification.",
+    # masking
+    "this file holds no text": "Aucun texte dans ce fichier.",
+    "this file is empty": "Ce fichier est vide.",
+    "this file is not in UTF-8": "Ce fichier n'est pas en UTF-8. Enregistre-le dans ce format.",
+    "cannot read this file: it holds no text": (
+        "Ce PDF ne contient que des images. Lis-le d'abord avec ocr-pdf."
+    ),
+    "cannot read this file": "Ce fichier est abîmé, protégé, ou dans un vieux format.",
+    "the text already contains": "Ce document contient déjà une étiquette. Rien n'a été écrit.",
+    "a value of category": "Une valeur repérée restait lisible. Rien n'a été écrit.",
+    "a spelled-out number": "Un numéro écrit en lettres restait lisible. Rien n'a été écrit.",
+    "LLM_MODEL is not set": (
+        "Le modèle local n'est pas réglé. Ferme la fenêtre, puis lance : "
+        "uv run --env-file .env deid window"
+    ),
+    "Refused: the detector": "Refusé : le modèle doit tourner sur ce Mac.",
+    # folders
+    "already exists: delete it": "Ce document a déjà une copie.",
+    "is damaged": "La table de ce dossier est abîmée. Rien n'a été changé.",
+    "a folder name holds only": "Seulement des lettres, des chiffres et des tirets, sans espace.",
+    "this folder does not exist": "Ce dossier n'existe pas ou plus.",
+    "this folder holds more than": (
+        "Ce dossier contient plus de 1 000 fichiers. Choisis un dossier plus précis."
+    ),
+    "this folder holds copies or tables": (
+        "Cet endroit contient des copies ou des tables. Choisis celui de tes documents d'origine."
+    ),
+    "iCloud watches": "Refusé : iCloud enverrait les copies chez Apple.",
+    "a cloud watches": "Refusé : ce dossier est copié dans un nuage.",
+    "Syncthing watches": "Refusé : Syncthing enverrait les copies sur un autre appareil.",
+    "Git watches": "Refusé : Git suit ce dossier, et un commit pourrait publier les copies.",
+    "this place belongs to another": "Refusé : cet endroit appartient à un autre dossier.",
+    "the copies cannot be among": "Refusé : les copies ne vont pas parmi les originaux.",
+    "this place already holds copies": "Refusé : cet endroit contient déjà des copies du même nom.",
 }
 LEFT_OUT = {
     LIST_NUMBERS: "Numéros de liste remplacés par un tiret",
@@ -46,18 +96,33 @@ LEFT_OUT = {
 LOOKS_LIKE_AN_ADDRESS = re.compile(r"\d+\w?,? [^\W\d]")
 
 
+WATCHERS = {
+    locations.ICLOUD: "iCloud",
+    locations.CLOUD: "un nuage",
+    locations.SYNCTHING: "Syncthing",
+    locations.GIT: "Git",
+}
+KINDS = {".docx": "Word", ".pdf": "PDF", ".txt": "texte", ".md": "texte"}
+
+
+def french(error: BaseException) -> str:
+    if isinstance(error, AgentRunError):  # its message may quote the document
+        return "Le modèle local n'a pas répondu. Ouvre oMLX, puis recommence."
+    known = (sentence for words, sentence in REFUSALS.items() if words in str(error))
+    return next(known, f"Refusé : {error}.")
+
+
 def answers(action: Callable) -> Callable:
     """One action at a time, although pywebview runs each call in its own thread; a refusal
     becomes a sentence for the page."""
 
     @wraps(action)
-    def run(self: "Bridge", *args: str) -> dict:
-        with self._lock:
+    def run(self: "Bridge", *args) -> dict:
+        with TABLE_LOCK:
             try:
                 return action(self, *args)
             except (ReviewError, FolderError) as error:
-                known = (fr for en, fr in REFUSALS.items() if str(error).startswith(en))
-                return {"refused": next(known, f"Refusé : {error}.")}
+                return {"refused": french(error)}
             finally:
                 if self._window:  # closing the window would lose the corrections: it asks first
                     self._window.confirm_close = bool(self._review and self._review.corrected)
@@ -69,26 +134,216 @@ class Bridge:
     """What the page can call. pywebview exposes every public name: the rest starts with "_"."""
 
     def __init__(self, folder: str | None = None) -> None:
-        self._lock = RLock()
         self._window = None
         self._review: Review | None = None
         self._left_out: dict[str, int] = {}
+        # One thread: the model reads one document at a time, its answers change otherwise.
+        self._model = ThreadPoolExecutor(max_workers=1)
+        self._agent = None
         self._folder = Folder(folder) if folder else self._first_folder()
 
-    @answers
-    def start(self) -> dict:
-        waiting = self._waiting()
-        return self.open(self._folder.path.name, waiting[0]) if waiting else self._view()
+    # --- Documents ---------------------------------------------------------------------------
 
     @answers
-    def open(self, folder: str, document: str = "") -> dict:
-        """Another folder, or another copy. The corrections that were not approved are lost."""
-        self._drop_corrections()
-        self._folder, self._review = Folder(folder), None
-        document = document or next(iter(self._waiting()), "")
-        if document:
-            self._review = Review(self._folder, document)
-            self._left_out = self._read_left_out()
+    def documents(self, folder: str = "") -> dict:
+        """Every original facing its copy, compared again with what is on the disk."""
+        if folder and folder != self._folder.path.name:
+            chosen = Folder(folder)
+            self._leave()
+            self._folder = chosen
+        table = self._folder.read_table()
+        source, copies = table.source, self._folder.approved
+        view = self._view() | {
+            "source": None,
+            "copies": {"shown": shown(copies), "usual": not table.copies},
+            "pairs": [],
+            "problem": None,
+        }
+        if source:
+            view["source"] = {"shown": shown(Path(source)), "exists": Path(source).is_dir()}
+        try:
+            view["pairs"] = [self._pair(p, source) for p in compare(self._folder)]
+        except FolderError as error:
+            view["problem"] = french(error)
+        return view
+
+    def mask_file(self, folder: str, path: str, again: bool = False) -> dict:
+        """Long: without the lock, so that the person can go on reviewing in the meantime."""
+        with TABLE_LOCK:
+            review = self._review
+            name = Folder(folder).read_table().name_of(path)
+            if review and (review.folder.path.name, review.document) == (folder, name):
+                if review.corrected:
+                    return {"refused": "Approuve ou annule d'abord tes corrections."}
+                self._review = None
+        try:
+            self._model.submit(self._mask, folder, Path(path), again).result()
+        except (
+            FolderError,
+            LabelConflict,
+            IncompleteMasking,
+            AgentRunError,
+            SystemExit,
+        ) as error:
+            return {"refused": french(error)}
+        return {}
+
+    def _mask(self, folder: str, path: Path, again: bool) -> None:
+        if self._agent is None:
+            self._agent = create_masking_agent(build_model())
+        mask_with_model(Folder(folder), path, self._agent, again)
+
+    @answers
+    def show(self, document: str = "") -> dict:
+        """The approved copy, or their folder, in the Finder."""
+        directory = self._folder.approved
+        copy = directory / f"{document}.txt"
+        if document and copy.exists():
+            subprocess.run(["open", "-R", str(copy)], check=False)
+        elif directory.is_dir():
+            subprocess.run(["open", str(directory)], check=False)
+        else:
+            return {"refused": "Aucune copie approuvée pour l'instant."}
+        return {}
+
+    @staticmethod
+    def _pair(pair, source: str | None) -> dict:
+        original, inside = pair.original, source and Path(source) in pair.original.parents
+        parent = original.parent.relative_to(source) if inside else shown(original.parent)
+        return {
+            "state": pair.state,
+            "path": str(original),
+            "name": original.name,
+            "place": "" if str(parent) == "." else str(parent),
+            "changed_at": time_of(original),
+            "document": pair.document,
+            "copied_at": time_of(pair.copy) if pair.copy else None,
+            "approved": bool(pair.copy) and pair.copy.parent.name != "to_review",
+        }
+
+    # --- Choosing a folder -------------------------------------------------------------------
+
+    @answers
+    def browse(self, purpose: str, path: str = "") -> dict:
+        """A folder of this Mac: what it holds, and if it can be chosen."""
+        table = self._folder.read_table()
+        current = table.source if purpose == "source" else str(self._folder.approved)
+        directory = Path(path or current or Path.home()).expanduser()
+        while not directory.is_dir():
+            directory = directory.parent
+        watched = locations.watcher(directory)
+        home = Path.home()
+        parents = [p for p in (directory, *directory.parents) if p == home or home in p.parents]
+        recent = {t.source if purpose == "source" else t.copies for t in self._tables()}
+        return {
+            "path": str(directory),
+            "crumbs": [
+                {"name": "Départ" if p == home else p.name or "/", "path": str(p)}
+                for p in reversed(parents or [directory, *directory.parents])
+            ],
+            "folders": [
+                self._line(p, watched or locations.own_watcher(p))
+                for p in locations.subfolders(directory)
+            ],
+            "recent": [
+                {"name": Path(p).name, "path": p}
+                for p in sorted(filter(None, recent))
+                if Path(p).is_dir()
+            ],
+            "verdict": self._verdict(purpose, directory, watched),
+        }
+
+    @answers
+    def search(self, words: str) -> dict:
+        """Folders found by name, or the one whose path was typed."""
+        typed = Path(words.strip()).expanduser()
+        if words.strip().startswith(("/", "~")):
+            return {"folders": [], "path": str(typed) if typed.is_dir() else None}
+        found = [self._line(p, locations.watcher(p)) for p in locations.search(words)]
+        return {"folders": found, "path": None}
+
+    @answers
+    def new_directory(self, purpose: str, parent: str, name: str) -> dict:
+        name = name.strip()
+        if not name or "/" in name or name.startswith("."):
+            return {"refused": "Ce nom ne convient pas : ni « / », ni point au début."}
+        directory = Path(parent) / name
+        try:
+            directory.mkdir(mode=0o700, exist_ok=True)
+        except OSError:
+            return {"refused": "Impossible de créer un dossier à cet endroit."}
+        return self.browse(purpose, str(directory))
+
+    def ask_the_finder(self, purpose: str, path: str) -> dict:
+        """The usual dialog of macOS. Without the lock: it can stay open for long."""
+        import webview
+
+        chosen = self._window.create_file_dialog(webview.FileDialog.FOLDER, directory=path)
+        return self.browse(purpose, chosen[0]) if chosen else {}
+
+    @answers
+    def choose(self, purpose: str, path: str) -> dict:
+        if purpose == "source":
+            self._folder.set_source(Path(path))
+        else:
+            self._folder.set_copies(Path(path))
+        return self.documents()
+
+    @answers
+    def new_folder(self, name: str) -> dict:
+        """A new, empty folder of the tool; nothing is written before its originals are chosen."""
+        chosen = Folder(name.strip())
+        if chosen.path.name in self._names():
+            return {"refused": "Ce dossier existe déjà."}
+        self._leave()
+        self._folder = chosen
+        return self.documents()
+
+    def _verdict(self, purpose: str, directory: Path, watched: str | None) -> dict:
+        try:
+            if purpose == "copies":
+                chosen = self._folder.check_copies(directory)
+                place = (
+                    chosen / self._folder.path.name if chosen else self._folder.path / "approved"
+                )
+                text = f"Les copies approuvées iront dans {shown(place)}. Elles restent sur ce Mac."
+                return {"ok": True, "text": text}
+            self._folder.check_source(directory)
+            files = files_in(directory)
+        except FolderError as error:
+            return {"ok": False, "text": french(error)}
+        if not files:
+            return {"ok": True, "text": "Aucun fichier à cet endroit pour l'instant."}
+        kinds = Counter(KINDS.get(f.suffix.lower(), "non lu") for f in files)
+        text = ", ".join(f"{n} {kind}" for kind, n in kinds.most_common())
+        text += ", sous-dossiers compris. Les originaux ne sont jamais modifiés."
+        if watched:
+            name = WATCHERS[watched]
+            text += f" À savoir : ces originaux sont déjà suivis par {name}."
+        return {"ok": True, "text": text}
+
+    @staticmethod
+    def _line(directory: Path, watched: str | None) -> dict:
+        try:
+            count = sum(p.suffix.lower() in KINDS for p in directory.iterdir() if p.is_file())
+        except OSError:
+            count = 0
+        return {
+            "name": directory.name,
+            "path": str(directory),
+            "shown": shown(directory),
+            "count": count,
+            "watched": WATCHERS.get(watched),
+        }
+
+    # --- Review ------------------------------------------------------------------------------
+
+    @answers
+    def open(self, document: str) -> dict:
+        """Another copy. The corrections that were not approved are lost."""
+        self._leave()
+        self._review = Review(self._folder, document)
+        self._left_out = self._read_left_out()
         return self._view()
 
     @answers
@@ -131,14 +386,11 @@ class Bridge:
         subprocess.run(["open", str(original)], check=False)
         return {}
 
-    @answers
-    def show_approved(self) -> dict:
-        subprocess.run(["open", str(self._folder.approved)], check=False)
-        return {}
-
-    def _drop_corrections(self) -> None:
+    def _leave(self) -> None:
+        """Closes the copy: what was not approved is taken back, in the table too."""
         while self._review and self._review.corrected:
             self._review.undo()
+        self._review = None
 
     def _open(self) -> Review:
         if self._review is None:
@@ -148,6 +400,9 @@ class Bridge:
     @staticmethod
     def _names() -> list[str]:
         return sorted(p.parent.name for p in disk.ROOT.glob("*/table.json"))
+
+    def _tables(self) -> list[disk.Table]:
+        return [Folder(name).read_table() for name in self._names()]
 
     def _first_folder(self) -> Folder:
         """The first folder with a copy to review, or the first one, or an empty new one."""
@@ -183,16 +438,29 @@ class Bridge:
         }
         if not self._review:
             return view
-        original, labels = self._original(), self._folder.read_table().labels
+        original, table = self._original(), self._folder.read_table()
+        labels = table.labels
         return view | {
             "document": self._review.document,
             "original": original.name if original and original.exists() else None,
             "left_out": self._left_out,
+            "lost": [value for _, value in table.lost.get(self._review.document, [])],
             "corrected": self._review.corrected,
             "lines": [pieces(line, labels) for line in self._review.text.split("\n")],
             "values": values(LABEL.findall(self._review.text), labels),
             "readable": values(self._review.revealed, labels),
         }
+
+
+def shown(path: Path) -> str:
+    """A path as people read it: "~/Documents"."""
+    home = Path.home()
+    return f"~/{path.relative_to(home)}" if home in path.parents else str(path)
+
+
+def time_of(path: Path) -> float | None:
+    """In milliseconds, as JavaScript counts."""
+    return path.stat().st_mtime * 1000 if path.exists() else None
 
 
 def suggest(passage: str) -> Category:
@@ -251,19 +519,28 @@ def values(names: list[str], labels: dict[str, LabelEntry]) -> list[dict]:
     return list(found.values())
 
 
+def read_page() -> str:
+    """One document: a page given as text cannot ask for its style nor its script."""
+    page, style, script = (
+        (PAGE / name).read_text(encoding="utf-8")
+        for name in ("index.html", "style.css", "script.js")
+    )
+    return page.replace("/* style.css */", style).replace("/* script.js */", script)
+
+
 def show_window(folder: str | None = None) -> None:
     import webview  # here, so that the other commands do not load the system's interface
 
     bridge = Bridge(folder)
     bridge._window = webview.create_window(
         TITLE,
-        html=PAGE.read_text(encoding="utf-8"),
+        html=read_page(),
         js_api=bridge,
         width=1360,
         height=860,
         min_size=(1120, 640),
         text_select=True,
-        background_color="#f8f4ec",
+        background_color="#f4f5f6",
         localization={
             "global.quitConfirmation": "Tes corrections ne sont pas approuvées. Les abandonner ?",
             "global.quit": "Abandonner",
@@ -283,4 +560,4 @@ def show_window(folder: str | None = None) -> None:
         },
     )
     webview.start()  # private mode, no HTTP server: both are pywebview's defaults
-    bridge._drop_corrections()
+    bridge._leave()
