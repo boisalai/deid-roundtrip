@@ -320,14 +320,11 @@ class Bridge:
         return {}
 
     @answers
-    def show_folder(self, which: str) -> dict:
-        """The originals, or what the tool keeps for them, in the Finder."""
-        origin = which == "source"
-        directory = self._place_of(self._folder.read_table()) if origin else self._folder.path
+    def show_originals(self) -> dict:
+        """Their folder, in the Finder."""
+        directory = self._place_of(self._folder.read_table())
         if not directory or not directory.is_dir():
-            if origin:
-                return {"refused": say("Ce dossier est introuvable.")}
-            return {"refused": say("Rien n'est encore rangé à cet endroit.")}
+            return {"refused": say("Ce dossier est introuvable.")}
         subprocess.run(["open", str(directory)], check=False)
         return {}
 
@@ -349,10 +346,16 @@ class Bridge:
     # --- Choosing a folder -------------------------------------------------------------------
 
     @answers
-    def browse(self, purpose: str, path: str = "") -> dict:
-        """A folder of this Mac: what it holds, and if it can be chosen."""
-        table = self._folder.read_table()
-        current = table.source if purpose == "source" else str(self._folder.approved)
+    def browse(self, purpose: str, path: str = "", draft: dict | None = None) -> dict:
+        """A folder of this Mac: what it holds, and if it can be chosen. `draft`: the name and
+        the places already chosen for a new folder of the tool; nothing is written yet."""
+        folder = Folder(draft["name"].strip()) if draft else self._folder
+        if draft and draft[purpose]:
+            current = draft[purpose]
+        elif purpose == "source":
+            current = self._place_of(folder.read_table())
+        else:
+            current = folder.read_table().copies or folder.approved
         directory = Path(path or current or Path.home()).expanduser()
         while not directory.is_dir():
             directory = directory.parent
@@ -362,6 +365,7 @@ class Bridge:
         recent = {t.source if purpose == "source" else t.copies for t in self._tables()}
         return {
             "path": str(directory),
+            "shown": shown(directory),
             "crumbs": [
                 {"name": say("Départ") if p == home else p.name or "/", "path": str(p)}
                 for p in reversed(parents or [directory, *directory.parents])
@@ -375,7 +379,7 @@ class Bridge:
                 for p in sorted(filter(None, recent))
                 if Path(p).is_dir()
             ],
-            "verdict": self._verdict(purpose, directory, watched),
+            "verdict": self._verdict(purpose, directory, watched, folder, draft or {}),
         }
 
     @answers
@@ -388,7 +392,9 @@ class Bridge:
         return {"folders": found, "path": None}
 
     @answers
-    def new_directory(self, purpose: str, parent: str, name: str) -> dict:
+    def new_directory(
+        self, purpose: str, parent: str, name: str, draft: dict | None = None
+    ) -> dict:
         name = name.strip()
         if not name or "/" in name or name.startswith("."):
             return {"refused": say("Ce nom ne convient pas : ni « / », ni point au début.")}
@@ -397,14 +403,14 @@ class Bridge:
             directory.mkdir(mode=0o700, exist_ok=True)
         except OSError:
             return {"refused": say("Impossible de créer un dossier à cet endroit.")}
-        return self.browse(purpose, str(directory))
+        return self.browse(purpose, str(directory), draft)
 
-    def ask_the_finder(self, purpose: str, path: str) -> dict:
+    def ask_the_finder(self, purpose: str, path: str, draft: dict | None = None) -> dict:
         """The usual dialog of macOS. Without the lock: it can stay open for long."""
         import webview
 
         chosen = self._window.create_file_dialog(webview.FileDialog.FOLDER, directory=path)
-        return self.browse(purpose, chosen[0]) if chosen else {}
+        return self.browse(purpose, chosen[0], draft) if chosen else {}
 
     @answers
     def choose(self, purpose: str, path: str) -> dict:
@@ -415,25 +421,35 @@ class Bridge:
         return self.documents()
 
     @answers
-    def new_folder(self, name: str) -> dict:
-        """A new, empty folder of the tool; nothing is written before its originals are chosen."""
+    def new_folder(self, name: str, source: str, copies: str) -> dict:
+        """A new folder of the tool, with its two places. Everything is checked before anything
+        is written; no `copies` means their usual place."""
         chosen = Folder(name.strip())
-        if chosen.path.name in self._names():
+        if chosen.table_file.exists():
             return {"refused": say("Ce dossier existe déjà.")}
+        elsewhere = Path(copies) if copies else None
+        originals = chosen.check_source(Path(source))
+        place = chosen.check_copies(elsewhere, originals) if elsewhere else None
+        if documents_in(place / chosen.path.name if place else chosen.approved):
+            raise FolderError("this place already holds copies with the same names")
         self._leave()
+        if place:
+            chosen.set_copies(place)
+        chosen.set_source(originals)
         self._folder = chosen
         return self.documents()
 
-    def _verdict(self, purpose: str, directory: Path, watched: str | None) -> dict:
+    def _verdict(
+        self, purpose: str, directory: Path, watched: str | None, folder: Folder, draft: dict
+    ) -> dict:
+        source, copies = (Path(p) if (p := draft.get(k)) else None for k in ("source", "copies"))
         try:
             if purpose == "copies":
-                chosen = self._folder.check_copies(directory)
-                place = (
-                    chosen / self._folder.path.name if chosen else self._folder.path / "approved"
-                )
+                chosen = folder.check_copies(directory, source)
+                place = chosen / folder.path.name if chosen else folder.path / "approved"
                 text = "Les copies approuvées iront dans {place}. Elles restent sur ce Mac."
-                return {"ok": True, "text": say(text, place=shown(place))}
-            self._folder.check_source(directory)
+                return {"ok": True, "text": say(text, place=shown(place)), "usual": not chosen}
+            folder.check_source(directory, copies)
             files = files_in(directory)
         except FolderError as error:
             return {"ok": False, "text": sentence(error)}
@@ -674,7 +690,7 @@ class Bridge:
         view = {
             "folders": self._names(),
             "folder": self._folder.path.name,
-            "place": shown(self._folder.path),
+            "root": shown(disk.ROOT),
             "originals": {name: self._originals_of(name) for name in self._names()},
             "origin": shown(origin) if origin else None,
             "waiting": self._waiting(),

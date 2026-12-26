@@ -23,7 +23,7 @@ async function call(name, ...args) {
   let answer;
   try { answer = await window.pywebview.api[name](...args); }
   catch { notify(say("L'action a échoué. Rien n'a été approuvé.")); return null; }
-  if (answer?.refused) { notify(answer.refused); return null; }
+  if (answer?.refused) { if (draft && !$("#chooser").open) drawDraft(answer.refused); else notify(answer.refused); return null; } // on the sheet of a new folder: the notice would be behind it
   return answer;
 }
 async function change(name, ...args) {
@@ -36,9 +36,11 @@ const attribute = (e, name, on) => on ? e.setAttribute(name, "true") : e.removeA
 /* --- Both screens --- */
 const screen = () => document.body.dataset.screen;
 const nameOf = document => state.pairs.find(p => p.document === document)?.name ?? "";
+const cut = path => path.split(/(?<=\/)/).flatMap(part => [part, el("wbr")]); // a long path breaks after a slash
+const whereFrom = () => state.origin ?? say(state.pairs.length ? "Plusieurs dossiers" : "Aucun dossier choisi");
 function draw() {
   $("#folder").replaceChildren(...[...new Set([state.folder, ...state.folders])].sort().map(f => el("option", { textContent: state.originals[f] ? `${f} (${state.originals[f]})` : f, value: f, selected: f === state.folder })), el("option", { textContent: say(NEW_FOLDER), value: "" }));
-  $("#case").replaceChildren(...[["Contient", !state.source && state.originals[state.folder], "documents"], ["Originaux", state.origin, "source"], ["Rangé dans", state.place, "tool"]].filter(([, path]) => path).map(([name, path, which]) => el("button", which === "documents" ? { onclick: () => $("[data-to=documents]").click() } : { title: say("Ouvrir dans le Finder"), onclick: () => call("show_folder", which) }, el("small", { textContent: say(name) }), ...path.split(/(?<=\/)/).flatMap(part => [part, el("wbr")]))));
+  $("#case").replaceChildren(...[["Contient", !state.source && state.originals[state.folder], () => $("[data-to=documents]").click()], ["Originaux", whereFrom(), () => openChooser("source"), "mark"], ["Copies dépersonnalisées", state.copies?.shown, () => openChooser("copies"), "mark copy"]].filter(([, path]) => path).map(([name, path, onclick, mark]) => el("button", { onclick, title: mark ? say("Changer cet endroit") : "" }, el("small", {}, mark ? el("i", { className: mark }) : null, say(name)), ...cut(path))));
   $("#waiting-count").textContent = state.waiting.length || "";
   $("#waiting").replaceChildren(...(state.waiting.length ? state.waiting.map(d => { const b = el("button", { className: "copy", title: nameOf(d), onclick: () => (d === state.document && screen() === "review") || review(d) }, d, el("small", { textContent: nameOf(d) })); attribute(b, "aria-current", d === state.document && screen() === "review"); return b; }) : [el("p", { className: "soft", textContent: say("Aucune copie") })]));
   $$("[data-to]").forEach(b => attribute(b, "aria-current", screen() === b.dataset.to));
@@ -62,7 +64,8 @@ function drawDocuments() {
   const { pairs, source, copies } = state, n = toDo().length, count = s => pairs.filter(p => p.state === s).length, known = pairs.length - count("unreadable");
   $("#to-do").textContent = n || "";
   $("#update").textContent = n ? say("Masquer {documents}", { documents: plural(n, "document", "documents") }) : say([...jobs.values()].some(j => j.state) ? "Masquage en cours…" : "Tout est à jour"); $("#update").disabled = !n; $("#update").hidden = !known;
-  $("#source").textContent = source?.shown ?? say("Aucun dossier choisi"); $("#source-note").textContent = say(!source ? "Il n'est que lu, jamais modifié." : source.exists ? "Lecture seule" : "Ce dossier est introuvable."); $("#choose-source").textContent = say(source ? "Changer" : "Choisir"); $("#choose-source").classList.toggle("main", !source);
+  const nothing = !state.origin && !pairs.length && !state.problem; // then one button is enough, in the middle
+  $("#source").textContent = whereFrom(); $("#source-note").textContent = say(nothing ? "Il n'est que lu, jamais modifié." : !source ? "Seulement les documents déjà masqués." : source.exists ? "Lecture seule." : "Ce dossier est introuvable."); $("#choose-source").hidden = nothing; $("#show-source").hidden = !state.origin || source?.exists === false;
   $("#copies").textContent = copies?.shown ?? "";
   $("#tally").replaceChildren(...(known ? [el("b", { textContent: say("{n} sur {total}", { n: count("match"), total: known }) }), el("span", { className: "soft", textContent: say(count("match") > 1 ? "concordent" : "concorde") })] : []));
   const states = Object.keys(STATES).filter(count); if (filter && !states.includes(filter)) filter = "";
@@ -101,7 +104,7 @@ async function maskAll(pairs) { // one after the other: the model gives other an
 const compare = () => change("documents");
 $("#update").onclick = () => maskAll(toDo());
 $("#compare").onclick = async () => { if (await compare()) notify(say("Chaque original et chaque copie ont été relus.")); };
-$("#show-copies").onclick = () => call("show");
+$("#show-copies").onclick = () => call("show"); $("#show-source").onclick = () => call("show_originals");
 const to = name => { close(); show(name); return compare(); };
 $$("[data-to]").forEach(b => b.onclick = async () => { await to(b.dataset.to); if (b.dataset.to === "ask") { drawQuestion(); $("#question").focus(); } if (b.dataset.to === "restore") $("#answer").focus(); if (b.dataset.to === "model") listModels(); });
 addEventListener("focus", () => { if (screen() === "documents" && state.folder && !running && !$("dialog[open]")) compare(); }); // a file may have changed in Word
@@ -110,9 +113,25 @@ async function go(folder) {
   close(); $("#folder").value = state.folder;
   if (state.corrected && !(await confirmLeaving())) return;
   if (folder) { filter = ""; show("documents"); if (await change("documents", folder)) forget(); return; }
-  const name = await askName(say("Nouveau dossier"), say("Donne-lui un nom clair, comme « vente-tremblay ». Il sera rangé dans {place}. Tous ses documents partageront les mêmes étiquettes.", { place: state.place.replace(/\/[^/]*$/, "") }), nextName());
-  if (name) { filter = ""; show("documents"); if (await change("new_folder", name)) { forget(); openChooser("source"); } }
+  draft = { name: nextName(), source: null, copies: null }; $("#new-name").value = draft.name; drawDraft(); $("#new-folder").showModal(); $("#new-name").select();
 }
+/* A new folder: its name and its two places, on one sheet. Nothing is written before "Créer". */
+let draft = null; // the places hold what the chooser said of them
+const drafted = () => draft && { name: draft.name, source: draft.source?.path ?? "", copies: draft.copies?.path ?? "" };
+function drawDraft(refusal = "") {
+  const { name, source, copies } = draft, folder = name.trim() || "…";
+  $("#new-source").replaceChildren(...cut(source?.shown ?? say("Aucun dossier choisi"))); $("#new-source-note").textContent = source?.text ?? say("Il n'est que lu, jamais modifié.");
+  $("#new-copies").replaceChildren(...cut(copies && !copies.usual ? `${copies.shown}/${folder}` : `${state.root}/${folder}/approved`));
+  $("#new-refusal").textContent = refusal; $("#create").disabled = !source || !name.trim();
+}
+$("#new-name").oninput = e => { draft.name = e.target.value; drawDraft(); };
+$("#new-name").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#create").click(); } };
+$("#new-choose-source").onclick = () => openChooser("source"); $("#new-choose-copies").onclick = () => openChooser("copies");
+$("#new-folder").onclose = () => { draft = null; };
+$("#create").onclick = async () => {
+  const { name, source, copies } = drafted(); if (!(await change("new_folder", name, source, copies))) return;
+  $("#new-folder").close(); filter = ""; show("documents"); draw(); forget();
+};
 const nextName = () => { let n = 1; while (state.folders.includes(`dossier_${String(n).padStart(2, "0")}`)) n++; return `dossier_${String(n).padStart(2, "0")}`; };
 $("#folder").onchange = e => go(e.target.value);
 function answerOf(dialog) { dialog.returnValue = ""; dialog.showModal(); return new Promise(done => { dialog.onclose = () => done(dialog.returnValue === "yes"); }); }
@@ -123,8 +142,8 @@ $("#name input").onkeydown = e => { if (e.key === "Enter") { e.preventDefault();
 
 /* --- Choosing a folder of this Mac --- */
 let purpose = "source", here = null;
-async function openChooser(what, path = "") { purpose = what; $("#look-for").value = ""; const answer = await call("browse", purpose, path); if (!answer) return; $("#chooser-title").textContent = say(what === "source" ? "Où sont les originaux ?" : "Où mettre les copies approuvées ?"); enter(answer); if (!$("#chooser").open) $("#chooser").showModal(); }
-const visit = async path => { const answer = await call("browse", purpose, path); if (answer) { $("#look-for").value = ""; enter(answer); } };
+async function openChooser(what, path = "") { purpose = what; $("#look-for").value = ""; const answer = await call("browse", purpose, path, drafted()); if (!answer) return; $("#chooser-title").textContent = say(what === "source" ? "Où sont les originaux ?" : "Où mettre les copies approuvées ?"); enter(answer); if (!$("#chooser").open) $("#chooser").showModal(); }
+const visit = async path => { const answer = await call("browse", purpose, path, drafted()); if (answer) { $("#look-for").value = ""; enter(answer); } };
 function enter(answer) {
   here = answer; const home = here.crumbs[0].path, place = (name, path) => el("button", { textContent: name, title: path, onclick: () => visit(path) });
   $("#shortcuts").replaceChildren(...(here.recent.length ? [el("h2", { textContent: say("Récents") }), ...here.recent.map(r => place(r.name, r.path))] : []), el("h2", { textContent: say("Ce Mac") }), place(say("Départ"), "~"), place(say("Documents"), "~/Documents"), place(say("Bureau"), "~/Desktop"), place(say("Téléchargements"), "~/Downloads"));
@@ -137,9 +156,12 @@ function listFolders(folders, none, whole) {
 }
 let typing;
 $("#look-for").oninput = e => { clearTimeout(typing); const words = e.target.value; if (!words.trim()) { enter(here); return; } typing = setTimeout(async () => { const answer = await call("search", words); if (!answer || words !== $("#look-for").value) return; if (answer.path) visit(answer.path); else listFolders(answer.folders, say("Aucun dossier de ce nom."), true); }, 300); };
-$("#finder").onclick = async () => { const answer = await call("ask_the_finder", purpose, here.path); if (answer?.path) enter(answer); };
-$("#new-directory").onclick = async () => { const name = await askName(say("Nouveau dossier"), say("Dans {place}", { place: here.crumbs.map(c => c.name).join("/") }), "Copies"); const answer = name && await call("new_directory", purpose, here.path, name); if (answer) enter(answer); };
-$("#choose").onclick = async () => { if (await change("choose", purpose, here.path)) { $("#chooser").close(); filter = ""; notify(say(purpose === "source" ? "Dossier des originaux choisi." : "Les copies approuvées sont dans ce dossier.")); } };
+$("#finder").onclick = async () => { const answer = await call("ask_the_finder", purpose, here.path, drafted()); if (answer?.path) enter(answer); };
+$("#new-directory").onclick = async () => { const name = await askName(say("Nouveau dossier"), say("Dans {place}", { place: here.crumbs.map(c => c.name).join("/") }), "Copies"); const answer = name && await call("new_directory", purpose, here.path, name, drafted()); if (answer) enter(answer); };
+$("#choose").onclick = async () => {
+  if (draft) { draft[purpose] = { path: here.path, shown: here.shown, ...here.verdict }; $("#chooser").close(); drawDraft(); return; }
+  if (await change("choose", purpose, here.path)) { $("#chooser").close(); filter = ""; notify(say(purpose === "source" ? "Dossier des originaux choisi." : "Les copies approuvées sont dans ce dossier.")); }
+};
 $("#close-chooser").onclick = () => $("#chooser").close();
 $("#choose-source").onclick = () => openChooser("source"); $("#choose-copies").onclick = () => openChooser("copies");
 

@@ -2,9 +2,13 @@
 
 What each version brings. The window shows the latest one: click "Version" at the bottom left.
 
-## Next
+## 0.3.0, 2026-12-25
 
+- **New folder** asks for everything on one sheet: the name, the folder of the originals, and the place of the approved copies.
+- Under the name of a folder, the left bar shows the originals and the de-identified copies. Click one to change its place.
+- The two buttons that change a place look the same. When nothing is chosen yet, there is only one thing to click.
 - A folder made with the commands also tells what it stands for: the names of its documents, and where they are.
+- The help tells where the data goes. The padlock of the left bar is gone: it checked nothing.
 
 ## 0.2.0, 2026-12-25
 

@@ -258,14 +258,51 @@ def test_a_model_that_is_not_there(originals, monkeypatch):
     assert not folder.ROOT.exists()
 
 
-def test_a_new_folder_writes_nothing_before_its_originals_are_chosen(originals):
-    bridge = Bridge("dossier_01")
-    bridge.choose("source", str(originals))
-    view = bridge.new_folder("dossier_02")
-    assert (view["folder"], view["folders"]) == ("dossier_02", ["dossier_01"])
-    assert "sans espace" in bridge.new_folder("Vente Rousseau")["refused"]
-    assert "existe déjà" in bridge.new_folder("dossier_01")["refused"]
-    assert bridge.documents("dossier_01")["source"]["exists"]
+def test_a_new_folder_with_its_two_places(originals, tmp_path):
+    bridge, place = Bridge("dossier_01"), tmp_path / "Copies"
+    place.mkdir()
+    view = bridge.new_folder("vente-tremblay", str(originals), str(place))
+    assert (view["folder"], view["origin"]) == ("vente-tremblay", str(originals))
+    assert view["copies"] == {"shown": str(place / "vente-tremblay"), "usual": False}
+    assert {p["state"] for p in view["pairs"]} == {"none", "unreadable"}
+    assert bridge.browse("copies")["path"] == str(place)  # where to change it from
+    view = bridge.new_folder("vente-roy", str(originals), "")
+    assert view["copies"]["usual"] and view["folders"] == ["vente-roy", "vente-tremblay"]
+
+
+def test_a_new_folder_that_is_refused_writes_nothing(originals, tmp_path):
+    bridge, git = Bridge("dossier_01"), tmp_path / "projet"
+    (git / ".git").mkdir(parents=True)
+    old = tmp_path / "Copies/vente/document_1.txt"
+    old.parent.mkdir(parents=True)
+    old.write_text("une ancienne copie", "utf-8")
+    for name, source, copies, reason in (
+        ("Vente Rousseau", originals, "", "sans espace"),
+        ("vente", originals, git, "Git"),
+        ("vente", originals, originals, "parmi les originaux"),
+        ("vente", tmp_path / "nulle-part", "", "n'existe pas"),
+        ("vente", originals, tmp_path / "Copies", "déjà des copies"),
+    ):
+        assert reason in bridge.new_folder(name, str(source), str(copies))["refused"]
+    assert not folder.ROOT.exists() and bridge.documents()["folder"] == "dossier_01"
+    bridge.new_folder("vente", str(originals), "")
+    assert "existe déjà" in bridge.new_folder("vente", str(originals), "")["refused"]
+
+
+def test_the_places_of_a_new_folder_are_checked_together(originals, tmp_path):
+    bridge, place = Bridge("dossier_01"), tmp_path / "Copies"
+    place.mkdir()
+    draft = {"name": "vente", "source": str(originals), "copies": ""}
+    assert bridge.browse("source", "", draft)["path"] == str(originals)
+    assert not bridge.browse("copies", str(originals), draft)["verdict"]["ok"]
+    answer = bridge.browse("copies", str(place), draft)
+    assert str(place / "vente") in answer["verdict"]["text"] and not answer["verdict"]["usual"]
+    (place / "vente").mkdir()
+    draft = {"name": "vente", "source": "", "copies": str(place)}
+    assert not bridge.browse("source", str(place / "vente"), draft)["verdict"]["ok"]
+    made = bridge.new_directory("copies", str(tmp_path), "Autres", draft)
+    assert made["path"] == str(tmp_path / "Autres") and not folder.ROOT.exists()
+    assert "sans espace" in bridge.browse("source", "", draft | {"name": "à vendre"})["refused"]
 
 
 # --- Choosing a folder --------------------------------------------------------------------
@@ -275,16 +312,13 @@ def test_what_a_folder_stands_for(originals, tmp_path, monkeypatch):
     opened = []
     monkeypatch.setattr(window.subprocess, "run", lambda command, **_: opened.append(command[1]))
     bridge = Bridge("dossier_09")
-    view = bridge.documents()
-    assert view["place"].endswith("Depersonnalisation/dossier_09")
-    assert "Rien n'est encore" in bridge.show_folder("tool")["refused"]
+    assert bridge.documents()["origin"] is None
     source = tmp_path / "Vente Tremblay"
     source.mkdir()
     assert bridge.choose("source", str(source))["originals"]["dossier_09"] == "Vente Tremblay"
-    assert bridge.show_folder("source") == bridge.show_folder("tool") == {}
-    assert opened == [str(source), str(folder.ROOT / "dossier_09")]
+    assert bridge.show_originals() == {} and opened == [str(source)]
     source.rmdir()
-    assert "introuvable" in bridge.show_folder("source")["refused"]
+    assert "introuvable" in bridge.show_originals()["refused"]
     (folder.ROOT / "dossier_09/table.json").write_text("damaged", "utf-8")
     assert Bridge("dossier_10").documents()["originals"]["dossier_09"] == ""
 
@@ -302,12 +336,12 @@ def test_what_a_folder_made_with_the_commands_stands_for(tmp_path, monkeypatch):
     made.mask_document(acts / "Deux.txt", lambda text: [])
     view = bridge.documents()
     assert view["originals"]["dossier_09"] == "Un.txt, Deux.txt"
-    assert view["origin"].endswith("Actes") and bridge.show_folder("source") == {}
+    assert view["origin"].endswith("Actes") and bridge.show_originals() == {}
     assert opened == [str(acts)]
     made.mask_document(others / "Trois.txt", lambda text: [])
     view = bridge.documents()
     assert view["originals"]["dossier_09"] == "Un.txt, Deux.txt et 1 de plus"
-    assert view["origin"] is None and "introuvable" in bridge.show_folder("source")["refused"]
+    assert view["origin"] is None and "introuvable" in bridge.show_originals()["refused"]
 
 
 def test_browse_tells_what_can_be_chosen(originals, tmp_path):

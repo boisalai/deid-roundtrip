@@ -16,7 +16,6 @@
   <button data-to="restore">Restaurer</button>
   <h2>À vérifier <span id="waiting-count"></span></h2><div id="waiting" style="display: contents"></div>
   <button data-to="model" class="current-model"><small>Modèle local</small><span id="current-model"></span></button>
-  <p class="local"><svg width="12" height="14" viewBox="0 0 13 15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="6.5" width="11" height="7.5" rx="1.5"/><path d="M3.5 6.5V4a3 3 0 0 1 6 0v2.5"/></svg>Cette fenêtre n'envoie rien</p>
   <div class="languages" role="group" aria-label="Langue"><button data-language="fr" lang="fr">Français</button><button data-language="en" lang="en">English</button></div>
   <div class="about"><button id="show-help">Aide</button><button id="version">Version (version)</button></div>
 </nav>
@@ -25,7 +24,7 @@
   <header><h1>Documents</h1><button class="button push" id="compare">Comparer de nouveau</button><button class="button main" id="update"></button></header>
   <div class="scroll"><div class="board">
     <div class="row places">
-      <div class="place"><h2><i class="mark"></i>Originaux</h2><span class="path" id="source"></span><small id="source-note"></small><button class="button" id="choose-source">Changer</button></div>
+      <div class="place"><h2><i class="mark"></i>Originaux</h2><span class="path" id="source"></span><small><span id="source-note"></span> <button class="link" id="show-source">Ouvrir dans le Finder</button></small><button class="button" id="choose-source">Changer</button></div>
       <div class="tally" id="tally"></div>
       <div class="place copies"><h2><i class="mark copy"></i>Copies dépersonnalisées</h2><span class="path" id="copies"></span><small><button class="link" id="show-copies">Ouvrir dans le Finder</button></small><button class="button" id="choose-copies">Changer</button></div>
     </div>
@@ -97,15 +96,23 @@
   <details name="help" data-help="ask"><summary>Donner à l'IA</summary><ul><li>Écris ta question avec les vrais noms. Elle est masquée avec les étiquettes du dossier.</li><li>Lis ce que l'IA recevra, copie le message, puis colle-le dans ton IA. L'outil n'envoie rien.</li><li>Ne donne jamais la table, ni une réponse restaurée : elles contiennent les vraies valeurs.</li></ul></details>
   <details name="help" data-help="restore"><summary>Restaurer une réponse</summary><ul><li>Colle la réponse de l'IA à gauche. Les vraies valeurs reviennent à droite.</li><li>Une étiquette soulignée est inconnue ou déformée. Corrige-la à gauche.</li><li>Relis la réponse : l'outil remet les valeurs, il ne corrige pas l'IA.</li></ul></details>
   <details name="help" data-help="model"><summary>Modèle local</summary><ul><li>oMLX doit être ouvert. S'il ne répond pas, ouvre-le, puis actualise la liste.</li><li>Pour ajouter un modèle, télécharge-le dans oMLX, puis actualise la liste.</li><li>Un modèle qui manque des noms te laisse plus de corrections à faire.</li></ul></details>
+  <details name="help" data-help="data"><summary>Où vont mes données</summary><ul><li>Le modèle lit tes documents sur ce Mac. L'outil refuse tout serveur qui n'est pas sur ce Mac.</li><li>La table des vraies valeurs et les réponses restaurées sont rangées dans ~/Depersonnalisation. L'outil ne les envoie nulle part.</li><li>« Copier le message » met le texte dans le presse-papiers de ce Mac seulement.</li><li>Le message sort de ton Mac quand tu le colles dans une IA en ligne. Lis-le bien avant.</li></ul></details>
   <details name="help" data-help="labels"><summary>Étiquettes et couleurs</summary><ul><li>Bordeaux : une vraie valeur, qui reste ici. Vert : une étiquette, ou une copie qui peut sortir.</li><li>Une valeur garde la même étiquette dans tout le dossier. [PERSONNE_1b] est [PERSONNE_1], écrite autrement.</li><li>Les étiquettes restent en français dans les deux langues.</li></ul></details>
   <details name="help" data-help="keys"><summary>Raccourcis</summary><ul><li>⌘Z : annuler une correction.</li><li>Échap : fermer un menu ou une fiche.</li><li>F1 ou ⌘? : ouvrir cette aide.</li></ul></details>
   <p class="soft">Tutoriel complet, avec des images : docs/tutorial.fr.md, dans le dossier du projet.</p>
   <form method="dialog" class="buttons"><button class="button">Fermer</button></form></dialog>
 <dialog id="about" aria-labelledby="about-title"><h2 id="about-title">Dépersonnaliser</h2><p>Version (version)</p>
   <h3>Nouveau dans cette version</h3>
-  <ul><li>La fenêtre parle français ou anglais.</li><li>Une aide dans la fenêtre, pour chaque écran.</li><li>Sous le nom d'un dossier : la place des originaux et des fichiers de l'outil.</li><li>Un modèle de Mistral s'ajoute aux modèles essayés.</li><li>Chaque modèle montre le logo de son éditeur.</li><li>Un dossier d'exercice et un tutoriel complet, dans les deux langues.</li></ul>
+  <ul><li>« Nouveau dossier » demande le nom, les originaux et l'endroit des copies.</li><li>Sous le nom d'un dossier : l'endroit des originaux et celui des copies.</li><li>Un dossier créé dans le Terminal dit ce qu'il contient.</li><li>L'aide explique où vont tes données.</li></ul>
   <p class="soft">Prototype, pour des données fictives seulement. Les logos appartiennent à leurs propriétaires.</p>
   <form method="dialog" class="buttons"><button class="button">Fermer</button></form></dialog>
+<dialog id="new-folder" aria-labelledby="new-title"><form method="dialog">
+  <h2 id="new-title">Nouveau dossier</h2><p class="soft">Un dossier par affaire. Tous ses documents partageront les mêmes étiquettes.</p>
+  <label for="new-name">Nom</label><input type="text" id="new-name" autocomplete="off" spellcheck="false" aria-describedby="new-name-note"><small id="new-name-note">Un nom clair, comme « vente-tremblay ». Lettres, chiffres et tirets, sans espace.</small>
+  <div class="place"><h2><i class="mark"></i>Originaux</h2><span class="path" id="new-source"></span><small id="new-source-note"></small><button type="button" class="button" id="new-choose-source">Choisir</button></div>
+  <div class="place"><h2><i class="mark copy"></i>Copies dépersonnalisées</h2><span class="path" id="new-copies"></span><small>Les copies approuvées iront à cet endroit.</small><button type="button" class="button" id="new-choose-copies">Choisir</button></div>
+  <p class="refusal" id="new-refusal" role="alert"></p>
+  <div class="buttons"><button class="button">Fermer</button><button type="button" class="button main" id="create" disabled>Créer</button></div></form></dialog>
 <dialog id="name"><form method="dialog"><h2></h2><p class="soft"></p><input type="text" autocomplete="off" spellcheck="false" aria-label="Nom"><div class="buttons"><button class="button" value="" formnovalidate>Fermer</button><button class="button main" value="yes">Créer</button></div></form></dialog>
 <dialog id="chooser" aria-labelledby="chooser-title">
   <div class="shortcuts" id="shortcuts"></div>

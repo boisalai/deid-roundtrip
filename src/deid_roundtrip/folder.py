@@ -150,12 +150,14 @@ class Folder:
             table.lost[name] = lost
             self.write_table(table)
 
-    def check_source(self, directory: Path) -> Path:
-        """The folder of the originals: it is only read, but it must hold no copy nor table."""
+    def check_source(self, directory: Path, copies: Path | None = None) -> Path:
+        """The folder of the originals: it is only read, but it must hold no copy nor table.
+        `copies`: the place chosen for them, when this folder is not made yet."""
         directory = directory.resolve()
         if not directory.is_dir():
             raise FolderError("this folder does not exist")
-        root, approved = ROOT.resolve(), self.approved.resolve()
+        approved = (copies / self.path.name if copies else self.approved).resolve()
+        root = ROOT.resolve()
         dossier = root / directory.relative_to(root).parts[0] if root in directory.parents else None
         if (
             directory in (root, *root.parents, approved, *approved.parents)
@@ -172,8 +174,9 @@ class Folder:
             table.source = str(directory)
             self.write_table(table)
 
-    def check_copies(self, directory: Path) -> Path | None:
-        """Where the approved copies may go; None for their usual place, in this folder."""
+    def check_copies(self, directory: Path, source: Path | None = None) -> Path | None:
+        """Where the approved copies may go; None for their usual place, in this folder.
+        `source`: the originals chosen, when this folder is not made yet."""
         directory, root, own = directory.resolve(), ROOT.resolve(), self.path.resolve()
         if directory in (root, own) or own in directory.parents:
             return None
@@ -183,8 +186,8 @@ class Folder:
             raise FolderError("this folder does not exist")
         if service := watcher(directory):
             raise FolderError(f"{service} watches this place")
-        if source := self.read_table().source:
-            source, copies = Path(source), directory / self.path.name
+        if source := source or self.read_table().source:
+            source, copies = Path(source).resolve(), directory / self.path.name
             if copies == source or source in copies.parents or copies in source.parents:
                 raise FolderError("the copies cannot be among the originals")
         return directory
