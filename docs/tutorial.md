@@ -46,7 +46,7 @@ The bar on the left is always there. From top to bottom:
 | Place | What it does |
 | --- | --- |
 | The list at the top | Shows the current case, such as `dossier_01 (Sale)`, and lets you open or make another one |
-| **Originals** and **Kept in** | Show where the originals of this case are, and where the tool keeps its own files. Click a line to open that folder in the Finder |
+| **Originals** and **De-identified copies** | Show where the originals of this case are, and where the approved copies go. Click a line to change the place |
 | **Documents** | Shows each original facing its copy |
 | **Give to the AI** | Prepares your question |
 | **Restore** | Puts the real values back in an answer |
@@ -61,9 +61,18 @@ Two colours guide you everywhere:
 - **burgundy** is a real value. It stays on your Mac.
 - **green** is a label, or a copy that can leave.
 
-The window itself sends nothing. You copy a text, and you paste it where you want.
+The window sends nothing to the Internet. You copy a text, and you paste it where you want. A message leaves your Mac only when you paste it in an online AI. The section **Where my data goes**, in the help, says it again.
 
 ## Part 1. Choose the folder
+
+In the app, a folder stands for one case. It links two places of your Mac:
+
+- the one of your **originals**, which the tool only reads;
+- the one of the **de-identified copies**, where the copies you approve go.
+
+Do you already use the tool? Go straight to [Make a folder](#make-a-folder-for-each-case), so that the practice does not mix with your documents.
+
+### The first time
 
 On your first visit, the window asks where your documents are.
 
@@ -87,22 +96,30 @@ The tool only reads your originals. It never changes them.
 
 ### What does "dossier_01" stand for?
 
-Two folders are at work, and they are easy to mix up. "Dossier" is the French word for a file or a case.
+The tool calls your first folder `dossier_01`. "Dossier" is the French word for a file or a case. This name says nothing about the case, so look at the top of the left bar:
 
-- **Your folder** holds the originals. Here, it is `~/Examples/Sale`.
-- **The folder of the tool** holds the copies and the labels of one case. Here, it is `~/Depersonnalisation/dossier_01`.
+- The list shows `dossier_01 (Sale)`. The name in parentheses is the folder of your originals.
+- **Originals** gives their place: `~/Examples/Sale`.
+- **De-identified copies** gives the place of the approved copies: `~/Depersonnalisation/dossier_01/approved`.
 
-The top left of the window links the two. The list shows `dossier_01 (Sale)`: the name of the case, then the name of your folder. Under the list, **Originals** and **Kept in** give the two places in full. The first line appears once you have chosen the originals. Click a line to open its folder in the Finder.
+Click one of these two lines to change the place. The **Documents** screen shows the same places. Each one has a button **Change** and a link **Open in the Finder**.
 
-A case made with the commands of the Terminal has no chosen originals. The list then shows the names of its documents, such as `dossier_01 (deed.txt, lease.txt)`, and a line **Holds** repeats them below.
+A folder made with the commands of the Terminal has no chosen originals. The list then shows the names of its documents, such as `dossier_01 (deed.txt, lease.txt)`, and a line **Holds** repeats them below.
 
-### One case, one folder
+### Make a folder for each case
 
-All the documents of a case share their labels. The buyer has the same label in the deed and in the email.
+Open the list at the top left and choose **New folder…**. One sheet asks for everything:
 
-To start another case, open the list and choose **New folder…**. Give it a clear name, such as `smith-sale`. Use only letters, digits and dashes, without spaces. The dialog tells where the folder will be kept. Choose the name with care: you cannot change it later in the window.
+![The sheet "New folder": the name, the originals and the place of the copies](images/en/new.png)
 
-The labels of a new case start again from 1. Never mix two cases in one folder.
+1. **Name**: type a clear name, such as `smith-sale`. Use only letters, digits and dashes, without spaces.
+2. **Originals**: click **Choose** and show their folder.
+3. **De-identified copies**: a place is already proposed. Click **Choose** only if you want another one. [Part 8](#part-8-choose-where-the-copies-go) tells which ones are refused.
+4. Click **Create**.
+
+Nothing is written before this last click. Choose the name with care: you cannot change it later in the window.
+
+**Why one folder per case?** All the documents of a folder share their labels. The buyer has the same label in the deed and in the email, so the AI can make the link. In another folder, the labels start again from 1 and stand for other people.
 
 ## Part 2. Mask
 
@@ -324,7 +341,7 @@ The buttons above the list are filters. Click one to see a single status.
 
 ## Part 8. Choose where the copies go
 
-The approved copies go to the folder of the case, in `~/Depersonnalisation/`. You can choose another place. On the **Documents** screen, click **Change** beside **De-identified copies**.
+The approved copies go to the folder of the case, in `~/Depersonnalisation/`. You can choose another place, when you make the folder or later. On the **Documents** screen, click **Change** beside **De-identified copies**. The line with the same name, in the left bar, opens the same dialog.
 
 Some places are refused:
 
@@ -374,7 +391,7 @@ You do not need to keep this page open. Click **Help** at the bottom left, or pr
 
 ![The help sheet, open at the section of the current screen](images/en/help.png)
 
-The sheet opens at the section of the screen you are on. There is one section for each screen, one for the labels and the colours, and one for the shortcuts. Press Esc to close it. Your work is as you left it.
+The sheet opens at the section of the screen you are on. There is one section for each screen. Three more follow: **Where my data goes**, **Labels and colours** and **Shortcuts**. Press Esc to close it. Your work is as you left it.
 
 ### Version
 
@@ -483,7 +500,7 @@ Start with **Help**, at the bottom left of the window. Then look here:
 
 ## Where your files are
 
-The tool keeps everything in `~/Depersonnalisation/`, with one folder per case. Click **Kept in**, at the top left, to open the folder of the current case.
+The tool keeps everything in `~/Depersonnalisation/`, with one folder per case. To go there, open the Finder, then the menu Go, then "Go to Folder…", and paste `~/Depersonnalisation`.
 
 | File | Holds real values? | Can it go to an AI? |
 | --- | --- | --- |
@@ -503,4 +520,4 @@ The tool keeps everything in `~/Depersonnalisation/`, with one folder per case. 
 
 ## To finish
 
-Put `~/Examples` in the Trash. The practice case is still in `~/Depersonnalisation/`. Click **Kept in** to see which folder it is. You can put that folder in the Trash too, once you are sure that it holds only the practice documents.
+Put `~/Examples` in the Trash. The practice case is still in `~/Depersonnalisation/`. It has the name shown at the top left of the window. You can put that folder in the Trash too, once you are sure that it holds only the practice documents.

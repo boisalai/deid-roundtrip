@@ -96,10 +96,11 @@
       - Once the copy is approved, the folder no longer looks for that name by itself in new documents. The model can still find it: it is then masked again. The label stays in the table, so that its number never goes to someone else.
    - [x] An icon: `deid app` makes a small app in `~/Applications` that opens the window without the Terminal. It holds no code and no key, only the place of the project. If something is missing, a dialog tells what to do; an error is told by its kind only.
    - [x] French or English, chosen at the bottom left and kept in `settings.json`. Nothing is lost when it changes in the middle of a review. The labels and the prompt stay in French; the instruction given to the AI follows the window. The menu of macOS follows at the next opening.
-   - [x] What "dossier_01" stands for: the name of its originals in the list, and under it the place of the originals and of what the tool keeps. A click opens them in the Finder. A folder made with the commands has no chosen originals: the list then gives the names of its documents.
+   - [x] What "dossier_01" stands for: the name of its originals in the list, and under it the place of the originals and of the approved copies, with the words and colours of the screen Documents. A click changes the place. A folder made with the commands has no chosen originals: the list then gives the names of its documents.
    - [x] Ministral 3 14B, measured on 2026-12-25 like the others: 105/115, 4 s per text. It missed 8 names or places out of 63, two of them persons. Qwen4 stays the default.
    - [x] The logo of the publisher beside each model, drawn in the page since it can load nothing. Inkling and unknown models get a neutral one.
-   - [x] Help in the window: one short section for each screen, open at the one on view. F1 or ⌘? opens it.
+   - [x] A new folder on one sheet: its name, its originals and the place of its copies. Everything is checked before anything is written.
+   - [x] Help in the window: one short section for each screen, open at the one on view, and one on where the data goes. It replaces a padlock in the left bar, which looked like a check and was not one. F1 or ⌘? opens it.
    - [x] The version, with what it brings: `deid --version`, and a dialog in the window.
    - Known limits: a copy approved before the fingerprints says "Non suivie" until it is made again. A scanned PDF still goes through `ocr-pdf` by hand. A folder cannot be dropped on the window yet.
 

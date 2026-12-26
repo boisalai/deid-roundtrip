@@ -43,7 +43,7 @@ Tout part de la barre de gauche.
 | Dans la barre | À quoi ça sert |
 | --- | --- |
 | La liste, tout en haut | Choisir l'affaire sur laquelle tu travailles, ou en créer une |
-| **Originaux** et **Rangé dans** | Voir où sont tes documents, et où l'outil garde les siens. Un clic ouvre l'endroit dans le Finder |
+| **Originaux** et **Copies dépersonnalisées** | Voir où sont tes documents, et où vont les copies approuvées. Un clic permet de changer l'endroit |
 | **Documents** | Voir chaque original en face de sa copie |
 | **Donner à l'IA** | Préparer ta question et les copies à joindre |
 | **Restaurer** | Remettre les vraies valeurs dans la réponse |
@@ -58,30 +58,22 @@ Deux couleurs te guident partout :
 - **le bordeaux** : une vraie valeur. Elle reste sur ton Mac.
 - **le vert** : une étiquette, ou une copie qui peut sortir.
 
-Le petit cadenas le rappelle : **Cette fenêtre n'envoie rien**. C'est toi qui copies et qui colles.
+La fenêtre n'envoie rien sur Internet. C'est toi qui copies et qui colles. Un message sort de ton Mac seulement quand tu le colles dans une IA en ligne. La section **Où vont mes données**, dans l'aide, le rappelle.
 
 ## Partie 1. Choisir le dossier
 
-### Une affaire, un dossier
+Dans l'app, un dossier correspond à une affaire. Il relie deux répertoires de ton Mac :
+
+- celui de tes **originaux**, que l'outil lit seulement ;
+- celui des **copies dépersonnalisées**, où vont les copies que tu approuves.
+
+Tu utilises déjà l'outil ? Va tout de suite à [Créer un dossier](#créer-un-dossier-pour-chaque-affaire), pour ne pas mêler l'exercice à tes documents.
+
+### La première fois
 
 ![La fenêtre à la première ouverture : aucun dossier choisi, et un bouton pour en choisir un](images/fr/start.png)
 
-À la première ouverture, un dossier vide t'attend. Sur les images, il s'appelle `dossier_01`.
-
-Tu utilises déjà l'outil ? Crée un dossier pour l'exercice :
-
-1. Ouvre la liste en haut à gauche.
-2. Choisis **Nouveau dossier…**.
-3. Donne-lui un nom clair, comme `vente-tremblay`. Lettres, chiffres et tirets seulement, sans espace.
-4. Clique sur **Créer**.
-
-Choisis bien ce nom : la fenêtre ne permet pas de le changer plus tard.
-
-**Pourquoi un dossier par affaire ?** Tous les documents d'un dossier partagent les mêmes étiquettes. La même personne porte la même étiquette dans l'acte, dans le courriel et dans le mandat. L'IA peut donc faire le lien. Dans un autre dossier, les numéros recommencent et désignent d'autres personnes.
-
-### Montrer où sont les originaux
-
-Clique sur **Choisir un dossier**. Une boîte s'ouvre. Si tu viens de créer un dossier, elle s'ouvre toute seule.
+Clique sur **Choisir un dossier**. Une boîte s'ouvre.
 
 ![La boîte de choix ouverte sur le dossier Vente, avec le nombre de fichiers de chaque sorte](images/fr/choose.png)
 
@@ -99,15 +91,30 @@ L'outil ne fait que lire tes originaux. Il ne les modifie jamais.
 
 ### Savoir à quoi correspond un dossier
 
-« dossier_01 » ne dit pas grand-chose. Regarde maintenant le haut de la barre de gauche.
+L'outil appelle ton premier dossier `dossier_01`. Ce nom ne dit rien de l'affaire. Regarde donc le haut de la barre de gauche :
 
-- La liste montre `dossier_01 (Vente)`. Le nom entre parenthèses est celui du dossier de tes originaux.
-- **Originaux** donne leur endroit : `~/Exemples/Vente`. Cette ligne paraît une fois les originaux choisis.
-- **Rangé dans** donne l'endroit où l'outil garde ses propres fichiers : `~/Depersonnalisation/dossier_01`.
+- La liste montre `dossier_01 (Vente)`. Le nom entre parenthèses est celui du répertoire de tes originaux.
+- **Originaux** donne leur endroit : `~/Exemples/Vente`.
+- **Copies dépersonnalisées** donne l'endroit des copies approuvées : `~/Depersonnalisation/dossier_01/approved`.
 
-Clique sur l'une de ces lignes pour ouvrir l'endroit dans le Finder.
+Clique sur l'une de ces deux lignes pour changer l'endroit. L'écran **Documents** montre les mêmes endroits. Chacun a un bouton **Changer** et un lien **Ouvrir dans le Finder**.
 
 Un dossier créé avec les commandes du Terminal n'a pas d'originaux choisis. La liste montre alors les noms de ses documents, comme `dossier_01 (acte.txt, bail.txt)`, et une ligne **Contient** les répète en dessous.
+
+### Créer un dossier pour chaque affaire
+
+Ouvre la liste en haut à gauche et choisis **Nouveau dossier…**. Une seule fiche demande tout :
+
+![La fiche « Nouveau dossier » : le nom, les originaux et l'endroit des copies](images/fr/new.png)
+
+1. **Nom** : écris un nom clair, comme `vente-tremblay`. Lettres, chiffres et tirets seulement, sans espace.
+2. **Originaux** : clique sur **Choisir** et montre leur répertoire.
+3. **Copies dépersonnalisées** : un endroit est déjà proposé. Clique sur **Choisir** seulement si tu en veux un autre. La [partie 8](#partie-8-choisir-où-vont-les-copies) dit lesquels sont refusés.
+4. Clique sur **Créer**.
+
+Rien n'est écrit avant ce dernier clic. Choisis bien le nom : la fenêtre ne permet pas de le changer plus tard.
+
+**Pourquoi un dossier par affaire ?** Tous les documents d'un dossier partagent les mêmes étiquettes. La même personne porte la même étiquette dans l'acte, dans le courriel et dans le mandat. L'IA peut donc faire le lien. Dans un autre dossier, les numéros recommencent et désignent d'autres personnes.
 
 ## Partie 2. Masquer
 
@@ -373,7 +380,7 @@ Au-dessus de la liste, les filtres ne montrent qu'un statut à la fois. Clique s
 
 Par défaut, les copies approuvées vont dans le dossier de l'affaire, sous `~/Depersonnalisation/`. Tu peux choisir un autre endroit.
 
-Sur l'écran **Documents**, clique sur **Changer** à côté de **Copies dépersonnalisées**.
+Tu peux le faire à la création du dossier, ou plus tard. Sur l'écran **Documents**, clique sur **Changer** à côté de **Copies dépersonnalisées**. La ligne du même nom, dans la barre de gauche, ouvre la même boîte.
 
 ![Un dossier surveillé par Syncthing est refusé, et le bouton pour le choisir est grisé](images/fr/refused.png)
 
@@ -445,7 +452,7 @@ Clique sur **Aide**, en bas à gauche, ou appuie sur F1.
 
 ![La fiche d'aide, ouverte à la section de l'écran affiché](images/fr/help.png)
 
-La fiche s'ouvre à la section de l'écran où tu es. Les autres sections sont juste en dessous : **Documents**, **Vérifier une copie**, **Donner à l'IA**, **Restaurer une réponse**, **Modèle local**, **Étiquettes et couleurs**, **Raccourcis**. Clique sur un titre pour l'ouvrir. Échap, ou **Fermer**, ferme la fiche.
+La fiche s'ouvre à la section de l'écran où tu es. Les autres sections sont juste en dessous : **Documents**, **Vérifier une copie**, **Donner à l'IA**, **Restaurer une réponse**, **Modèle local**, **Où vont mes données**, **Étiquettes et couleurs**, **Raccourcis**. Clique sur un titre pour l'ouvrir. Échap, ou **Fermer**, ferme la fiche.
 
 ### La version
 
@@ -537,7 +544,7 @@ Commence par **Aide**, en bas à gauche de la fenêtre. Regarde ensuite ici :
 
 ## Où sont tes fichiers
 
-Chaque affaire a son dossier dans `~/Depersonnalisation/`. La ligne **Rangé dans**, en haut à gauche, l'ouvre dans le Finder.
+Chaque affaire a son dossier dans `~/Depersonnalisation/`. Pour y aller, ouvre le Finder, puis le menu Aller, puis « Aller au dossier… », et colle `~/Depersonnalisation`.
 
 | Fichier | Contient des vraies valeurs ? | Peut aller à une IA ? |
 | --- | --- | --- |
