@@ -107,7 +107,7 @@ const nextName = () => { let n = 1; while (state.folders.includes(`dossier_${Str
 $("#folder").onchange = e => go(e.target.value);
 function answerOf(dialog) { dialog.returnValue = ""; dialog.showModal(); return new Promise(done => { dialog.onclose = () => done(dialog.returnValue === "yes"); }); }
 const confirmLeaving = () => answerOf($("#leave"));
-$$("#leave button").forEach(b => b.onclick = () => $("#leave").close(b.value));
+$$("#leave button, #unmask button").forEach(b => b.onclick = () => b.closest("dialog").close(b.value));
 async function askName(title, note, value) { const d = $("#name"), input = $("input", d); $("h2", d).textContent = title; $("p", d).textContent = note; input.value = value; const answer = answerOf(d); input.select(); return (await answer) ? input.value.trim() : ""; }
 $("#name input").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#name").close("yes"); } };
 
@@ -171,7 +171,8 @@ $("#question").oninput = () => {
 };
 $("#confirmed").onchange = drawReading;
 $("#give").onclick = async () => { close(); const answer = await call("give", ...parts(), $("#confirmed").checked); if (answer) notify("Message copié. Colle-le dans ton IA, puis rapporte sa réponse dans « Restaurer »."); };
-$("#message").onclick = e => { const p = e.target.piece; if (!p || !getSelection().isCollapsed) return; openMenu(`[${p.label}]`, [p.value], p.can_be_shown ? button("Laisser lisible dans la question", () => { close(); readable.push([p.category, p.value]); drawQuestion(); }, "wide") : null, e.target.getBoundingClientRect()); };
+$("#message").onclick = e => { const p = e.target.piece; if (!p || !getSelection().isCollapsed) return; const show = () => { close(); readable.push([p.category, p.value]); drawQuestion(); }, times = asked.lines.flat().filter(o => o.label === p.label).length;
+  openMenu(`[${p.label}]`, [p.value], p.can_be_shown ? button("Laisser lisible dans la question", show, "wide") : p.is_name ? button("Masqué par erreur…", async () => { close(); if (await confirmUnmasking([p.value], times, "la question")) show(); }, "wide") : null, e.target.getBoundingClientRect()); };
 
 /* --- And back --- */
 let drawing;
@@ -210,7 +211,7 @@ function drawSheets() {
   const fresh = new Set(state.changed ?? []);
   const part = (piece, real) => {
     if (typeof piece === "string") return document.createTextNode(piece);
-    const e = el("span", { className: real ? "value" : "label" + (fresh.has(piece.label) ? " fresh" : ""), textContent: real ? piece.value : `[${piece.label}]`, data: { group: piece.group } });
+    const e = el("span", { className: real ? "value" : "label" + (fresh.has(piece.label) ? " fresh" : ""), textContent: real ? piece.value : `[${piece.label}]`, data: { group: piece.group, label: piece.label } });
     e.setAttribute("role", "button"); if (!real) e.tabIndex = 0;
     return e;
   };
@@ -235,11 +236,13 @@ function drawValues() {
   box.scrollTop = top;
 }
 function drawChecks() {
-  const seen = state.lost.map(v => `« ${v} »`).join(", ");
+  const seen = quoted(state.lost);
   const points = [...Object.entries(state.left_out).map(([what, n]) => `${what} : ${n}. J'ai regardé l'original.`), ...(seen ? [`Le modèle a aussi vu ${seen}, introuvable tel quel dans le texte. J'ai cherché.`] : []), "J'ai lu la copie en entier."];
-  const box = $("#checks"); if (box.dataset.for === state.folder + state.document) return; // the ticks stay after a correction
-  box.dataset.for = state.folder + state.document;
-  box.replaceChildren(...points.map(p => el("li", {}, el("label", {}, el("input", { type: "checkbox", onchange: ready }), p)))); ready();
+  const box = $("#checks"), point = (p, props = {}) => el("li", props, el("label", {}, el("input", { type: "checkbox", onchange: ready }), p));
+  if (box.dataset.for !== state.folder + state.document) { box.dataset.for = state.folder + state.document; box.replaceChildren(...points.map(p => point(p))); } // otherwise the ticks stay after a correction
+  const names = quoted(state.readable.filter(v => v.is_name).flatMap(v => v.forms)), before = $("#check-names");
+  if ((before?.dataset.names ?? "") !== names) { before?.remove(); if (names) box.prepend(point(`Démasqué : ${names}. L'IA pourra le lire.`, { id: "check-names", data: { names } })); }
+  ready();
 }
 const ready = () => { $("#approve").disabled = !$$("#checks input").every(c => c.checked); };
 async function review(document) {
@@ -295,7 +298,20 @@ function close() { $("#menu").hidden = true; pair(); }
 function showLabel(e) {
   const group = e.dataset.group, v = state.values.find(x => x.group === group); if (!v) return;
   pair(group);
-  openMenu(`[${v.label}]`, document.body.classList.contains("copy-only") ? [] : v.forms, v.can_be_shown ? button("Laisser lisible dans la copie", () => { close(); change("reveal", v.label); }, "wide") : null, e.getBoundingClientRect());
+  openMenu(`[${v.label}]`, document.body.classList.contains("copy-only") ? [] : v.forms, v.can_be_shown ? button("Laisser lisible dans la copie", () => { close(); change("reveal", v.label); }, "wide") : v.is_name ? button("Masqué par erreur…", () => unmask(e.dataset.label), "wide") : null, e.getBoundingClientRect());
+}
+const quoted = words => words.map(w => `« ${w} »`).join(", ");
+/* A name is shown only once the person has read, in full, what the AI will read. */
+function confirmUnmasking(forms, times, where, others = []) {
+  const d = $("#unmask"); $("h2", d).textContent = `Démasquer ${quoted(forms)} ?`;
+  $("p", d).textContent = `L'IA pourra lire ces mots, ${times} fois dans ${where}. Démasque-les seulement s'ils ne désignent personne à protéger.`;
+  $("#unmask-others").textContent = others.length ? `Reste masqué : ${quoted(others)}.` : ""; $("#unmask-others").hidden = !others.length;
+  return answerOf(d);
+}
+async function unmask(label) {
+  close(); const name = await call("about", label);
+  if (!name || !(await confirmUnmasking(name.forms, name.count, "la copie", name.others))) return;
+  if (await change("reveal", label, true)) notify(`Démasqué ${name.count} fois. « Annuler » revient en arrière.`);
 }
 function openMenu(title, forms, action, box) {
   $("#menu").replaceChildren(el("h2", { textContent: title }), ...forms.map(f => el("p", { className: "soft", textContent: f })), action ?? el("p", { className: "soft", style: "margin-top: 8px", textContent: "Ce type d'information reste toujours masqué." }));

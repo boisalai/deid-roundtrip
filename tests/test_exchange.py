@@ -5,7 +5,7 @@ from test_review import DEED, dossier, names  # noqa: F401 (dossier is a fixture
 
 from deid_roundtrip.exchange import INSTRUCTION, compose, prepare_question, read_approved
 from deid_roundtrip.folder import FolderError
-from deid_roundtrip.masking import LabelConflict, detect
+from deid_roundtrip.masking import LabelConflict, detect, entities_from_strings
 from deid_roundtrip.review import Review
 
 
@@ -57,6 +57,27 @@ def test_a_price_that_the_copy_shows_stays_readable(dossier):  # noqa: F811
     assert masked(dossier, question, documents=["document_1"]) == question
     assert "100 000" not in masked(dossier, question)  # the copy is not given: masked
     assert masked(dossier, question, readable=[("PRIX", "100 000 $")]) == question
+
+
+def test_a_name_masked_by_mistake_in_the_question(approved):
+    question = "Gilles Rousseau et Rousseau, est-ce la même personne ?"
+    both = [("PERSONNE", "Gilles Rousseau"), ("PERSONNE", "Rousseau")]
+    found = entities_from_strings(question, both)[0]
+    text = prepare_question(approved, question, found).text
+    assert text == "[PERSONNE_1] et [PERSONNE_1b], est-ce la même personne ?"
+    text = prepare_question(approved, question, found, readable=both[:1]).text
+    assert text == "Gilles Rousseau et [PERSONNE_1b], est-ce la même personne ?"
+    assert prepare_question(approved, question, found, readable=both).text == question
+
+
+def test_a_name_that_the_copy_shows_stays_readable(dossier):  # noqa: F811
+    review = Review(dossier, "document_1")
+    review.reveal("PERSONNE_1", mistake=True)
+    review.approve()
+    question = "Que vend Gilles Rousseau ?"
+    found = entities_from_strings(question, [("PERSONNE", "Gilles Rousseau")])[0]
+    assert prepare_question(dossier, question, found, ["document_1"]).text == question
+    assert "[PERSONNE_1]" in prepare_question(dossier, question, found).text
 
 
 # --- The message --------------------------------------------------------------------------

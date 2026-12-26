@@ -106,10 +106,23 @@ def test_reveal_shows_every_form_of_a_value(dossier):
     assert review.revealed == ["[PRIX_1]", "[PRIX_1b]", "[LIEU_1]"]
 
 
-def test_a_name_is_never_revealed(dossier):
+def test_a_name_is_shown_only_if_masked_by_mistake(dossier):
     review = Review(dossier, "document_1")
-    with pytest.raises(ReviewError, match="always stays masked"):
+    with pytest.raises(ReviewError, match="once confirmed as a mistake"):
         review.reveal("PERSONNE_1")
+    assert "ROUSSEAU" not in review.text and not review.corrected
+    assert review.reveal("PERSONNE_1", mistake=True) == 1
+    assert "Gilles ROUSSEAU vend" in review.text and review.revealed == ["[PERSONNE_1]"]
+    assert review.hide("PERSONNE_1") == ["[PERSONNE_1]"] and "ROUSSEAU" not in review.text
+
+
+def test_an_address_or_a_number_is_never_revealed(dossier, tmp_path):
+    source = tmp_path / "Note.txt"
+    source.write_text("DOCUMENT FICTIF. Appelle le 418 555-0142.", encoding="utf-8")
+    dossier.mask_document(source, detect)
+    review = Review(dossier, "document_2")
+    with pytest.raises(ReviewError, match="always stays masked"):
+        review.reveal("TELEPHONE_1", mistake=True)
     with pytest.raises(ReviewError, match="not in the copy"):
         review.reveal("PRIX_9")
     assert "ROUSSEAU" not in review.text
@@ -120,6 +133,36 @@ def test_a_value_shown_then_masked_again_is_not_noted_as_shown(dossier):
     review.reveal("LIEU_1")
     assert review.mask("LIEU", "Lévis") == ["[LIEU_1]"]
     assert review.revealed == [] and review.masked == ["[LIEU_1]"]
+
+
+def mask_again(dossier, tmp_path, name: str, detector=detect) -> str:
+    """Another document of the folder, where only the memory can find the name."""
+    source = tmp_path / name
+    source.write_text("DOCUMENT FICTIF. Gilles ROUSSEAU signe.", encoding="utf-8")
+    return dossier.mask_document(source, detector).path.read_text("utf-8")
+
+
+def test_the_folder_no_longer_looks_for_a_name_masked_by_mistake(dossier, tmp_path):
+    assert "[PERSONNE_1]" in mask_again(dossier, tmp_path, "a.txt")
+    review = Review(dossier, "document_1")
+    review.reveal("PERSONNE_1", mistake=True)
+    assert "[PERSONNE_1]" in mask_again(dossier, tmp_path, "b.txt")  # not approved: no effect
+    review.approve()
+    assert "[PERSONNE_1]" in dossier.read_table().labels  # its number is never given again
+    assert register(dossier)[-1]["revealed"] == ["[PERSONNE_1]"]
+    assert "Gilles ROUSSEAU signe" in mask_again(dossier, tmp_path, "c.txt")
+    # The model can still find it. Once that copy is approved, the folder looks for it again.
+    assert "[PERSONNE_1]" in mask_again(dossier, tmp_path, "d.txt", names)
+    Review(dossier, "document_5").approve()
+    assert dossier.read_table().mistakes == []
+    assert "[PERSONNE_1]" in mask_again(dossier, tmp_path, "e.txt")
+
+
+def test_a_place_left_readable_is_not_a_mistake(dossier):
+    review = Review(dossier, "document_1")
+    review.reveal("LIEU_1")
+    review.approve()
+    assert dossier.read_table().mistakes == []
 
 
 def test_undo_takes_back_the_text_and_the_table(dossier):

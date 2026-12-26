@@ -114,6 +114,11 @@ def label_in(m: re.Match) -> str:
     return f"[{(m.group(1) or m.group(2)).replace(chr(92), '')}]"
 
 
+def group(label: str) -> str:
+    """[PRIX_1] and [PRIX_1b] are two forms of PRIX_1."""
+    return label.strip("[]").rstrip("abcdefghijklmnopqrstuvwxyz")
+
+
 # --- Several ways to name one person
 
 NAMES = ("PERSONNE", "PROFESSIONNEL")
@@ -861,15 +866,19 @@ def verify(masked_text: str, entities: list[Entity]) -> None:
             raise IncompleteMasking("a spelled-out number remains before a label")
 
 
-def remembered(text: str, labels: Labels) -> list[Entity]:
+def remembered(text: str, labels: Labels, mistakes: Collection[str] = ()) -> list[Entity]:
     """Values that the folder already knows, wherever they stand in a new document.
 
     Prices and dates are left to the rules: they do not identify anyone. A name of one word needs
-    its capital letter, so that Mr. Côté does not mask "à côté".
+    its capital letter, so that Mr. Côté does not mask "à côté". `mistakes` are labels: what they
+    stand for is no longer looked for.
     """
+    wrong = {(e.category, e.value) for n, e in labels.entries.items() if n in mistakes}
     found = []
     for category, value in dict.fromkeys((e.category, e.value) for e in labels.entries.values()):
         too_short = len(value.replace(" ", "")) < MIN_STRING_LENGTH
+        if (category, value) in wrong:
+            continue
         if category in ("PRIX", "DATE") or too_short or not can_be_searched(category, value):
             continue
         for m in occurrence_pattern(category, value).finditer(text):
@@ -882,7 +891,10 @@ def remembered(text: str, labels: Labels) -> list[Entity]:
 
 
 def mask(
-    text: str, labels: Labels | None = None, detector: Callable[[str], list[Entity]] = detect
+    text: str,
+    labels: Labels | None = None,
+    detector: Callable[[str], list[Entity]] = detect,
+    mistakes: Collection[str] = (),
 ) -> Masked:
     """Masks the text with the folder's labels; `detector` defaults to the rules alone.
 
@@ -893,7 +905,8 @@ def mask(
         raise LabelConflict(f"the text already contains {conflict.group()}")
     labels = labels or Labels()
     detected = detector(text)
-    return _replace(text, labels, detected, combine(text, detected, remembered(text, labels)))
+    known = remembered(text, labels, mistakes)
+    return _replace(text, labels, detected, combine(text, detected, known))
 
 
 def mask_question(
@@ -902,6 +915,7 @@ def mask_question(
     detected: list[Entity],
     by_hand: Sequence[tuple[Category, str]] = (),
     readable: Collection[tuple[Category, str]] = (),
+    mistakes: Collection[str] = (),
 ) -> Masked:
     """Masks what a person types for the AI.
 
@@ -914,17 +928,21 @@ def mask_question(
             raise LabelConflict(f"no label {label_in(m)} in this folder")
         taken.append(m.span())
 
-    def kept(entities: list[Entity]) -> list[Entity]:
-        return [
-            e
-            for e in entities
-            if (e.category, e.value) not in readable
-            and not any(s < e.end and e.start < end for s, end in taken)
-        ]
+    def outside(entities: list[Entity]) -> list[Entity]:
+        return [e for e in entities if not any(s < e.end and e.start < end for s, end in taken)]
 
-    detected = kept(detected)
-    entities = combine(text, detected, kept(remembered(text, labels)))
-    masked = _replace(text, labels, detected, entities)
+    def stays_readable(e: Entity) -> bool:
+        """The value itself, or "Rousseau" inside "Gilles Rousseau"."""
+        inside = e.category in TEXTUAL and any(
+            category in TEXTUAL and is_part_of(e.value, value) for category, value in readable
+        )
+        return (e.category, e.value) in readable or inside
+
+    detected = outside(detected)
+    found = combine(text, detected, outside(remembered(text, labels, mistakes)))
+    entities = [e for e in found if (e.category, e.value) not in readable]
+    checked = [e for e in detected if not stays_readable(e)]
+    masked = _replace(text, labels, checked, entities)
     in_brackets = LABEL_TO_RESTORE.sub(label_in, masked.text)  # typed as PERSONNE_1
     masked = replace(masked, text=in_brackets)
     for category, passage in by_hand:

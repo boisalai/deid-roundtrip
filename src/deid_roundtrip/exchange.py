@@ -45,13 +45,14 @@ def prepare_question(
 ) -> Masked:
     """The question with the labels of the folder. A price that a copy shows on purpose stays
     readable here too: its label would mean nothing to the AI."""
-    entries, register = folder.read_table().labels, read_register(folder)
+    table, register = folder.read_table(), read_register(folder)
     shown = {(c, canonical_value(c, passage)) for c, passage in readable}
     for document in documents:
         for name in register.get(document, {}).get("revealed", []):
-            if entry := entries.get(name):
+            if entry := table.labels.get(name):
                 shown.add((entry.category, entry.value))
-    return mask_question(question, Labels(entries), detected, by_hand, shown)
+    labels = Labels(table.labels)
+    return mask_question(question, labels, detected, by_hand, shown, table.mistakes)
 
 
 def compose(folder: Folder, question: str, documents: Sequence[str]) -> str:

@@ -91,6 +91,33 @@ def test_correct_then_take_back(bridge, dossier):  # noqa: F811
     assert not view["corrected"] and dossier.read_table() == table
 
 
+def test_unmask_a_name_masked_by_mistake(bridge):
+    assert bridge.about("PERSONNE_1") == {"count": 1, "forms": ["Gilles ROUSSEAU"], "others": []}
+    assert "refused" in bridge.reveal("PERSONNE_1")  # never without the confirmation
+    view = bridge.reveal("PERSONNE_1", True)
+    assert "Gilles ROUSSEAU" in sheet(view, "label")
+    assert [v["is_name"] for v in view["readable"]] == [True]
+    assert "[PERSONNE_1]" in sheet(bridge.undo(), "label")
+    assert "refused" in bridge.about("PERSONNE_9")
+
+
+def test_the_other_ways_to_write_a_name_stay_masked(originals):
+    source = originals / "Lettre.txt"
+    source.write_text("DOCUMENT FICTIF. Gilles ROUSSEAU écrit. Rousseau signe.", encoding="utf-8")
+    bridge = Bridge("dossier_01")
+    bridge.mask_file("dossier_01", str(source))
+    bridge.open("document_1")
+    bridge.mask("PERSONNE", "Rousseau")
+    about = bridge.about("PERSONNE_1")
+    assert (about["forms"], about["others"]) == (["Gilles ROUSSEAU"], ["Rousseau"])
+    text = sheet(bridge.reveal("PERSONNE_1", True), "label")
+    assert text == "DOCUMENT FICTIF. Gilles ROUSSEAU écrit. [PERSONNE_1b] signe."
+    bridge.reveal("PERSONNE_1b", True)
+    # Masked again together: one of them alone would leave "Gilles" readable.
+    text = sheet(bridge.hide("PERSONNE_1b"), "label")
+    assert text == "DOCUMENT FICTIF. [PERSONNE_1] écrit. [PERSONNE_1b] signe."
+
+
 def test_a_refusal_is_a_french_sentence(bridge):
     assert "déjà masqués" in bridge.mask("PERSONNE", "Gilles ROUSSEAU")["refused"]
     assert "déjà masquée" in bridge.mask("PERSONNE", "[PERSONNE_1] vend")["refused"]
@@ -278,7 +305,13 @@ def test_every_refusal_of_the_engine_has_a_french_sentence():
     )
     # Those that only a command can meet, or that the page prevents.
     elsewhere = ("nothing to restore", "this kind of file", "this label is not", "is not shown")
-    elsewhere += ("nothing to undo", "has no table", "delete it, or rename", "always stays masked")
+    elsewhere += (
+        "nothing to undo",
+        "has no table",
+        "delete it, or rename",
+        "always stays masked",
+        "once confirmed",
+    )
     left = [m for m in raised if not any(w in m for w in (*window.REFUSALS, *elsewhere))]
     assert len(raised) > 20 and left == ["{service} watches this place"]  # four of them, above
 
@@ -377,6 +410,15 @@ def test_the_page_can_neither_load_nor_send_anything():
 def test_the_page_names_every_category():
     named = re.search(r"const TYPES = \{(.+?)\}", read_page()).group(1)
     assert set(re.findall(r"(\w+): \"", named)) == set(get_args(Category))
+
+
+def test_every_dialog_can_be_answered():
+    """A button with a value closes its dialog, through a form or through the script."""
+    page = read_page()
+    dialogs = re.findall(r'<dialog id="([\w-]+)"(.*?)</dialog>', page, re.DOTALL)
+    asking = {name for name, body in dialogs if 'value="yes"' in body and "<form" not in body}
+    assert asking == {"leave", "unmask"}
+    assert all(re.search(rf'\$\$\("[^"]*#{name} button', page) for name in asking)
 
 
 def test_the_page_calls_only_what_exists():

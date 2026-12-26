@@ -39,6 +39,7 @@ from deid_roundtrip.masking import (
     LabelEntry,
     Labels,
     detect,
+    group,
     label_in,
     restorable,
     restore,
@@ -51,7 +52,7 @@ from deid_roundtrip.models import (
     title,
     write_settings,
 )
-from deid_roundtrip.review import REVEALABLE, Review, ReviewError, count_passage
+from deid_roundtrip.review import MISTAKABLE, REVEALABLE, Review, ReviewError, count_passage
 from deid_roundtrip.word import LIST_NUMBERS
 
 PAGE = Path(__file__).with_name("page")
@@ -517,9 +518,24 @@ class Bridge:
         return self._view() | {"changed": [name.strip("[]") for name in labels]}
 
     @answers
-    def reveal(self, label: str) -> dict:
-        self._open().reveal(label)
+    def reveal(self, label: str, mistake: bool = False) -> dict:
+        self._open().reveal(label, mistake)
         return self._view()
+
+    @answers
+    def about(self, label: str) -> dict:
+        """What unmasking a name would show, and the other ways to write it, still masked."""
+        labels, name = self._folder.read_table().labels, f"[{label}]"
+        counts = Counter(LABEL.findall(self._open().text))
+        if name not in counts:
+            raise ReviewError("this label is not in the copy")
+        related = [n for n in counts if group(n) == group(name)]
+        same = [n for n in related if labels[n].value == labels[name].value]
+        return {
+            "count": sum(counts[n] for n in same),
+            "forms": [labels[n].surface for n in same],
+            "others": [labels[n].surface for n in related if n not in same],
+        }
 
     @answers
     def hide(self, label: str) -> dict:
@@ -651,15 +667,11 @@ def pieces(line: str, labels: dict[str, LabelEntry]) -> list[str | dict]:
                 "category": entry.category,
                 "value": entry.surface,
                 "can_be_shown": entry.category in REVEALABLE,
+                "is_name": entry.category in MISTAKABLE,
             }
             result += [line[position : m.start()], piece]
             position = m.end()
     return [piece for piece in [*result, line[position:]] if piece]
-
-
-def group(label: str) -> str:
-    """[PRIX_1] and [PRIX_1b] are two forms of PRIX_1."""
-    return label.strip("[]").rstrip("abcdefghijklmnopqrstuvwxyz")
 
 
 def values(names: list[str], labels: dict[str, LabelEntry]) -> list[dict]:
@@ -676,6 +688,7 @@ def values(names: list[str], labels: dict[str, LabelEntry]) -> list[dict]:
                     "forms": [],
                     "label": name[1:-1],
                     "can_be_shown": entry.category in REVEALABLE,
+                    "is_name": entry.category in MISTAKABLE,
                 },
             )
             line["count"] += 1

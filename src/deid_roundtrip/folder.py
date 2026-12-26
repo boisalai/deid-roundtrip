@@ -62,6 +62,7 @@ class Table(BaseModel):
         return f"document_{max(numbers, default=0) + 1}"
 
     given: list[str] = []  # labels that went to an AI in a question: they stay in the table
+    mistakes: list[str] = []  # names masked by mistake: no longer looked for in new documents
 
 
 @dataclass(frozen=True)
@@ -125,7 +126,7 @@ class Folder:
                 self._refuse_second_copy(original)
             table = self.read_table()
             name = table.name_of(original)
-            masked = mask(text, Labels(table.labels), lambda _: found)
+            masked = mask(text, Labels(table.labels), lambda _: found, table.mistakes)
             table.documents[name], table.fingerprints[name] = original, mark
             table.labels = masked.labels.entries
             table.lost.pop(name, None)

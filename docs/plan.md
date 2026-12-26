@@ -27,7 +27,7 @@
 3. **Approve**, in the terminal: mask a passage the tool missed, or reveal a price, a place or a date.
    - One line is added to the register: which copy, when, by whom, and what was changed. It holds no real value.
    - [x] `deid approve document_1 --folder dossier_01` shows the copy, then waits for `mask`, `reveal`, `show`, `approve` or `quit`. Passages are typed at this prompt, never in the command, which the shell would remember.
-   - Names, addresses and numbers can never be revealed.
+   - Addresses and numbers can never be revealed. A name can, in the window only, once the person confirms that it was masked by mistake (decided on 2026-12-25, see step 9).
    - The register keeps a fingerprint (SHA-256) of the approved copy. If the file changed during the review, the approval is refused.
 4. **Restore**: a command that writes the answer with the real values in a new file.
    - An unknown label is reported, never guessed.
@@ -90,7 +90,10 @@
    - [x] Restore an answer: pasted on the left, shown with the real values on the right. What looks like a label but is unknown or altered is underlined. It can be copied, or saved in `restored/` as `answer_1.md`.
    - [x] Choose the local model, among those of the oMLX server, each with what was measured here. A model never measured says so. The choice is kept in `~/Depersonnalisation/settings.json` and holds for the window only: the commands and the measurements keep the one of `.env`. On our texts, on 2026-12-25, 100 s each: Qwen4 35B 155/155 (2 s per text), Qwen3.8 27B 67/68 (13 s), Qwen3-VL 30B 92/95 (4 s, 2 failures), Inkling 2 Mini 15/15 (60 s). The prompt was tuned with Qwen4.
    - [x] Found on the way: with a proxy set on the Mac, the whole text went to the proxy before the local server. None was set, so nothing left. The connection now ignores proxies and refuses redirects, and tests check both.
-   - [ ] To decide: show again a name masked by mistake. Today a name is never revealed.
+   - [x] Unmask the name of a person, a professional or a company that was masked by mistake, in a copy or in a question.
+      - The window first tells the exact words and how many times the AI would read them. A new point to confirm appears before the approval, and the register notes the label.
+      - Only the form clicked is shown: "Rousseau" stays masked when "Gilles Rousseau" is shown.
+      - Once the copy is approved, the folder no longer looks for that name by itself in new documents. The model can still find it: it is then masked again. The label stays in the table, so that its number never goes to someone else.
    - Known limits: a copy approved before the fingerprints says "Non suivie" until it is made again. A scanned PDF still goes through `ocr-pdf` by hand. A folder cannot be dropped on the window yet.
 
 ## It works if

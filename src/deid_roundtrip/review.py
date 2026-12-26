@@ -16,12 +16,16 @@ from deid_roundtrip.masking import (
     Category,
     LabelConflict,
     Labels,
+    group,
     mask_passage,
     reveal,
 )
 
 # The other categories identify someone directly: they are never shown.
 REVEALABLE = {"PRIX", "LIEU", "DATE"}
+# What the model can take for a name by mistake. Shown only if the person confirms it. Addresses
+# and numbers have no way out: a wrong click would give away too much.
+MISTAKABLE = {"PERSONNE", "PROFESSIONNEL", "SOCIETE"}
 
 
 class ReviewError(Exception):
@@ -67,7 +71,8 @@ class Review:
         return self._mask(category, [passage])
 
     def hide(self, label: str) -> list[str]:
-        """Masks again, in all its forms, a value that `reveal` had shown."""
+        """Masks again a value that `reveal` had shown, in all its forms. For a name, that is every
+        way to write it that was shown: "Gilles Rousseau" and "Rousseau"."""
         entries = self.folder.read_table().labels
         name = f"[{label.strip().strip('[]')}]"
         if name not in self.revealed:
@@ -77,6 +82,7 @@ class Review:
             entries[n].surface
             for n in self.revealed
             if (entries[n].category, entries[n].value) == (shown.category, shown.value)
+            or (shown.category in MISTAKABLE and group(n) == group(name))
         }
         # The longest first: "300 000 $" is also inside "TROIS CENT MILLE DOLLARS (300 000 $)".
         return self._mask(shown.category, sorted(forms, key=len, reverse=True))
@@ -128,14 +134,17 @@ class Review:
         self._note(self.masked, self.revealed, added)
         return added
 
-    def reveal(self, label: str) -> int:
-        """Shows a price, a place or a date, everywhere in the copy; returns the count."""
+    def reveal(self, label: str, mistake: bool = False) -> int:
+        """Shows a price, a place or a date, everywhere in the copy; returns the count. With
+        `mistake`, a name too: the person confirmed that it should never have been masked."""
         name = f"[{label.strip().strip('[]')}]"
         labels = Labels(self.folder.read_table().labels)
         entry = labels.entries.get(name)
         if entry is None or name not in self.text:
             raise ReviewError("this label is not in the copy")
-        if entry.category not in REVEALABLE:
+        if entry.category in MISTAKABLE and not mistake:
+            raise ReviewError("a name is only shown in the window, once confirmed as a mistake")
+        if entry.category not in REVEALABLE | MISTAKABLE:
             allowed = ", ".join(sorted(REVEALABLE))
             raise ReviewError(f"{entry.category} always stays masked; only {allowed} can be shown")
         before = set(LABEL.findall(self.text))
@@ -170,7 +179,19 @@ class Review:
             "sha256": hashlib.sha256(self.text.encode()).hexdigest(),  # of the approved copy
         }
         append_private(self.folder.register_file, json.dumps(line, ensure_ascii=False))
+        self._forget_mistakes()
         approved = directory / self.file.name
         write_private(approved, self.text)
         self.file.unlink()
         return approved
+
+    def _forget_mistakes(self) -> None:
+        """The folder no longer looks for the names shown here, or each new document would mask
+        them again. The label stays in the table: its number never goes to someone else. If a
+        copy approved later still masks that name, the folder looks for it again."""
+        table = self.folder.read_table()
+        shown = {n for n in self.revealed if table.labels[n].category in MISTAKABLE}
+        mistakes = sorted({*table.mistakes, *shown} - set(LABEL.findall(self.text)))
+        if mistakes != table.mistakes:
+            table.mistakes = mistakes
+            self.folder.write_table(table)
