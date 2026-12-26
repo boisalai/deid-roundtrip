@@ -2,8 +2,13 @@
 
 What each version brings. The window shows the latest one: click "Version" at the bottom left.
 
-## Next
+## 0.5.0, 2026-12-25
 
+- The tool runs on Linux and Windows too. On Linux, the window was tried from end to end, in a virtual computer. On Windows, only the tests ran, in an emulator: consider it experimental until someone tries the window.
+- The local model can be served by Ollama. A model of Ollama that runs on the Internet is refused, and so is a text that Ollama would cut without saying so.
+- More places are refused for the copies: the folders of OneDrive, Dropbox, Google Drive, Nextcloud and other clouds.
+- The window says the same words on the three systems, such as **Browse…** and **Open the folder**.
+- `deid app` makes the icon of each system: an app on a Mac, an entry in the applications menu on Linux, a shortcut in the Start menu on Windows.
 - In French, the window and the instruction given to the AI say "vous", like the tutorial.
 
 ## 0.4.0, 2026-12-25

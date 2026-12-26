@@ -4,7 +4,7 @@ En français : [tutorial.fr.md](tutorial.fr.md)
 
 The application **Dépersonnaliser** removes from a document what identifies people directly, **before** the document is given to a public AI such as Claude or ChatGPT. It replaces the names, the addresses and the numbers with neutral labels. Once the AI has answered, it puts the real information back in the answer.
 
-The replacement and the restoration take place on your Mac. The public AI receives only the de-identified copy.
+The replacement and the restoration take place on your computer. The public AI receives only the de-identified copy.
 
 > **Fictitious documents only.** The application is a prototype. It must never receive a real client document. Every document in this tutorial is invented.
 
@@ -33,7 +33,7 @@ Here is an extract from the deed used in this tutorial:
 
 A person always has the same label. The AI can therefore follow who does what, without knowing who it is. The labels are in French, as [Part 10](#language) explains.
 
-The application keeps a **label table** on the Mac, which links each label to its real value. This table makes it possible to restore the answer. It must never be sent to anyone.
+The application keeps a **label table** on the computer, which links each label to its real value. This table makes it possible to restore the answer. It must never be sent to anyone.
 
 **De-identified is not anonymized.** In Quebec, the [private sector privacy Act](https://www.legisquebec.gouv.qc.ca/fr/document/lc/p-39.1) tells the two apart. The quotes are in French, word for word:
 
@@ -46,16 +46,16 @@ The application de-identifies. The table makes it possible to go back, and the c
 
 | Step | Description | Place |
 | --- | --- | --- |
-| 1. **Mask** | The application creates a copy of the document and replaces the information with labels | Your Mac |
-| 2. **Review and approve** | A person reads the copy, corrects it and approves it | Your Mac |
+| 1. **Mask** | The application creates a copy of the document and replaces the information with labels | Your computer |
+| 2. **Review and approve** | A person reads the copy, corrects it and approves it | Your computer |
 | 3. **Ask the AI** | That person pastes the question and the approved copy in the AI of their choice | The AI service |
-| 4. **Restore** | The application puts the real values back in the answer of the AI | Your Mac |
+| 4. **Restore** | The application puts the real values back in the answer of the AI | Your computer |
 
 The application never communicates with the public AI. The person copies and pastes the message, after reading it.
 
 **Two AIs take part, with different roles:**
 
-- **the local model** finds the names in the documents. It runs on the Mac and reads the original document;
+- **the local model** finds the names in the documents. It runs on your computer and reads the original document;
 - **the public AI**, such as Claude or ChatGPT, answers the question. It reads only the de-identified copy.
 
 ## Limits
@@ -79,14 +79,19 @@ The parts build on each other. Reading them in order is recommended the first ti
 ## Preparation
 
 1. Install the tool and create its icon. The [README](../README.md#install) describes these steps.
-2. Copy the practice folder. In the Terminal, from the folder of the project:
+2. Copy the practice folder. Type this command in the Terminal, from the folder of the project. On Windows, the Terminal is called PowerShell:
 
    ```bash
    cp -R data/practice/en ~/Examples
    ```
 
-3. Open **oMLX**. This application runs the model on your Mac. It does not start by itself.
-4. Open **Dépersonnaliser** with Spotlight: ⌘ + Space, then its name.
+3. Open the program that runs the model on your computer: **oMLX** on a Mac, **Ollama** on Linux or Windows. oMLX does not start by itself.
+4. Open **Dépersonnaliser**:
+   - on a Mac, with Spotlight: ⌘ + Space, then its name;
+   - on Windows, in the Start menu;
+   - on Linux, in the applications menu.
+
+The pictures of this tutorial come from a Mac. The window has the same screens and the same buttons on Linux and Windows. On Windows, it has not been tried yet: the [README](../README.md#install) tells what was checked on each system.
 5. Click **English**, at the bottom left. The window opens in French the first time, then keeps this choice.
 
 The folder `~/Examples/Sale` contains five files. Each one illustrates a different case.
@@ -111,23 +116,23 @@ The left bar gives access to every feature.
 | **Give to the AI** | Prepare the question and the copies to attach |
 | **Restore** | Put the real values back in the answer |
 | **To review** | Open a copy that is not approved yet |
-| **Local model** | Select the model that finds the names, on the Mac |
+| **Local model** | Select the model that finds the names, on the computer |
 | **Français** and **English** | Change the language of the window |
 | **Help** | Open a short help on the current screen |
 | **Version** | See the version number and what is new |
 
 Two colours always have the same meaning:
 
-- **burgundy** marks a real value, which stays on the Mac;
+- **burgundy** marks a real value, which stays on the computer;
 - **green** marks a label, or a copy that can leave.
 
-The window sends nothing to the Internet. A message leaves the Mac only when a person pastes it in an online AI. The section **Where my data goes**, in the help, gives more details.
+The window sends nothing to the Internet. A message leaves the computer only when a person pastes it in an online AI. The section **Where my data goes**, in the help, gives more details.
 
 ## Part 1. Select the folder
 
 **Purpose:** tell the application where the documents to de-identify are.
 
-Each line of the list, at the top left, stands for **one folder of the Mac, with all its files**. It has the name of that folder.
+Each line of the list, at the top left, stands for **one folder of the computer, with all its files**. It has the name of that folder.
 
 Keeping one folder per case is recommended. The [end of this part](#add-another-folder) gives the reason.
 
@@ -145,7 +150,7 @@ There are several ways to reach a folder:
 - **by its path**: paste `~/Examples/Sale` in the same field;
 - **by browsing**: click in the list, or in the path shown above it;
 - **by a shortcut**, on the left: **Home**, **Documents**, **Desktop** or **Downloads**. The locations already chosen appear under **Recent**;
-- **by the usual macOS dialog**: click **Open the Finder**.
+- **by the usual dialog of the system**: click **Browse…**.
 
 Read the grey box before confirming. It states how many files the tool sees, subfolders included. Then click **Choose this folder**.
 
@@ -158,7 +163,7 @@ The list now shows `Sale`. The two lines under it give the locations:
 - **Originals**: `~/Examples/Sale`. The tool has read-only access to them.
 - **De-identified copies**: `~/Depersonnalisation/Sale/approved`. The approved copies are stored there. [Part 8](#part-8-select-the-location-of-the-copies) explains how to select another location.
 
-The **Documents** screen shows the same locations. Each one has a **Change** button and an **Open in the Finder** link.
+The **Documents** screen shows the same locations. Each one has a **Change** button and an **Open the folder** link.
 
 ### Add another folder
 
@@ -185,7 +190,7 @@ In all other cases, the new folder is added to the list. The previous one stays 
 
 Click the black button, at the top right. It states the number of documents to process: **Mask 4 documents**.
 
-The model reads the documents one at a time, on the Mac. A copy that is ready can be reviewed while the model reads the next ones.
+The model reads the documents one at a time, on the computer. A copy that is ready can be reviewed while the model reads the next ones.
 
 ![Three copies to review, a scan without a copy and an Excel file that is not read](images/en/documents.png)
 
@@ -205,7 +210,7 @@ The copies are called `document_1`, `document_2`, and so on. They do not keep th
 
 `Scanned receipt.pdf` has no copy. A message in burgundy gives the reason: this PDF contains only images.
 
-A scanned page is a picture. Its text must first be extracted with optical character recognition (OCR). [Unlimited-OCR](https://github.com/boisalai/Unlimited-OCR) does this on the Mac:
+A scanned page is a picture. Its text must first be extracted with optical character recognition (OCR). [Unlimited-OCR](https://github.com/boisalai/Unlimited-OCR) does this on the computer. It was made for a Mac:
 
 ```bash
 cd ~/Examples/Sale/Annexes
@@ -222,7 +227,7 @@ This step is optional. The rest of the tutorial does not depend on it.
 
 ## Part 3. Review a copy
 
-**Purpose:** find what the application missed, and what could still point to someone, before the copy leaves the Mac.
+**Purpose:** find what the application missed, and what could still point to someone, before the copy leaves the computer.
 
 This step is the most important one. The tool proposes, and the person decides.
 
@@ -277,7 +282,7 @@ The same operation is possible with a date or a place. Each time, check that the
 
 ### Undo a correction
 
-Click **Undo**, or press ⌘Z. Each click undoes the last correction.
+Click **Undo**, or press ⌘Z. On Linux and Windows, it is Ctrl+Z. Each click undoes the last correction.
 
 The corrections become final when the copy is approved. You can visit the other screens during a review: the corrections are kept. Before it opens another copy or another folder, the window asks for confirmation.
 
@@ -377,13 +382,13 @@ The message contains three elements:
 - an instruction, which asks the AI to copy the labels without changing them;
 - the ticked copies.
 
-Read the right side one last time. Click **Copy the message**, then paste it in the AI of your choice, such as Claude or ChatGPT. Until then, the text stays in the clipboard of this Mac: macOS does not offer it to the other devices.
+Read the right side one last time. Click **Copy the message**, then paste it in the AI of your choice, such as Claude or ChatGPT. Until then, the text stays in the clipboard of this computer: the tool asks the system not to offer it to the other devices.
 
 ### When the local model does not answer
 
 The tool then looks only for the numbers, the prices, the dates and the names already known in the folder. A new name could be missed. The question must therefore be read again, and the box **I have read it again: no name is left.** ticked, to enable the button.
 
-It is preferable to open oMLX, then to change the question, which starts a new reading.
+It is preferable to open oMLX or Ollama, then to change the question, which starts a new reading.
 
 ## Part 6. Restore the answer
 
@@ -415,7 +420,7 @@ On the right, the label is underlined. At the bottom, a line names it: **Left as
 
 ### Keep the answer
 
-- **Copy** places the restored text in the clipboard of this Mac.
+- **Copy** places the restored text in the clipboard of this computer.
 - **Save** writes it in `~/Depersonnalisation/Sale/restored/`, then opens that folder.
 
 **This text contains the real names. It must never go back to an AI.** To ask another question, return to **Give to the AI**.
@@ -465,7 +470,7 @@ Some locations are refused. The box turns red and gives the reason.
 
 | Refused location | Reason |
 | --- | --- |
-| iCloud, or another cloud | The copies would leave the Mac at once |
+| iCloud, OneDrive or another cloud | The copies would leave the computer at once |
 | A folder watched by Syncthing | The copies would go to another device |
 | A folder watched by Git | A commit could publish the copies |
 | The folder of the originals | The copies would mix with the originals |
@@ -483,7 +488,7 @@ The originals can be in a cloud. The window mentions it, but does not forbid it.
 
 ## Part 9. Select the local model
 
-**Purpose:** select the model that finds the names in the documents. It runs on the Mac and has no link with the public AI.
+**Purpose:** select the model that finds the names in the documents. It runs on the computer and has no link with the public AI.
 
 Click **Local model**, at the bottom left.
 
@@ -504,13 +509,19 @@ The test texts were fictitious and known in advance. A perfect result on them do
 
 ### Add a model
 
-1. Download the model in the oMLX application.
+1. Download the model in oMLX or Ollama.
 2. In the window, click **Refresh the list**.
-3. If the model does not appear, close oMLX, then open it again.
+3. If the model does not appear, close oMLX or Ollama, then open it again.
 
 A new model is marked "Never tried here: nobody knows what it misses." Its copies need an even more careful review.
 
 The choice applies to the next documents. The copies already made do not change.
+
+### What is particular to Ollama
+
+- **Some models of Ollama run on the Internet.** Their name ends with `cloud`. The window does not show them, and the tool refuses them: they would read the original document.
+- **Ollama cuts a text that is too long, without saying so.** The names in the missing part would stay readable. The tool therefore checks the length before each reading. If the text is too long, nothing is written and a message explains it. Then raise the "Context length" in the settings of Ollama.
+- **No model has been measured with Ollama yet.** The results on view come from oMLX. Read the copies with more attention.
 
 ## Part 10. Language, help and version
 
@@ -523,7 +534,7 @@ Click **Français**, at the bottom left, to change to French. Click **English** 
 - Nothing is lost: neither the corrections, nor the question, nor the pasted answer.
 - The tool keeps this choice for the next openings.
 - The instruction given to the AI follows the language of the window.
-- The macOS menu, at the top of the screen, changes at the next opening.
+- On a Mac, the menu at the top of the screen changes at the next opening.
 
 **The labels stay in French**, even in the English window. The detection was measured with these labels. Translating them would mean repeating every measurement.
 
@@ -585,7 +596,7 @@ Three differences with the window:
 **Folders created with the commands.** The name given after `--folder` is the name of the folder of the tool. The window keeps one line per folder of originals:
 
 - if two folders of the tool have the same originals, it shows the one with the most copies. This command opens the other one: `uv run --env-file .env deid window --folder practice`;
-- if the originals come from several folders of the Mac, it shows only the documents already masked.
+- if the originals come from several folders of the computer, it shows only the documents already masked.
 
 A scanned PDF must first go through the OCR, as in [Part 2](#the-scanned-pdf). Then give the `.md` file to `mask`.
 
@@ -624,7 +635,7 @@ The tool allows it, but the copy no longer matches the original. It is preferabl
 </details>
 
 <details>
-<summary>6. Which file must never leave the Mac?</summary>
+<summary>6. Which file must never leave the computer?</summary>
 
 `table.json`, which links each label to its real value. The texts of the folder `restored/` must never be given to an AI either.
 </details>
@@ -635,7 +646,8 @@ See the **Help** first, at the bottom left of the window, then this table.
 
 | Situation | Solution |
 | --- | --- |
-| The local model, oMLX, does not answer | Open oMLX. In **Local model**, click **Refresh the list** |
+| The local model does not answer | Open oMLX or Ollama. In **Local model**, click **Refresh the list** |
+| A text is too long for the memory of the model | Raise the context length in Ollama, then try again |
 | The key of the server is missing or has changed | Check the file `.env` of the project, then open the tool again |
 | A name is still readable in the copy | Select it, then select its type |
 | The window refuses to mask the selected words | Part of them is already masked, or a word is cut. Select only the rest, in whole words |
@@ -650,7 +662,11 @@ See the **Help** first, at the bottom left of the window, then this table.
 
 ## Location of the files
 
-Each folder of the list has its own folder in `~/Depersonnalisation/`. To open it, use the menu Go of the Finder, then "Go to Folder…", and paste `~/Depersonnalisation`.
+Each folder of the list has its own folder in `~/Depersonnalisation/`. To open it:
+
+- on a Mac, use the menu Go of the Finder, then "Go to Folder…", and paste `~/Depersonnalisation`;
+- on Windows, paste `%USERPROFILE%\Depersonnalisation` in the address bar of the File Explorer;
+- on Linux, open your home folder, then `Depersonnalisation`.
 
 | File | Contains real values | Can be given to an AI |
 | --- | --- | --- |
@@ -665,8 +681,8 @@ A register, `register.jsonl`, also keeps a record of each approval.
 
 | Key | Effect |
 | --- | --- |
-| F1 or ⌘? | Open the help of the current screen |
-| ⌘Z | Undo the last correction, during a review |
+| F1 | Open the help of the current screen |
+| ⌘Z on a Mac, Ctrl+Z on Linux and Windows | Undo the last correction, during a review |
 | Esc | Close a menu or a sheet |
 | Tab, then Enter | Go to a label of the copy, then open its menu |
 

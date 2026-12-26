@@ -11,7 +11,7 @@ To sanitize a document is to remove what identifies people before the document l
 3. **One value, one label.** The same person has the same label in every document of a folder. The AI can follow who does what without knowing who it is.
 4. **When in doubt, nothing is written.** If the local model does not answer, or if a detected value remains in the copy, there is no copy.
 5. **A person decides.** No copy is given before someone has read it in full and approved it.
-6. **Everything stays on the Mac.** The model runs on it. The label table never leaves `~/Depersonnalisation/`.
+6. **Everything stays on the computer.** The model runs on it. The label table never leaves `~/Depersonnalisation/`.
 
 ## What is masked
 

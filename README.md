@@ -1,6 +1,6 @@
 # deid-roundtrip
 
-De-identify a document on your own Mac before you give it to a public AI, such as Claude or ChatGPT. Then restore the real values in the answer.
+De-identify a document on your own computer before you give it to a public AI, such as Claude or ChatGPT. Then restore the real values in the answer.
 
 ![The review screen: the real values on the left, the copy with its labels on the right](docs/images/en/approve.png)
 
@@ -16,26 +16,61 @@ De-identify a document on your own Mac before you give it to a public AI, such a
 - [Tutorial](docs/tutorial.md), also [in French](docs/tutorial.fr.md): why and how to de-identify a document, on a fictitious case, with pictures.
 - [Sanitization standard](docs/sanitization.md): what is masked, what stays readable, and what the tool does not promise.
 - [Plan](docs/plan.md): what was decided, measured and left for later.
-- [Changelog](CHANGELOG.md): what each version brings. This is version 0.4.0.
+- [Changelog](CHANGELOG.md): what each version brings. This is version 0.5.0.
 
 ## Install
 
-You need a Mac, [uv](https://docs.astral.sh/uv/), and oMLX with the Qwen4 model. oMLX is the server that runs the model on the Mac.
+The tool runs on a Mac, on Linux and on Windows. It was written on a Mac, and only the Mac version is used every day:
+
+| | Server of the model | What was checked |
+| --- | --- | --- |
+| **Mac** | oMLX, or Ollama | Everything, with the real model on oMLX. With Ollama, only a short text and a very small model |
+| **Linux**, experimental | Ollama | The tests and the whole window, in a virtual Ubuntu 24.04, with a stand-in for the model |
+| **Windows**, experimental | Ollama | The tests only, in an emulator (Wine). The window, the icon and the connection to Ollama have never been tried |
+
+You need [uv](https://docs.astral.sh/uv/) and a server that runs the model on your computer: oMLX, which needs an Apple Silicon Mac, or [Ollama](https://ollama.com). The recommended model, Qwen4 35B, is a file of about 37 GB. It needs a computer with more memory than that.
+
+In the Terminal, or in PowerShell on Windows:
 
 ```bash
 uv sync
 cp .env.example .env
 ```
 
-Fill in `.env`: it tells where the key of the server is. Git ignores this file. Then make the icon, once on each Mac:
+Fill in `.env`: it tells what to write for each server. Git ignores this file. Then make the icon, once on each computer:
 
 ```bash
 uv run deid app
 ```
 
-The command makes a small app, `Dépersonnaliser`, in `~/Applications`. Find it with Spotlight, or drag it to the Dock. The app holds no code and no key: it starts this project, with its `.env`. If the project moves, run the command again.
+The icon is called `Dépersonnaliser`. It holds no code and no key: it starts this project, with its `.env`. If the project moves, run the command again.
 
-**Open oMLX before the tool.** It does not start by itself.
+- **On a Mac**, it is an app in `~/Applications`. Find it with Spotlight, or drag it to the Dock.
+- **On Linux**, it is in the applications menu.
+- **On Windows**, it is in the Start menu. The window needs WebView2, from Microsoft. Windows 11 already has it.
+
+**Open the server of the model before the tool.** oMLX does not start by itself.
+
+<details>
+<summary>On Linux, if the window does not open</summary>
+
+The window uses Qt, which needs a few libraries of the system. On an empty Ubuntu 24.04, these were missing:
+
+```bash
+sudo apt install libgl1 libegl1 libnss3 libxkbcommon-x11-0 libxkbfile1 libxcb-cursor0 \
+  libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+  libxcb-xinerama0 libxcb-xkb1 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libasound2t64 \
+  libdbus-1-3 libfontconfig1 libsnappy1v5 libwebpmux3 libwebpdemux2 libminizip1t64 libxslt1.1 \
+  liblcms2-2 libopus0 libevent-2.1-7t64 libre2-10 libjsoncpp25
+```
+
+</details>
+
+### With Ollama
+
+- Set the context length to 32768 or more, in its settings or with `OLLAMA_CONTEXT_LENGTH`. Ollama cuts a longer text without saying so. The tool checks this before each reading, and refuses the text rather than leave names readable.
+- The models whose name ends with `cloud` run on the servers of Ollama. The tool refuses them.
+- Detection has not been measured with Ollama yet. The results below come from oMLX.
 
 ## The sanitization standard, in short
 
@@ -50,7 +85,7 @@ This is the project's own rule, not an official standard. The [full text](docs/s
 
 - If a detected value remains in the copy, or if the local model does not answer, nothing is written.
 - Nothing is handed over before a person has read and approved the copy.
-- The label table never leaves the Mac.
+- The label table never leaves the computer.
 
 ## The window
 
@@ -93,7 +128,7 @@ Keep that file outside the repository, since it holds the real values. Compare i
 
 ## Where the files go
 
-Everything goes to `~/Depersonnalisation/`, with one folder for each folder of originals. Documents of one folder share their labels. In the window, one line of the list is one folder of your Mac, with all its files, and the tool uses the same name. With the commands, you choose the name, such as `dossier_01`.
+Everything goes to `~/Depersonnalisation/`, with one folder for each folder of originals. Documents of one folder share their labels. In the window, one line of the list is one folder of your computer, with all its files, and the tool uses the same name. With the commands, you choose the name, such as `dossier_01`.
 
 | File | Holds real values? | Can it go to an AI? |
 | --- | --- | --- |
@@ -102,20 +137,20 @@ Everything goes to `~/Depersonnalisation/`, with one folder for each folder of o
 | `table.json` | Yes, all of them | Never |
 | `restored/` | Yes | Never |
 
-You can choose another folder for the approved copies. A place that iCloud, another cloud, Syncthing or Git watches is refused.
+You can choose another folder for the approved copies. A place that iCloud, OneDrive, another cloud, Syncthing or Git watches is refused.
 
 ## How it works
 
 - **Rules** find numbers and fixed forms: lots, land register numbers, postal codes, phone numbers, prices, dates and so on. They need no model.
-- **A local model** (Qwen4, served by oMLX) finds names, addresses and places. It returns words; the code locates them in the text.
+- **A local model** (Qwen4, served by oMLX or Ollama) finds names, addresses and places. It returns words; the code locates them in the text.
 - **Labels** keep one number per value and one letter per way of writing it. "TROIS CENT MILLE DOLLARS (300 000 $)" becomes `[PRIX_1]`, and "300 000 $" becomes `[PRIX_1b]`. The restored text is identical, except for the case of a name and for line breaks.
 - **Verification** reads the copy again and blocks the output if a detected value remains.
 
-The connection to the model refuses any host other than this Mac, ignores the proxies set on it and follows no redirect.
+The connection to the model refuses any host other than this computer, ignores the proxies set on it and follows no redirect.
 
 ## Other local models
 
-The window lists every model that oMLX serves. To add one, download it in oMLX, then click **Refresh the list**. Five were tried on our fictitious texts, one text at a time, for 100 seconds each:
+The window lists every model that oMLX or Ollama serves. To add one, download it there, then click **Refresh the list**. Five were tried with oMLX on our fictitious texts, one text at a time, for 100 seconds each:
 
 | Model | Values found | Names and places | Time per text |
 | --- | --- | --- | --- |

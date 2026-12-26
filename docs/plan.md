@@ -4,7 +4,7 @@
 
 **Decided on 2026-12-25**: each way of writing a number, a price or a date has its own label (`[PRIX_1]`, `[PRIX_1b]`), so that the text comes back identical. A name, an address or a place keeps a single label, and comes back in the case it was first met in. A shorter name ("Rousseau", "G. Rousseau") takes the number of the person and a letter.
 
-**Goal**: a tool on the Mac replaces the real values with labels, then puts them back in the answer. It knows nothing about the AI used in between.
+**Goal**: a tool on the computer replaces the real values with labels, then puts them back in the answer. It knows nothing about the AI used in between.
 
 ## What the user does
 
@@ -104,6 +104,13 @@
    - [x] Help in the window: one short section for each screen, open at the one on view, and one on where the data goes. It replaces a padlock in the left bar, which looked like a check and was not one. F1 or ⌘? opens it.
    - [x] The version, with what it brings: `deid --version`, and a dialog in the window.
    - Known limits: a copy approved before the fingerprints says "Non suivie" until it is made again. A scanned PDF still goes through `ocr-pdf` by hand. A folder cannot be dropped on the window yet.
+10. **Linux and Windows** (2026-12-25). Alain has only a Mac and wants to spend nothing on this, so everything was tried on the Mac, with free tools.
+   - [x] What depends on the system is in two files: `system.py` (clipboard, opening a file, dialogs) and `locations.py` (usual folders, folders that a cloud watches). The engine did not change, and what is sent to oMLX is the same to the byte: nothing to measure again.
+   - [x] The clipboard asks each system not to keep nor share the text. On Windows, if the three marks that say so cannot be placed, the text is not copied.
+   - [x] Ollama, since oMLX runs only on a Mac. Three dangers were found by trying it, and each one has its test: it cuts a long text without a word (30 000 tokens became 2 050), it offers models that run on its own servers, and it lets a model think at length. The tool asks Ollama for the exact length first, through the one address where Ollama refuses instead of cutting.
+   - Checked on Linux: the tests, the window from end to end in both languages, the icon. In a container, with a stand-in for the model.
+   - Checked for Windows: the tests with the Python of Windows, in Wine, except those of the connection to the model, which the emulator cannot run. The script that makes the shortcut was only read by PowerShell on Linux.
+   - Never tried: the window on Windows, the tool on a real Linux or Windows computer, and Qwen4 with Ollama, whose detection is not measured.
 
 ## It works if
 
@@ -128,7 +135,7 @@
 
 `~/Depersonnalisation/dossier_01/` holds the copies, the label table and the register: outside git, Syncthing and iCloud. Only the owner of the session can read them.
 
-- `table.json`: the label table, with the real values, those of the questions too. It never leaves this Mac.
+- `table.json`: the label table, with the real values, those of the questions too. It never leaves this computer.
 - `to_review/`: the copies nobody has approved yet.
 - `approved/`: the copies a person has approved, the only ones to give to an AI.
 - `register.jsonl`: one line per approval.

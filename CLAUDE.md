@@ -5,7 +5,7 @@ A local tool that de-identifies a document, then restores the real values in the
 ## Absolute rules
 
 - **Fictitious data only**, never real client data, even de-identified. The notary's professional secrecy applies (Quebec's Notaries Act, s. 14.1).
-- **Everything runs on this Mac.** The only connection is to the local oMLX server; `local_model.py` refuses any other host, and `__init__.py` turns off Pydantic AI's update check. Never add a client for a remote AI.
+- **Everything runs on this computer.** The only connection is to the local server of the model, oMLX or Ollama; `local_model.py` refuses any other host and the cloud models of Ollama, and `__init__.py` turns off Pydantic AI's update check. Never add a client for a remote AI.
 - **No text, label table or register in the repository.** Processed documents go to `~/Depersonnalisation/`, outside git, Syncthing and iCloud. Only the approved copies can go to another folder that the person chose; the code refuses one that git, Syncthing or a cloud watches.
 - **Never commit a secret**: the server key lives in `.env`, ignored by git. Never print it.
 - **Say "de-identified", never "anonymized".** The label table makes the process reversible, so the output is still personal information (Quebec's private sector privacy Act, P-39.1, ss. 12 and 23).

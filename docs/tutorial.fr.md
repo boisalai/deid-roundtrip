@@ -4,7 +4,7 @@ In English: [tutorial.md](tutorial.md)
 
 L'application **Dépersonnaliser** sert à retirer d'un document ce qui identifie directement les personnes, **avant** de le soumettre à une IA publique, comme Claude ou ChatGPT. Elle remplace les noms, les adresses et les numéros par des étiquettes neutres. Lorsque l'IA a répondu, elle remet les vraies informations dans la réponse.
 
-Le remplacement et la restauration se font sur votre Mac. L'IA publique reçoit seulement la copie dépersonnalisée.
+Le remplacement et la restauration se font sur votre ordinateur. L'IA publique reçoit seulement la copie dépersonnalisée.
 
 > **Documents fictifs seulement.** L'application est un prototype. Elle ne doit recevoir aucun document réel de client. Tous les documents de ce tutoriel sont inventés.
 
@@ -33,7 +33,7 @@ Voici un extrait de l'acte utilisé dans ce tutoriel :
 
 Une même personne porte toujours la même étiquette. L'IA peut donc suivre qui fait quoi, sans savoir de qui il s'agit.
 
-L'application conserve sur le Mac une **table des étiquettes**, qui relie chaque étiquette à sa vraie valeur. Cette table permet de restaurer la réponse. Elle ne doit jamais être transmise.
+L'application conserve sur l'ordinateur une **table des étiquettes**, qui relie chaque étiquette à sa vraie valeur. Cette table permet de restaurer la réponse. Elle ne doit jamais être transmise.
 
 **Dépersonnaliser n'est pas anonymiser.** Au Québec, la [Loi sur la protection des renseignements personnels dans le secteur privé](https://www.legisquebec.gouv.qc.ca/fr/document/lc/p-39.1) distingue les deux :
 
@@ -46,16 +46,16 @@ L'application dépersonnalise. La table permet de revenir en arrière, et le con
 
 | Étape | Description | Lieu |
 | --- | --- | --- |
-| 1. **Masquer** | L'application crée une copie du document et y remplace les renseignements par des étiquettes | Votre Mac |
-| 2. **Vérifier et approuver** | Une personne lit la copie, la corrige et l'approuve | Votre Mac |
+| 1. **Masquer** | L'application crée une copie du document et y remplace les renseignements par des étiquettes | Votre ordinateur |
+| 2. **Vérifier et approuver** | Une personne lit la copie, la corrige et l'approuve | Votre ordinateur |
 | 3. **Interroger l'IA** | Cette personne colle sa question et la copie approuvée dans l'IA de son choix | Le service d'IA |
-| 4. **Restaurer** | L'application remet les vraies valeurs dans la réponse de l'IA | Votre Mac |
+| 4. **Restaurer** | L'application remet les vraies valeurs dans la réponse de l'IA | Votre ordinateur |
 
 L'application ne communique jamais avec l'IA publique. La personne copie et colle elle-même le message, après l'avoir lu.
 
 **Deux IA interviennent, avec des rôles différents :**
 
-- **le modèle local** repère les noms dans les documents. Il fonctionne sur le Mac et lit le document original ;
+- **le modèle local** repère les noms dans les documents. Il fonctionne sur votre ordinateur et lit le document original ;
 - **l'IA publique**, comme Claude ou ChatGPT, répond à la question. Elle lit seulement la copie dépersonnalisée.
 
 ## Limites
@@ -79,14 +79,19 @@ Les parties se suivent. Il est conseillé de les lire dans l'ordre la première 
 ## Préparation
 
 1. Installez l'outil et créez son icône. Le [README](../README.md#install), en anglais, décrit ces étapes.
-2. Copiez le dossier d'exercice. Dans le Terminal, depuis le dossier du projet :
+2. Copiez le dossier d'exercice. Écrivez cette commande dans le Terminal, depuis le dossier du projet. Sous Windows, le Terminal s'appelle PowerShell :
 
    ```bash
    cp -R data/practice/fr ~/Exemples
    ```
 
-3. Ouvrez **oMLX**. Cette application fait tourner le modèle sur votre Mac. Elle ne démarre pas toute seule.
-4. Ouvrez **Dépersonnaliser** avec Spotlight : ⌘ + Espace, puis son nom.
+3. Ouvrez le programme qui fait tourner le modèle sur votre ordinateur : **oMLX** sur un Mac, **Ollama** sous Linux ou Windows. oMLX ne démarre pas tout seul.
+4. Ouvrez **Dépersonnaliser** :
+   - sur un Mac, avec Spotlight : ⌘ + Espace, puis son nom ;
+   - sous Windows, dans le menu Démarrer ;
+   - sous Linux, dans le menu des applications.
+
+Les images de ce tutoriel viennent d'un Mac. La fenêtre a les mêmes écrans et les mêmes boutons sous Linux et Windows. Sous Windows, elle n'a pas encore été essayée : le [README](../README.md#install) indique ce qui a été vérifié pour chaque système.
 
 Le répertoire `~/Exemples/Vente` contient cinq fichiers. Chacun illustre un cas différent.
 
@@ -110,23 +115,23 @@ La barre de gauche donne accès à toutes les fonctions.
 | **Donner à l'IA** | Préparer la question et les copies à joindre |
 | **Restaurer** | Remettre les vraies valeurs dans la réponse |
 | **À vérifier** | Ouvrir une copie qui n'est pas encore approuvée |
-| **Modèle local** | Choisir le modèle qui repère les noms, sur le Mac |
+| **Modèle local** | Choisir le modèle qui repère les noms, sur l'ordinateur |
 | **Français** et **English** | Changer la langue de la fenêtre |
 | **Aide** | Ouvrir une aide courte sur l'écran affiché |
 | **Version** | Voir le numéro de version et les nouveautés |
 
 Deux couleurs ont toujours le même sens :
 
-- **le bordeaux** désigne une vraie valeur, qui reste sur le Mac ;
+- **le bordeaux** désigne une vraie valeur, qui reste sur l'ordinateur ;
 - **le vert** désigne une étiquette, ou une copie qui peut sortir.
 
-La fenêtre n'envoie rien sur Internet. Un message quitte le Mac seulement lorsqu'une personne le colle dans une IA en ligne. La section **Où vont mes données**, dans l'aide, donne plus de détails.
+La fenêtre n'envoie rien sur Internet. Un message quitte l'ordinateur seulement lorsqu'une personne le colle dans une IA en ligne. La section **Où vont mes données**, dans l'aide, donne plus de détails.
 
 ## Partie 1. Choisir le répertoire
 
 **But :** indiquer à l'application où se trouvent les documents à dépersonnaliser.
 
-Chaque ligne de la liste, en haut à gauche, représente **un répertoire du Mac, avec tous ses fichiers**. Elle porte le nom de ce répertoire.
+Chaque ligne de la liste, en haut à gauche, représente **un répertoire de l'ordinateur, avec tous ses fichiers**. Elle porte le nom de ce répertoire.
 
 Il est recommandé de garder un répertoire par affaire. La [fin de cette partie](#ajouter-un-autre-répertoire) en donne la raison.
 
@@ -144,7 +149,7 @@ Il y a plusieurs façons d'atteindre un répertoire :
 - **par son chemin** : collez `~/Exemples/Vente` dans le même champ ;
 - **par la navigation** : cliquez dans la liste, ou dans le chemin affiché au-dessus ;
 - **par un raccourci**, à gauche : **Départ**, **Documents**, **Bureau** ou **Téléchargements**. Les endroits déjà choisis paraissent sous **Récents** ;
-- **par la boîte habituelle de macOS** : cliquez sur **Ouvrir le Finder**.
+- **par la boîte habituelle du système** : cliquez sur **Parcourir…**.
 
 Avant de valider, lisez le cadre gris. Il indique combien de fichiers l'outil voit, sous-dossiers compris. Cliquez ensuite sur **Choisir ce dossier**.
 
@@ -157,7 +162,7 @@ La liste montre maintenant `Vente`. Les deux lignes placées en dessous donnent 
 - **Originaux** : `~/Exemples/Vente`. L'outil y accède en lecture seule.
 - **Copies dépersonnalisées** : `~/Depersonnalisation/Vente/approved`. Les copies approuvées y sont rangées. La [partie 8](#partie-8-choisir-lemplacement-des-copies) explique comment choisir un autre endroit.
 
-L'écran **Documents** montre les mêmes emplacements. Chacun a un bouton **Changer** et un lien **Ouvrir dans le Finder**.
+L'écran **Documents** montre les mêmes emplacements. Chacun a un bouton **Changer** et un lien **Ouvrir le dossier**.
 
 ### Ajouter un autre répertoire
 
@@ -184,7 +189,7 @@ Dans les autres cas, le nouveau répertoire s'ajoute à la liste. L'ancien y res
 
 Cliquez sur le bouton noir, en haut à droite. Il indique le nombre de documents à traiter : **Masquer 4 documents**.
 
-Le modèle lit les documents un à la fois, sur le Mac. Une copie prête peut être vérifiée pendant que le modèle lit les suivants.
+Le modèle lit les documents un à la fois, sur l'ordinateur. Une copie prête peut être vérifiée pendant que le modèle lit les suivants.
 
 ![Cinq originaux en face de leurs copies : trois à vérifier, un sans copie, un format non lu](images/fr/documents.png)
 
@@ -204,7 +209,7 @@ Les copies s'appellent `document_1`, `document_2`, et ainsi de suite. Elles ne r
 
 `Reçu numérisé.pdf` reste sans copie. Un message en bordeaux en donne la raison : ce PDF ne contient que des images.
 
-Une page numérisée est une photo. Il faut d'abord en extraire le texte par reconnaissance de caractères (OCR). L'outil [Unlimited-OCR](https://github.com/boisalai/Unlimited-OCR) le fait sur le Mac :
+Une page numérisée est une photo. Il faut d'abord en extraire le texte par reconnaissance de caractères (OCR). L'outil [Unlimited-OCR](https://github.com/boisalai/Unlimited-OCR) le fait sur l'ordinateur. Il a été conçu pour un Mac :
 
 ```bash
 cd ~/Exemples/Vente/Annexes
@@ -221,7 +226,7 @@ Cette étape est facultative. Le reste du tutoriel n'en dépend pas.
 
 ## Partie 3. Vérifier une copie
 
-**But :** repérer ce que l'application a manqué, et ce qui pourrait encore faire reconnaître quelqu'un, avant que la copie quitte le Mac.
+**But :** repérer ce que l'application a manqué, et ce qui pourrait encore faire reconnaître quelqu'un, avant que la copie quitte l'ordinateur.
 
 Cette étape est la plus importante. L'outil propose, et la personne décide.
 
@@ -276,7 +281,7 @@ La même opération est possible avec une date ou un lieu. Vérifiez chaque fois
 
 ### Annuler une correction
 
-Cliquez sur **Annuler**, ou appuyez sur ⌘Z. Chaque clic annule la dernière correction.
+Cliquez sur **Annuler**, ou appuyez sur ⌘Z. Sous Linux et Windows, c'est Ctrl+Z. Chaque clic annule la dernière correction.
 
 Les corrections deviennent définitives à l'approbation de la copie. Vous pouvez consulter les autres écrans pendant une vérification : les corrections sont conservées. Avant d'ouvrir une autre copie ou un autre répertoire, la fenêtre demande une confirmation.
 
@@ -376,13 +381,13 @@ Le message contient trois éléments :
 - une consigne, qui demande à l'IA de recopier les étiquettes sans les modifier ;
 - les copies cochées.
 
-Relisez le côté droit une dernière fois. Cliquez sur **Copier le message**, puis collez-le dans l'IA de votre choix, comme Claude ou ChatGPT. Avant ce collage, le texte reste dans le presse-papiers de ce Mac : macOS ne le propose pas aux autres appareils.
+Relisez le côté droit une dernière fois. Cliquez sur **Copier le message**, puis collez-le dans l'IA de votre choix, comme Claude ou ChatGPT. Avant ce collage, le texte reste dans le presse-papiers de cet ordinateur : l'outil demande au système de ne pas le proposer aux autres appareils.
 
 ### Lorsque le modèle local ne répond pas
 
 L'outil cherche alors seulement les numéros, les prix, les dates et les noms déjà connus du répertoire. Un nouveau nom pourrait lui échapper. Il faut donc relire la question et cocher **J'ai relu : aucun nom ne reste.** pour activer le bouton.
 
-Il est préférable d'ouvrir oMLX, puis de modifier la question pour lancer une nouvelle relecture.
+Il est préférable d'ouvrir oMLX ou Ollama, puis de modifier la question pour lancer une nouvelle relecture.
 
 ## Partie 6. Restaurer la réponse
 
@@ -414,7 +419,7 @@ Une IA peut modifier une étiquette, ou en inventer une. Pour en faire l'essai, 
 
 ### Conserver la réponse
 
-- **Copier** place le texte restauré dans le presse-papiers de ce Mac.
+- **Copier** place le texte restauré dans le presse-papiers de cet ordinateur.
 - **Enregistrer** l'écrit dans `~/Depersonnalisation/Vente/restored/`, puis ouvre ce dossier.
 
 **Ce texte contient les vrais noms. Il ne doit jamais retourner à une IA.** Pour poser une autre question, revenez à **Donner à l'IA**.
@@ -464,7 +469,7 @@ Certains endroits sont refusés. Le cadre devient rouge et en donne la raison.
 
 | Endroit refusé | Raison |
 | --- | --- |
-| iCloud, ou un autre nuage | Les copies quitteraient aussitôt le Mac |
+| iCloud, OneDrive ou un autre nuage | Les copies quitteraient aussitôt l'ordinateur |
 | Un dossier suivi par Syncthing | Les copies iraient sur un autre appareil |
 | Un dossier suivi par Git | Un commit pourrait publier les copies |
 | Le dossier des originaux | Les copies se mêleraient aux originaux |
@@ -482,7 +487,7 @@ Les originaux peuvent se trouver dans un nuage. La fenêtre le signale, sans l'i
 
 ## Partie 9. Choisir le modèle local
 
-**But :** choisir le modèle qui repère les noms dans les documents. Il fonctionne sur le Mac et n'a aucun lien avec l'IA publique.
+**But :** choisir le modèle qui repère les noms dans les documents. Il fonctionne sur l'ordinateur et n'a aucun lien avec l'IA publique.
 
 Cliquez sur **Modèle local**, en bas à gauche.
 
@@ -503,13 +508,19 @@ Les textes d'essai étaient fictifs et connus d'avance. Un résultat parfait sur
 
 ### Ajouter un modèle
 
-1. Téléchargez le modèle dans l'application oMLX.
+1. Téléchargez le modèle dans oMLX ou Ollama.
 2. Dans la fenêtre, cliquez sur **Actualiser la liste**.
-3. Si le modèle ne paraît pas, fermez oMLX, puis rouvrez-le.
+3. Si le modèle ne paraît pas, fermez oMLX ou Ollama, puis rouvrez-le.
 
 Un nouveau modèle porte la mention « Jamais essayé ici : on ne sait pas ce qu'il manque. » Ses copies demandent une relecture encore plus attentive.
 
 Le choix vaut pour les prochains documents. Les copies déjà faites ne changent pas.
+
+### Particularités d'Ollama
+
+- **Certains modèles d'Ollama fonctionnent sur Internet.** Leur nom finit par `cloud`. La fenêtre ne les montre pas, et l'outil les refuse : ils liraient le document original.
+- **Ollama coupe un texte trop long sans le dire.** Les noms de la partie coupée resteraient lisibles. L'outil vérifie donc la longueur avant chaque lecture. Si le texte est trop long, rien n'est écrit et un message l'explique. Augmentez alors la longueur du contexte (« Context length ») dans les réglages d'Ollama.
+- **Aucun modèle n'a encore été mesuré avec Ollama.** Les résultats affichés viennent d'oMLX. Relisez les copies avec plus d'attention.
 
 ## Partie 10. Langue, aide et version
 
@@ -522,7 +533,7 @@ Cliquez sur **English**, en bas à gauche, pour passer à l'anglais. Cliquez sur
 - Rien n'est perdu : ni les corrections, ni la question, ni la réponse collée.
 - L'outil conserve ce choix pour les prochaines ouvertures.
 - La consigne donnée à l'IA suit la langue de la fenêtre.
-- Le menu de macOS, tout en haut de l'écran, change à la prochaine ouverture.
+- Sur un Mac, le menu tout en haut de l'écran change à la prochaine ouverture.
 
 **Les étiquettes restent en français**, même dans la fenêtre anglaise : `[PERSONNE_1]`, `[PRIX_1]`. La détection a été mesurée avec ces étiquettes. Les traduire obligerait à refaire toutes les mesures.
 
@@ -606,7 +617,7 @@ L'outil le permet, mais la copie ne correspond plus à l'original. Il est préf�
 </details>
 
 <details>
-<summary>6. Quel fichier ne doit jamais quitter le Mac ?</summary>
+<summary>6. Quel fichier ne doit jamais quitter l'ordinateur ?</summary>
 
 `table.json`, qui relie chaque étiquette à sa vraie valeur. Les textes du dossier `restored/` ne doivent jamais être donnés à une IA non plus.
 </details>
@@ -617,7 +628,8 @@ Consultez d'abord l'**Aide**, en bas à gauche de la fenêtre, puis ce tableau.
 
 | Situation | Solution |
 | --- | --- |
-| Le modèle local, oMLX, ne répond pas | Ouvrir oMLX. Dans **Modèle local**, cliquer sur **Actualiser la liste** |
+| Le modèle local ne répond pas | Ouvrir oMLX ou Ollama. Dans **Modèle local**, cliquer sur **Actualiser la liste** |
+| Un texte est trop long pour la mémoire du modèle | Augmenter la longueur du contexte dans Ollama, puis recommencer |
 | La clé du serveur manque ou a changé | Vérifier le fichier `.env` du projet, puis rouvrir l'outil |
 | Un nom est encore lisible dans la copie | Le sélectionner, puis choisir son type |
 | La fenêtre refuse de masquer les mots sélectionnés | Une partie est déjà masquée, ou un mot est coupé. Sélectionner seulement le reste, en mots entiers |
@@ -632,7 +644,11 @@ Consultez d'abord l'**Aide**, en bas à gauche de la fenêtre, puis ce tableau.
 
 ## Emplacement des fichiers
 
-Chaque répertoire de la liste a son dossier dans `~/Depersonnalisation/`. Pour l'ouvrir, choisissez, dans le Finder, le menu Aller, puis « Aller au dossier… », et collez `~/Depersonnalisation`.
+Chaque répertoire de la liste a son dossier dans `~/Depersonnalisation/`. Pour l'ouvrir :
+
+- sur un Mac, choisissez, dans le Finder, le menu Aller, puis « Aller au dossier… », et collez `~/Depersonnalisation` ;
+- sous Windows, collez `%USERPROFILE%\Depersonnalisation` dans la barre d'adresse de l'Explorateur de fichiers ;
+- sous Linux, ouvrez votre dossier personnel, puis `Depersonnalisation`.
 
 | Fichier | Contient de vraies valeurs | Peut être donné à une IA |
 | --- | --- | --- |
@@ -647,8 +663,8 @@ Un registre, `register.jsonl`, garde aussi la trace de chaque approbation.
 
 | Touche | Effet |
 | --- | --- |
-| F1 ou ⌘? | Ouvrir l'aide de l'écran affiché |
-| ⌘Z | Annuler la dernière correction, pendant la vérification |
+| F1 | Ouvrir l'aide de l'écran affiché |
+| ⌘Z sur un Mac, Ctrl+Z sous Linux et Windows | Annuler la dernière correction, pendant la vérification |
 | Échap | Fermer un menu ou une fiche |
 | Tab, puis Entrée | Aller à une étiquette de la copie, puis ouvrir son menu |
 
