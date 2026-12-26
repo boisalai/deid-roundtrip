@@ -99,7 +99,7 @@ L'outil appelle ton premier dossier `dossier_01`. Ce nom ne dit rien de l'affair
 
 Clique sur l'une de ces deux lignes pour changer l'endroit. L'écran **Documents** montre les mêmes endroits. Chacun a un bouton **Changer** et un lien **Ouvrir dans le Finder**.
 
-Un dossier créé avec les commandes du Terminal n'a pas d'originaux choisis. La liste montre alors les noms de ses documents, comme `dossier_01 (acte.txt, bail.txt)`, et une ligne **Contient** les répète en dessous.
+Un dossier créé avec les commandes du Terminal n'a pas d'originaux choisis. La liste montre alors son nom seul, et une ligne **Contient** donne les noms de ses documents.
 
 ### Créer un dossier pour chaque affaire
 
@@ -540,7 +540,7 @@ Commence par **Aide**, en bas à gauche de la fenêtre. Regarde ensuite ici :
 | Une étiquette est soulignée après la restauration | L'IA l'a changée. Corrige-la dans le texte de gauche |
 | Aucune valeur ne revient | Tu n'es peut-être pas dans la bonne affaire. Change-la en haut à gauche |
 | macOS demande l'accès à un dossier | Accepte, si c'est toi qui as choisi ce dossier. La question peut nommer « python » |
-| Tu ne sais plus à quoi correspond un dossier | Lis le nom entre parenthèses dans la liste, et la ligne **Originaux** en dessous |
+| Tu ne sais plus à quoi correspond un dossier | Choisis-le dans la liste, puis lis la ligne **Originaux** en dessous |
 
 ## Où sont tes fichiers
 

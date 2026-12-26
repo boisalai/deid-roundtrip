@@ -104,7 +104,7 @@ The tool calls your first folder `dossier_01`. "Dossier" is the French word for 
 
 Click one of these two lines to change the place. The **Documents** screen shows the same places. Each one has a button **Change** and a link **Open in the Finder**.
 
-A folder made with the commands of the Terminal has no chosen originals. The list then shows the names of its documents, such as `dossier_01 (deed.txt, lease.txt)`, and a line **Holds** repeats them below.
+A folder made with the commands of the Terminal has no chosen originals. The list then shows its name alone, and a line **Holds** gives the names of its documents.
 
 ### Make a folder for each case
 
@@ -494,7 +494,7 @@ Start with **Help**, at the bottom left of the window. Then look here:
 | The window refuses to mask the words you selected | Part of them is already masked, or it is not a whole word. Select only the rest |
 | A copy cannot be ticked in **Give to the AI** | It changed since its approval. Redo it from **Documents** |
 | The window finds no label when you restore | You may be in another case. Choose the right one at the top left |
-| You no longer know what a case stands for | Read the name in parentheses in the list, and the line **Originals** under it |
+| You no longer know what a case stands for | Choose it in the list, then read the line **Originals** under it |
 | A document has no copy, and a message in burgundy | Read the message. It tells what is wrong with the file |
 | The Mac asks for access to a folder | Accept it if you chose that folder. The question may name "python" |
 

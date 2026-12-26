@@ -2,6 +2,10 @@
 
 What each version brings. The window shows the latest one: click "Version" at the bottom left.
 
+## Next
+
+- The list of folders no longer shows the names of files. They stay on the line **Holds**, under the list.
+
 ## 0.3.0, 2026-12-25
 
 - **New folder** asks for everything on one sheet: the name, the folder of the originals, and the place of the approved copies.

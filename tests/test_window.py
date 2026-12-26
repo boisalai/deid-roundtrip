@@ -266,6 +266,7 @@ def test_a_new_folder_with_its_two_places(originals, tmp_path):
     assert view["copies"] == {"shown": str(place / "vente-tremblay"), "usual": False}
     assert {p["state"] for p in view["pairs"]} == {"none", "unreadable"}
     assert bridge.browse("copies")["path"] == str(place)  # where to change it from
+    assert (view["originals"]["vente-tremblay"], view["holds"]) == ("Originaux", "")
     view = bridge.new_folder("vente-roy", str(originals), "")
     assert view["copies"]["usual"] and view["folders"] == ["vente-roy", "vente-tremblay"]
 
@@ -335,12 +336,12 @@ def test_what_a_folder_made_with_the_commands_stands_for(tmp_path, monkeypatch):
     made.mask_document(acts / "Un.txt", lambda text: [])
     made.mask_document(acts / "Deux.txt", lambda text: [])
     view = bridge.documents()
-    assert view["originals"]["dossier_09"] == "Un.txt, Deux.txt"
+    assert (view["holds"], view["originals"]["dossier_09"]) == ("Un.txt, Deux.txt", "")
     assert view["origin"].endswith("Actes") and bridge.show_originals() == {}
     assert opened == [str(acts)]
     made.mask_document(others / "Trois.txt", lambda text: [])
     view = bridge.documents()
-    assert view["originals"]["dossier_09"] == "Un.txt, Deux.txt et 1 de plus"
+    assert view["holds"] == "Un.txt, Deux.txt et 1 de plus"
     assert view["origin"] is None and "introuvable" in bridge.show_originals()["refused"]
 
 

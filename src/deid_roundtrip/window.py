@@ -641,13 +641,11 @@ class Bridge:
 
     @staticmethod
     def _originals_of(name: str) -> str:
-        """What "dossier_01" stands for: the folder of its originals, or their names."""
+        """What "dossier_01" stands for: the name of the folder of its originals."""
         try:
-            table = Folder(name).read_table()
+            return Path(Folder(name).read_table().source or "").name
         except FolderError:  # told when that folder is opened
             return ""
-        names = [Path(original).name for original in table.documents.values()]
-        return Path(table.source).name if table.source else some(names)
 
     @staticmethod
     def _place_of(table: Table) -> Path | None:
@@ -684,15 +682,18 @@ class Bridge:
     def _view(self) -> dict:
         """All that the page shows."""
         try:
-            origin = self._place_of(self._folder.read_table())
+            current = self._folder.read_table()
         except FolderError:  # told by the screen Documents
-            origin = None
+            current = Table()
+        origin = self._place_of(current)
+        names = [Path(original).name for original in current.documents.values()]
         view = {
             "folders": self._names(),
             "folder": self._folder.path.name,
             "root": shown(disk.ROOT),
             "originals": {name: self._originals_of(name) for name in self._names()},
             "origin": shown(origin) if origin else None,
+            "holds": "" if current.source else some(names),  # made with the commands
             "waiting": self._waiting(),
             "approved": documents_in(self._folder.approved),
             "document": None,
