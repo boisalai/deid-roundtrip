@@ -1,6 +1,7 @@
 """What the window shows and does, without opening it. Offline: the rules and a list of names."""
 
 import re
+from pathlib import Path
 from typing import get_args
 
 import pytest
@@ -258,52 +259,95 @@ def test_a_model_that_is_not_there(originals, monkeypatch):
     assert not folder.ROOT.exists()
 
 
-def test_a_new_folder_with_its_two_places(originals, tmp_path):
-    bridge, place = Bridge("dossier_01"), tmp_path / "Copies"
-    place.mkdir()
-    view = bridge.new_folder("vente-tremblay", str(originals), str(place))
-    assert (view["folder"], view["origin"]) == ("vente-tremblay", str(originals))
-    assert view["copies"] == {"shown": str(place / "vente-tremblay"), "usual": False}
-    assert {p["state"] for p in view["pairs"]} == {"none", "unreadable"}
-    assert bridge.browse("copies")["path"] == str(place)  # where to change it from
-    assert (view["originals"]["vente-tremblay"], view["holds"]) == ("Originaux", "")
-    view = bridge.new_folder("vente-roy", str(originals), "")
-    assert view["copies"]["usual"] and view["folders"] == ["vente-roy", "vente-tremblay"]
+# --- The list: one line for one directory -------------------------------------------------
 
 
-def test_a_new_folder_that_is_refused_writes_nothing(originals, tmp_path):
-    bridge, git = Bridge("dossier_01"), tmp_path / "projet"
-    (git / ".git").mkdir(parents=True)
-    old = tmp_path / "Copies/vente/document_1.txt"
-    old.parent.mkdir(parents=True)
-    old.write_text("une ancienne copie", "utf-8")
-    for name, source, copies, reason in (
-        ("Vente Rousseau", originals, "", "sans espace"),
-        ("vente", originals, git, "Git"),
-        ("vente", originals, originals, "parmi les originaux"),
-        ("vente", tmp_path / "nulle-part", "", "n'existe pas"),
-        ("vente", originals, tmp_path / "Copies", "déjà des copies"),
-    ):
-        assert reason in bridge.new_folder(name, str(source), str(copies))["refused"]
-    assert not folder.ROOT.exists() and bridge.documents()["folder"] == "dossier_01"
-    bridge.new_folder("vente", str(originals), "")
-    assert "existe déjà" in bridge.new_folder("vente", str(originals), "")["refused"]
+def listed_in(view: dict) -> dict[str, str]:
+    return {line["name"]: line["id"] for line in view["folders"]}
 
 
-def test_the_places_of_a_new_folder_are_checked_together(originals, tmp_path):
-    bridge, place = Bridge("dossier_01"), tmp_path / "Copies"
-    place.mkdir()
-    draft = {"name": "vente", "source": str(originals), "copies": ""}
-    assert bridge.browse("source", "", draft)["path"] == str(originals)
-    assert not bridge.browse("copies", str(originals), draft)["verdict"]["ok"]
-    answer = bridge.browse("copies", str(place), draft)
-    assert str(place / "vente") in answer["verdict"]["text"] and not answer["verdict"]["usual"]
-    (place / "vente").mkdir()
-    draft = {"name": "vente", "source": "", "copies": str(place)}
-    assert not bridge.browse("source", str(place / "vente"), draft)["verdict"]["ok"]
-    made = bridge.new_directory("copies", str(tmp_path), "Autres", draft)
-    assert made["path"] == str(tmp_path / "Autres") and not folder.ROOT.exists()
-    assert "sans espace" in bridge.browse("source", "", draft | {"name": "à vendre"})["refused"]
+def directories(root, *names: str) -> list[str]:
+    for name in names:
+        (root / name).mkdir(parents=True)
+        (root / name / "Acte.txt").write_text("Rien à masquer.", "utf-8")
+    return [str(root / name) for name in names]
+
+
+def test_a_directory_joins_the_list_under_its_own_name(tmp_path):
+    sale, will, other = directories(tmp_path, "Tremblay/Vente", "Testament d'été", "Roy/Vente")
+    bridge = Bridge()
+    assert (bridge.documents()["folders"], bridge.documents()["beside"]) == ([], "")
+    view = bridge.choose("source", sale, True)
+    assert (view["folder"], listed_in(view)) == ("Vente", {"Vente": "Vente"})
+    assert [pair["name"] for pair in view["pairs"]] == ["Acte.txt"]
+    assert view["copies"]["shown"].endswith("Vente/approved")
+    assert view["beside"] == str(tmp_path / "Tremblay")
+    bridge.choose("source", will, True)
+    view = bridge.choose("source", other, True)
+    names = {
+        "Roy/Vente": "Vente-2",
+        "Testament d'été": "Testament-d-été",
+        "Tremblay/Vente": "Vente",
+    }
+    assert listed_in(view) == names and list(listed_in(view)) == sorted(names)
+    # Already in the list: it is opened, not added again.
+    view = bridge.choose("source", sale, True)
+    assert (view["folder"], listed_in(view)) == ("Vente", names)
+
+
+def test_changing_the_directory_on_view(tmp_path):
+    first, second, third = directories(tmp_path, "Un", "Deux", "Trois")
+    bridge = Bridge()
+    bridge.choose("source", first, True)
+    # Nothing was masked: the new one takes its place.
+    assert listed_in(bridge.choose("source", second)) == {"Deux": "Deux"}
+    assert [path.name for path in folder.ROOT.iterdir()] == ["Deux"]
+    # A copy was made: its folder stays, and the new one is added.
+    Folder("Deux").mask_document(Path(second) / "Acte.txt", lambda text: [])
+    view = bridge.choose("source", third)
+    assert (view["folder"], listed_in(view)) == ("Trois", {"Deux": "Deux", "Trois": "Trois"})
+    assert listed_in(bridge.choose("source", second)) == {"Deux": "Deux"}
+
+
+def test_a_directory_that_moved_keeps_its_copies(tmp_path):
+    before = Path(*directories(tmp_path, "Vente"))
+    bridge = Bridge()
+    bridge.choose("source", str(before), True)
+    Folder("Vente").mask_document(before / "Acte.txt", lambda text: [])
+    after = before.rename(tmp_path / "Vente 2026")
+    assert bridge.documents()["source"]["exists"] is False
+    view = bridge.choose("source", str(after))
+    assert (view["folder"], listed_in(view)) == ("Vente", {"Vente 2026": "Vente"})
+    assert [(pair["name"], pair["state"]) for pair in view["pairs"]] == [("Acte.txt", "review")]
+
+
+def test_two_folders_of_the_commands_for_one_directory(tmp_path):
+    acts = tmp_path / "Actes"
+    acts.mkdir()
+    for name, made in (("Un", "essai"), ("Deux", "dossier_01"), ("Trois", "dossier_01")):
+        (acts / f"{name}.txt").write_text("Rien à masquer.", "utf-8")
+        Folder(made).mask_document(acts / f"{name}.txt", lambda text: [])
+    view = Bridge().documents()
+    assert listed_in(view) == {"Actes": "dossier_01"}  # the one with the most copies
+    assert {pair["name"] for pair in view["pairs"]} == {"Un.txt", "Deux.txt", "Trois.txt"}
+    assert listed_in(Bridge("essai").documents()) == {"Actes": "essai"}  # asked by its name
+    assert Folder("essai").read_table().documents and (folder.ROOT / "essai/to_review").is_dir()
+
+
+def test_a_refused_directory_changes_nothing(originals, tmp_path):
+    bridge = Bridge()
+    assert "n'existe pas" in bridge.choose("source", str(tmp_path / "nulle-part"), True)["refused"]
+    assert not folder.ROOT.exists()
+    bridge.choose("source", str(originals), True)
+    path = str(originals / "Vente.txt")
+    bridge.mask_file("Originaux", path)
+    bridge.open("document_1")
+    bridge.mask("NUMERO", "Témoin")
+    assert "refused" in bridge.choose("source", str(folder.ROOT), True)
+    assert bridge.documents()["corrected"]  # the corrections are still there
+    other = Path(*directories(tmp_path, "Autre"))
+    assert bridge.choose("source", str(other), True)["document"] is None  # closed, taken back
+    assert "NUMERO_1" not in Folder("Originaux").read_table().labels
 
 
 # --- Choosing a folder --------------------------------------------------------------------
@@ -316,12 +360,12 @@ def test_what_a_folder_stands_for(originals, tmp_path, monkeypatch):
     assert bridge.documents()["origin"] is None
     source = tmp_path / "Vente Tremblay"
     source.mkdir()
-    assert bridge.choose("source", str(source))["originals"]["dossier_09"] == "Vente Tremblay"
+    assert listed_in(bridge.choose("source", str(source))) == {"Vente Tremblay": "dossier_09"}
     assert bridge.show_originals() == {} and opened == [str(source)]
     source.rmdir()
     assert "introuvable" in bridge.show_originals()["refused"]
     (folder.ROOT / "dossier_09/table.json").write_text("damaged", "utf-8")
-    assert Bridge("dossier_10").documents()["originals"]["dossier_09"] == ""
+    assert listed_in(Bridge("dossier_10").documents()) == {"dossier_09": "dossier_09"}
 
 
 def test_a_folder_made_with_the_commands_shows_its_whole_directory(tmp_path, monkeypatch):
@@ -337,7 +381,7 @@ def test_a_folder_made_with_the_commands_shows_its_whole_directory(tmp_path, mon
     def seen() -> tuple:
         view = bridge.documents()
         states = {pair["name"]: pair["state"] for pair in view["pairs"]}
-        return view["originals"]["dossier_09"], view["holds"], states
+        return *listed_in(view), view["holds"], states
 
     made.mask_document(acts / "Un.txt", lambda text: [])
     states = {"Un.txt": "review", "Deux.txt": "none", "Trois.txt": "none"}
@@ -349,7 +393,7 @@ def test_a_folder_made_with_the_commands_shows_its_whole_directory(tmp_path, mon
     # Two directories: only what was masked, and its names.
     made.mask_document(others / "Six.txt", lambda text: [])
     states = dict.fromkeys(("Un.txt", "Trois.txt", "Six.txt"), "review")
-    assert seen() == ("", "Un.txt, Trois.txt et 1 de plus", states)
+    assert seen() == ("dossier_09", "Un.txt, Trois.txt et 1 de plus", states)
     assert "introuvable" in bridge.show_originals()["refused"]
 
 
@@ -480,7 +524,10 @@ def test_nothing_to_review(tmp_path, monkeypatch):
 
 
 def test_the_first_folder_is_one_with_a_copy_to_review(dossier, tmp_path):  # noqa: F811
-    Folder("autre").mask_document(tmp_path / "Vente Rousseau.txt", names)
+    other = tmp_path / "Autres/Vente.txt"
+    other.parent.mkdir()
+    other.write_text((tmp_path / "Vente Rousseau.txt").read_text("utf-8"), "utf-8")
+    Folder("autre").mask_document(other, names)
     assert Bridge()._folder.path.name == "autre"
     bridge = Bridge("autre")
     bridge.open("document_1")

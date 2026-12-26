@@ -19,6 +19,7 @@ import re
 import tempfile
 import unicodedata
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from itertools import count
 from pathlib import Path
@@ -52,6 +53,8 @@ class Table(BaseModel):
     lost: dict[str, list[tuple[str, str]]] = {}  # seen by the model, not found in the text
     source: str | None = None  # the folder of the originals
     copies: str | None = None  # where the approved copies go, if not in this folder
+    given: list[str] = []  # labels that went to an AI in a question: they stay in the table
+    mistakes: list[str] = []  # names masked by mistake: no longer looked for in new documents
 
     def name_of(self, source: str) -> str:
         """The number this original already has, or the next one."""
@@ -68,9 +71,6 @@ class Table(BaseModel):
             return Path(self.source)
         places = {Path(original).parent for original in self.documents.values()}
         return next((p for p in places if all(p in (q, *q.parents) for q in places)), None)
-
-    given: list[str] = []  # labels that went to an AI in a question: they stay in the table
-    mistakes: list[str] = []  # names masked by mistake: no longer looked for in new documents
 
 
 @dataclass(frozen=True)
@@ -158,14 +158,12 @@ class Folder:
             table.lost[name] = lost
             self.write_table(table)
 
-    def check_source(self, directory: Path, copies: Path | None = None) -> Path:
-        """The folder of the originals: it is only read, but it must hold no copy nor table.
-        `copies`: the place chosen for them, when this folder is not made yet."""
+    def check_source(self, directory: Path) -> Path:
+        """The folder of the originals: it is only read, but it must hold no copy nor table."""
         directory = directory.resolve()
         if not directory.is_dir():
             raise FolderError("this folder does not exist")
-        approved = (copies / self.path.name if copies else self.approved).resolve()
-        root = ROOT.resolve()
+        root, approved = ROOT.resolve(), self.approved.resolve()
         dossier = root / directory.relative_to(root).parts[0] if root in directory.parents else None
         if (
             directory in (root, *root.parents, approved, *approved.parents)
@@ -182,9 +180,20 @@ class Folder:
             table.source = str(directory)
             self.write_table(table)
 
-    def check_copies(self, directory: Path, source: Path | None = None) -> Path | None:
-        """Where the approved copies may go; None for their usual place, in this folder.
-        `source`: the originals chosen, when this folder is not made yet."""
+    def discard(self) -> None:
+        """Forgets a folder in which nothing was masked: its table only holds two places. As soon
+        as it holds a document or a label, it stays."""
+        with TABLE_LOCK:
+            table, approved = self.read_table(), self.approved
+            if not self.table_file.exists() or table.documents or table.labels:
+                return
+            self.table_file.unlink()
+            for directory in (approved, self.path):  # only if they are empty
+                with suppress(OSError):
+                    directory.rmdir()
+
+    def check_copies(self, directory: Path) -> Path | None:
+        """Where the approved copies may go; None for their usual place, in this folder."""
         directory, root, own = directory.resolve(), ROOT.resolve(), self.path.resolve()
         if directory in (root, own) or own in directory.parents:
             return None
@@ -194,7 +203,7 @@ class Folder:
             raise FolderError("this folder does not exist")
         if service := watcher(directory):
             raise FolderError(f"{service} watches this place")
-        if source := source or self.read_table().source:
+        if source := self.read_table().source:
             source, copies = Path(source).resolve(), directory / self.path.name
             if copies == source or source in copies.parents or copies in source.parents:
                 raise FolderError("the copies cannot be among the originals")

@@ -10,11 +10,13 @@ import json
 import os
 import re
 import subprocess
+import unicodedata
 from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from functools import wraps
+from itertools import chain, count
 from pathlib import Path
 
 from pydantic_ai.exceptions import (
@@ -28,7 +30,14 @@ from deid_roundtrip import __version__, locations
 from deid_roundtrip import folder as disk
 from deid_roundtrip.documents import compare, files_in, listed, mask_with_model
 from deid_roundtrip.exchange import INSTRUCTION, compose, prepare_question
-from deid_roundtrip.folder import TABLE_LOCK, Folder, FolderError, Table, read_document
+from deid_roundtrip.folder import (
+    TABLE_LOCK,
+    Folder,
+    FolderError,
+    Table,
+    read_document,
+    same_name,
+)
 from deid_roundtrip.language import ENGLISH, say
 from deid_roundtrip.llm_detector import LLMDetection, create_masking_agent, detect_with_llm
 from deid_roundtrip.local_model import ServerError, build_model, list_models
@@ -201,6 +210,7 @@ class Bridge:
         self._agent = None  # the name of the model, and its agent
         self._question: tuple[str, LLMDetection] | None = None  # the last one the model read
         self._wanted = ""  # the question as it stands now
+        self._folder: Folder | None = None
         self._folder = Folder(folder) if folder else self._first_folder()
 
     # --- Documents ---------------------------------------------------------------------------
@@ -346,16 +356,10 @@ class Bridge:
     # --- Choosing a folder -------------------------------------------------------------------
 
     @answers
-    def browse(self, purpose: str, path: str = "", draft: dict | None = None) -> dict:
-        """A folder of this Mac: what it holds, and if it can be chosen. `draft`: the name and
-        the places already chosen for a new folder of the tool; nothing is written yet."""
-        folder = Folder(draft["name"].strip()) if draft else self._folder
-        if draft and draft[purpose]:
-            current = draft[purpose]
-        elif purpose == "source":
-            current = folder.read_table().place()
-        else:
-            current = folder.read_table().copies or folder.approved
+    def browse(self, purpose: str, path: str = "") -> dict:
+        """A folder of this Mac: what it holds, and if it can be chosen."""
+        table = self._folder.read_table()
+        current = table.place() if purpose == "source" else table.copies or self._folder.approved
         directory = Path(path or current or Path.home()).expanduser()
         while not directory.is_dir():
             directory = directory.parent
@@ -365,7 +369,6 @@ class Bridge:
         recent = {t.source if purpose == "source" else t.copies for t in self._tables()}
         return {
             "path": str(directory),
-            "shown": shown(directory),
             "crumbs": [
                 {"name": say("Départ") if p == home else p.name or "/", "path": str(p)}
                 for p in reversed(parents or [directory, *directory.parents])
@@ -379,7 +382,7 @@ class Bridge:
                 for p in sorted(filter(None, recent))
                 if Path(p).is_dir()
             ],
-            "verdict": self._verdict(purpose, directory, watched, folder, draft or {}),
+            "verdict": self._verdict(purpose, directory, watched),
         }
 
     @answers
@@ -392,9 +395,7 @@ class Bridge:
         return {"folders": found, "path": None}
 
     @answers
-    def new_directory(
-        self, purpose: str, parent: str, name: str, draft: dict | None = None
-    ) -> dict:
+    def new_directory(self, purpose: str, parent: str, name: str) -> dict:
         name = name.strip()
         if not name or "/" in name or name.startswith("."):
             return {"refused": say("Ce nom ne convient pas : ni « / », ni point au début.")}
@@ -403,53 +404,48 @@ class Bridge:
             directory.mkdir(mode=0o700, exist_ok=True)
         except OSError:
             return {"refused": say("Impossible de créer un dossier à cet endroit.")}
-        return self.browse(purpose, str(directory), draft)
+        return self.browse(purpose, str(directory))
 
-    def ask_the_finder(self, purpose: str, path: str, draft: dict | None = None) -> dict:
+    def ask_the_finder(self, purpose: str, path: str) -> dict:
         """The usual dialog of macOS. Without the lock: it can stay open for long."""
         import webview
 
         chosen = self._window.create_file_dialog(webview.FileDialog.FOLDER, directory=path)
-        return self.browse(purpose, chosen[0], draft) if chosen else {}
+        return self.browse(purpose, chosen[0]) if chosen else {}
 
     @answers
-    def choose(self, purpose: str, path: str) -> dict:
-        if purpose == "source":
-            self._folder.set_source(Path(path))
-        else:
-            self._folder.set_copies(Path(path))
-        return self.documents()
-
-    @answers
-    def new_folder(self, name: str, source: str, copies: str) -> dict:
-        """A new folder of the tool, with its two places. Everything is checked before anything
-        is written; no `copies` means their usual place."""
-        chosen = Folder(name.strip())
-        if chosen.table_file.exists():
-            return {"refused": say("Ce dossier existe déjà.")}
-        elsewhere = Path(copies) if copies else None
-        originals = chosen.check_source(Path(source))
-        place = chosen.check_copies(elsewhere, originals) if elsewhere else None
-        if documents_in(place / chosen.path.name if place else chosen.approved):
-            raise FolderError("this place already holds copies with the same names")
-        self._leave()
-        if place:
-            chosen.set_copies(place)
-        chosen.set_source(originals)
+    def choose(self, purpose: str, path: str, add: bool = False) -> dict:
+        """The place of the copies, or a directory of originals: it is opened if the list has it
+        already, or else it joins the list under its own name. Without `add`, it takes the place
+        of the one on view, if nothing was masked there or if that one is gone."""
+        current = self._folder
+        if purpose == "copies":
+            current.set_copies(Path(path))
+            return self.documents()
+        directory, table = current.check_source(Path(path)), current.read_table()
+        gone = bool(table.documents and (place := table.place()) and not place.is_dir())
+        wanted = same_name(str(directory))
+        listed_now = {same_name(str(place)): f for f, place in self._entries() if place}
+        if not (chosen := listed_now.get(wanted)):
+            stays = not add and (gone or not current.table_file.exists())
+            chosen = current if stays else Folder(free_name(directory))
+            chosen.set_source(directory)
+        if chosen.path != current.path:
+            self._leave()
+            if not add:
+                current.discard()
         self._folder = chosen
         return self.documents()
 
-    def _verdict(
-        self, purpose: str, directory: Path, watched: str | None, folder: Folder, draft: dict
-    ) -> dict:
-        source, copies = (Path(p) if (p := draft.get(k)) else None for k in ("source", "copies"))
+    def _verdict(self, purpose: str, directory: Path, watched: str | None) -> dict:
+        folder = self._folder
         try:
             if purpose == "copies":
-                chosen = folder.check_copies(directory, source)
+                chosen = folder.check_copies(directory)
                 place = chosen / folder.path.name if chosen else folder.path / "approved"
                 text = "Les copies approuvées iront dans {place}. Elles restent sur ce Mac."
-                return {"ok": True, "text": say(text, place=shown(place)), "usual": not chosen}
-            folder.check_source(directory, copies)
+                return {"ok": True, "text": say(text, place=shown(place))}
+            folder.check_source(directory)
             files = files_in(directory)
         except FolderError as error:
             return {"ok": False, "text": sentence(error)}
@@ -639,18 +635,27 @@ class Bridge:
     def _tables(self) -> list[disk.Table]:
         return [Folder(name).read_table() for name in self._names()]
 
-    @staticmethod
-    def _originals_of(name: str) -> str:
-        """What "dossier_01" stands for: the name of the folder of its originals."""
-        try:
-            place = Folder(name).read_table().place()
-        except FolderError:  # told when that folder is opened
-            return ""
-        return place.name if place else ""
+    def _entries(self) -> list[tuple[Folder, Path | None]]:
+        """What the list shows: one line for one directory of originals. The commands can make two
+        folders for the same one: then the one on view, or the one with the most documents."""
+        found = {}
+        for name in self._names():
+            folder = Folder(name)
+            try:
+                table = folder.read_table()
+            except FolderError:  # told when that folder is opened
+                table = Table()
+            place = table.place()
+            key = same_name(str(place)) if place else name
+            on_view = bool(self._folder) and folder.path == self._folder.path
+            rank = (on_view, len(table.documents))
+            if key not in found or rank > found[key][0]:
+                found[key] = (rank, folder, place)
+        return [(folder, place) for _, folder, place in found.values()]
 
     def _first_folder(self) -> Folder:
         """The first folder with a copy to review, or the first one, or an empty new one."""
-        folders = [Folder(name) for name in self._names()]
+        folders = [folder for folder, _ in self._entries()]
         waiting = [f for f in folders if any(f.to_review.glob("document_*.txt"))]
         return next(iter(waiting or folders), Folder("dossier_01"))
 
@@ -677,14 +682,18 @@ class Bridge:
             current, whole = self._folder.read_table(), listed(self._folder)
         except FolderError:  # told by the screen Documents
             current, whole = Table(), None
-        origin = current.place()
+        origin, entries = current.place(), self._entries()
+        called = short_names([place for _, place in entries if place])
+        folders = [(called.get(place, f.path.name), f.path.name) for f, place in entries]
         names = [Path(original).name for original in current.documents.values()]
         view = {
-            "folders": self._names(),
+            "folders": [
+                {"id": name, "name": called_so}
+                for called_so, name in sorted(folders, key=lambda f: f[0].casefold())
+            ],
             "folder": self._folder.path.name,
-            "root": shown(disk.ROOT),
-            "originals": {name: self._originals_of(name) for name in self._names()},
             "origin": shown(origin) if origin else None,
+            "beside": str(origin.parent) if origin else "",  # where to look for another one
             "holds": "" if whole else some(names),  # the only ones shown
             "waiting": self._waiting(),
             "approved": documents_in(self._folder.approved),
@@ -710,6 +719,26 @@ def shown(path: Path) -> str:
     """A path as people read it: "~/Documents"."""
     home = Path.home()
     return f"~/{path.relative_to(home)}" if home in path.parents else str(path)
+
+
+def short_names(places: list[Path]) -> dict[Path, str]:
+    """ "Vente", or "Tremblay/Vente" as soon as another one is called "Vente"."""
+
+    def short(place: Path) -> str:
+        for n in range(1, len(place.parts)):
+            if sum(other.parts[-n:] == place.parts[-n:] for other in places) == 1:
+                return "/".join(place.parts[-n:])
+        return str(place)
+
+    return {place: short(place) for place in places}
+
+
+def free_name(directory: Path) -> str:
+    """What the tool calls its own folder for these originals: the same name, if it is free."""
+    name = re.sub(r"[^\w-]+", "-", unicodedata.normalize("NFC", directory.name)).strip("-")
+    name = name or "dossier"
+    names = chain([name], (f"{name}-{n}" for n in count(2)))
+    return next(n for n in names if not (disk.ROOT / n).exists())
 
 
 def time_of(path: Path) -> float | None:

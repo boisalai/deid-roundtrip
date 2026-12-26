@@ -2,10 +2,12 @@
 
 What each version brings. The window shows the latest one: click "Version" at the bottom left.
 
-## Next
+## 0.4.0, 2026-12-25
 
-- A folder made with the commands shows every document of the directory of its originals, as if you had chosen it. Before, it showed only the ones already masked.
-- The list of folders no longer shows the names of files.
+- One line of the list is one folder of your Mac, with all its files. It has the name of that folder: there is no other name to invent.
+- **Add a folder…** replaces the sheet of 0.3.0: choose the folder, and it joins the list. If it is already there, it opens.
+- A folder made with the commands shows every document of the directory of its originals too. Before, it showed only the ones already masked.
+- Before the first choice, the window shows a single button.
 
 ## 0.3.0, 2026-12-25
 

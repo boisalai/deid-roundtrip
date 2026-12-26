@@ -128,8 +128,6 @@ aside section { padding: 16px 20px; } aside section + section { border-top: 1px 
 #menu { position: fixed; z-index: 5; width: 330px; background: var(--white); border-radius: 10px; box-shadow: var(--pop); padding: 14px 16px; }
 #menu h2 { overflow-wrap: anywhere; } #menu .types { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; } #menu .types .button { padding: 4px 10px; } #menu .wide { margin-top: 11px; }
 dialog { border: 0; border-radius: 12px; padding: 24px; max-width: 420px; color: inherit; background: var(--white); box-shadow: var(--pop); margin: auto; } dialog::backdrop { background: rgb(23 25 28 / .36); } dialog p { margin: 6px 0 18px; } dialog .buttons { justify-content: flex-end; } dialog input { width: 100%; margin-bottom: 18px; }
-#new-folder { width: 560px; max-width: 94vw; } #new-folder label { display: block; font-weight: 600; margin-bottom: 5px; } #new-folder input { margin-bottom: 5px; } #new-folder small { color: var(--grey); }
-#new-folder .place { padding: 14px 0; border-bottom: 1px solid var(--line); } #new-folder #new-name-note { display: block; padding-bottom: 14px; border-bottom: 1px solid var(--line); } #new-folder .refusal { margin: 12px 0; color: var(--wine); min-height: 1.45em; }
 #notice { position: fixed; z-index: 6; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; border-radius: 8px; padding: 10px 16px; max-width: 70vw; box-shadow: var(--pop); }
 /* over what is typed, never over what must be read */
 :is([data-screen=ask], [data-screen=restore]) #notice { left: calc(216px + (100vw - 216px) / 4); width: max-content; max-width: calc((100vw - 216px) / 2 - 80px); }
