@@ -15,6 +15,7 @@ from deid_roundtrip.window import PAGE, Bridge, read_page
 SCRIPT = (PAGE / "script.js").read_text("utf-8")
 SAME = {
     "⌘Z",
+    "Ctrl+Z",
     "Dépersonnaliser",
     "Français",
     "English",
@@ -83,10 +84,17 @@ def in_python() -> set[str]:
         )
         found |= {n.value for n in texts if isinstance(n.value, str)}
     looks = {t for t in found if t in ENGLISH or re.search(r"[à-ÿ«]|^[A-Z][a-z']+ [a-z]", t)}
-    tables = (window.REFUSALS, window.MODEL_TROUBLES, window.LEFT_OUT, window.KINDS)
+    tables = (window.REFUSALS, window.MODEL_TROUBLES, window.LEFT_OUT, window.KINDS, window.PLACES)
     listed = {text for table in tables for text in table.values()}
     notes = {measure.note for measure in MEASURES.values()}
-    elsewhere = {*SAME, *window.FRENCH_MENU.values(), *window.REFUSALS, app.LAUNCHER, "[^\\W\\d]"}
+    elsewhere = {
+        *SAME,
+        *window.FRENCH_MENU.values(),
+        *window.REFUSALS,
+        app.LAUNCHER,
+        app.ENTRY,
+        "[^\\W\\d]",
+    }
     return (looks | listed | notes | {INSTRUCTION}) - elsewhere
 
 
@@ -97,7 +105,7 @@ def test_every_sentence_has_its_english():
     # In the script, what looks like a sentence: a capital or an accent, and no code around it.
     literals = set(re.findall(r'"((?:[^"\\\n]|\\.)*)"', SCRIPT))
     looks = {t for t in literals if re.search(r"^[A-ZÀ-Ý][a-zà-ÿ']+(?![\w-])|[à-ÿ]|\w \w+ \w", t)}
-    code = {"Enter", "Escape", "Copies", "english.json", "search the web"}
+    code = {"Enter", "Escape", "Copies", "english.json", "search the web", *SAME}
     assert {t for t in looks - code - set(ENGLISH) if not re.search(r"[#$\[=]", t)} == set()
 
 

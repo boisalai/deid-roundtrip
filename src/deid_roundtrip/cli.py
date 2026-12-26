@@ -23,7 +23,7 @@ from deid_roundtrip.app import AppError, build_app
 from deid_roundtrip.documents import mask_with_model
 from deid_roundtrip.folder import Folder, FolderError
 from deid_roundtrip.llm_detector import create_masking_agent
-from deid_roundtrip.local_model import build_model
+from deid_roundtrip.local_model import TextTooLong, build_model
 from deid_roundtrip.masking import Category, IncompleteMasking, LabelConflict
 from deid_roundtrip.review import Review, ReviewError
 from deid_roundtrip.window import show_window
@@ -107,6 +107,12 @@ def restore_command(answer: Path, folder: str) -> None:
     print("This file holds the real values: never give it to an AI.")
 
 
+WHERE = {
+    "darwin": "Open it from Spotlight or the Finder; drag it to the Dock to keep it there.",
+    "win32": "Find it in the Start menu; right-click to pin it to the taskbar.",
+}
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="deid", description="De-identify, then restore.")
     parser.add_argument("--version", action="version", version=f"deid {__version__}")
@@ -123,7 +129,7 @@ def main(argv: list[str] | None = None) -> None:
     approval.add_argument("--folder", required=True, help="the folder of the copy: dossier_01")
     window = commands.add_parser("window", help="read, correct and approve the copies in a window")
     window.add_argument("--folder", help="the folder to open first")
-    commands.add_parser("app", help="make an app in ~/Applications that opens the window")
+    commands.add_parser("app", help="make an icon that opens the window")
     restoring = commands.add_parser("restore", help="put the real values back in an answer")
     restoring.add_argument("answer", type=Path, help="the answer of the AI, in a text file")
     restoring.add_argument("--folder", required=True, help="the folder of the copy: dossier_01")
@@ -137,7 +143,7 @@ def main(argv: list[str] | None = None) -> None:
             show_window(args.folder)
         elif args.command == "app":
             print(f"Made: {build_app()}")
-            print("Open it from Spotlight or the Finder; drag it to the Dock to keep it there.")
+            print(WHERE.get(sys.platform, "Find it in the applications menu."))
         else:
             restore_command(args.answer, args.folder)
     except AppError as error:
@@ -146,10 +152,15 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(f"Nothing to approve: {error}") from None
     except (FolderError, IncompleteMasking, LabelConflict) as error:
         raise SystemExit(f"Nothing was written: {error}.") from None
+    except TextTooLong:
+        raise SystemExit(
+            "Nothing was written: the text is too long for the memory of the model. "
+            "Raise the context length in Ollama, then try again."
+        ) from None
     except AgentRunError as error:  # its message may quote the document: only its name is shown
         raise SystemExit(
             f"Nothing was written: the local model gave no usable answer ({type(error).__name__}). "
-            "Is oMLX running, and is the key in .env right?"
+            "Is the server of the model running (oMLX or Ollama), and is .env right?"
         ) from None
 
 

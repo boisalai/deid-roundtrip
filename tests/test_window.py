@@ -280,7 +280,7 @@ def test_a_directory_joins_the_list_under_its_own_name(tmp_path):
     view = bridge.choose("source", sale, True)
     assert (view["folder"], listed_in(view)) == ("Vente", {"Vente": "Vente"})
     assert [pair["name"] for pair in view["pairs"]] == ["Acte.txt"]
-    assert view["copies"]["shown"].endswith("Vente/approved")
+    assert Path(view["copies"]["shown"]).parts[-2:] == ("Vente", "approved")
     assert view["beside"] == str(tmp_path / "Tremblay")
     bridge.choose("source", will, True)
     view = bridge.choose("source", other, True)
@@ -355,7 +355,7 @@ def test_a_refused_directory_changes_nothing(originals, tmp_path):
 
 def test_what_a_folder_stands_for(originals, tmp_path, monkeypatch):
     opened = []
-    monkeypatch.setattr(window.subprocess, "run", lambda command, **_: opened.append(command[1]))
+    monkeypatch.setattr(window, "open_path", lambda path: opened.append(str(path)))
     bridge = Bridge("dossier_09")
     assert bridge.documents()["origin"] is None
     source = tmp_path / "Vente Tremblay"
@@ -370,7 +370,7 @@ def test_what_a_folder_stands_for(originals, tmp_path, monkeypatch):
 
 def test_a_folder_made_with_the_commands_shows_its_whole_directory(tmp_path, monkeypatch):
     opened, made = [], Folder("dossier_09")
-    monkeypatch.setattr(window.subprocess, "run", lambda command, **_: opened.append(command[1]))
+    monkeypatch.setattr(window, "open_path", lambda path: opened.append(str(path)))
     acts, others = tmp_path / "Actes", tmp_path / "Autres"
     for path in (acts / "Un.txt", acts / "Deux.txt", acts / "Sous/Trois.txt", others / "Six.txt"):
         path.parent.mkdir(parents=True, exist_ok=True)

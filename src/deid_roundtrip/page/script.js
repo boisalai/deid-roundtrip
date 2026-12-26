@@ -11,6 +11,7 @@ const plural = (n, one, many) => `${n} ${say((language === "en" ? n !== 1 : n > 
 const quoted = all => all.map(words => say("« {words} »", { words })).join(", ");
 const FIXED = []; // what index.html holds
 { const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const node = walk.currentNode, french = node.data.trim(); if (!french || node.parentElement.closest("script")) continue; const [before, after] = node.data.split(french); FIXED.push(() => node.data = before + say(french) + after); } }
+if (!/Mac/.test(navigator.platform)) $("#undo").title = "Ctrl+Z";
 for (const name of ["placeholder", "aria-label", "title"]) for (const e of $$(`body [${name}]`)) { const french = e.getAttribute(name); FIXED.push(() => e.setAttribute(name, say(french))); }
 
 const TYPES = { PERSONNE: "Personnes", PROFESSIONNEL: "Professionnels", SOCIETE: "Sociétés", ADRESSE: "Adresses", CODE_POSTAL: "Codes postaux", LIEU: "Lieux", COURRIEL: "Courriels", TELEPHONE: "Téléphones", DATE_NAISSANCE: "Dates de naissance", NAS: "Numéros d'assurance sociale", IDENTIFIANT: "Identifiants", LOT: "Lots", INSCRIPTION: "Inscriptions", MINUTE: "Minutes", NEQ: "Entreprises (NEQ)", TAXE: "Numéros de taxe", DOSSIER: "Dossiers de cour", PRIX: "Prix", DATE: "Dates", NUMERO: "Autres" };
@@ -35,9 +36,9 @@ const attribute = (e, name, on) => on ? e.setAttribute(name, "true") : e.removeA
 /* --- Both screens --- */
 const screen = () => document.body.dataset.screen;
 const nameOf = document => state.pairs.find(p => p.document === document)?.name ?? "";
-const cut = path => path.split(/(?<=\/)/).flatMap(part => [part, el("wbr")]); // a long path breaks after a slash
+const cut = path => path.split(/(?<=[\/\\])/).flatMap(part => [part, el("wbr")]); // a long path breaks after a slash
 const whereFrom = () => state.origin ?? say("Plusieurs dossiers");
-/* One line of the list is one folder of this Mac, with all its files. */
+/* One line of the list is one folder of this computer, with all its files. */
 const folderName = () => state.folders.find(f => f.id === state.folder)?.name;
 const nothingChosen = () => !state.origin && !state.pairs.length && !state.problem; // then one button is enough, in the middle
 function draw() {
@@ -123,14 +124,14 @@ $$("#leave button, #unmask button").forEach(b => b.onclick = () => b.closest("di
 async function askName(title, note, value) { const d = $("#name"), input = $("input", d); $("h2", d).textContent = title; $("p", d).textContent = note; input.value = value; const answer = answerOf(d); input.select(); return (await answer) ? input.value.trim() : ""; }
 $("#name input").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); $("#name").close("yes"); } };
 
-/* --- Choosing a folder of this Mac --- */
+/* --- Choosing a folder of this computer --- */
 let purpose = "source", adding = false, here = null; // adding: beside the folder on view, not in its place
 const addFolder = () => openChooser("source", state.beside, true);
 async function openChooser(what, path = "", add = false) { purpose = what; adding = add; $("#look-for").value = ""; const answer = await call("browse", purpose, path); if (!answer) return; $("#chooser-title").textContent = say(what === "source" ? "Où sont les originaux ?" : "Où mettre les copies approuvées ?"); enter(answer); if (!$("#chooser").open) $("#chooser").showModal(); }
 const visit = async path => { const answer = await call("browse", purpose, path); if (answer) { $("#look-for").value = ""; enter(answer); } };
 function enter(answer) {
-  here = answer; const home = here.crumbs[0].path, place = (name, path) => el("button", { textContent: name, title: path, onclick: () => visit(path) });
-  $("#shortcuts").replaceChildren(...(here.recent.length ? [el("h2", { textContent: say("Récents") }), ...here.recent.map(r => place(r.name, r.path))] : []), el("h2", { textContent: say("Ce Mac") }), place(say("Départ"), "~"), place(say("Documents"), "~/Documents"), place(say("Bureau"), "~/Desktop"), place(say("Téléchargements"), "~/Downloads"));
+  here = answer; const place = (name, path) => el("button", { textContent: name, title: path, onclick: () => visit(path) });
+  $("#shortcuts").replaceChildren(...(here.recent.length ? [el("h2", { textContent: say("Récents") }), ...here.recent.map(r => place(r.name, r.path))] : []), el("h2", { textContent: say("Cet ordinateur") }), ...here.usual.map(u => place(u.name, u.path)));
   $("#crumbs").replaceChildren(...here.crumbs.flatMap((c, i) => i ? [el("span", { className: "soft", textContent: "/" }), place(c.name, c.path)] : [place(c.name, c.path)]));
   listFolders(here.folders, say("Aucun sous-dossier.")); $("#verdict").className = "verdict" + (here.verdict.ok ? "" : " no"); $("#verdict").textContent = here.verdict.text; $("#choose").disabled = !here.verdict.ok;
 }
@@ -140,7 +141,7 @@ function listFolders(folders, none, whole) {
 }
 let typing;
 $("#look-for").oninput = e => { clearTimeout(typing); const words = e.target.value; if (!words.trim()) { enter(here); return; } typing = setTimeout(async () => { const answer = await call("search", words); if (!answer || words !== $("#look-for").value) return; if (answer.path) visit(answer.path); else listFolders(answer.folders, say("Aucun dossier de ce nom."), true); }, 300); };
-$("#finder").onclick = async () => { const answer = await call("ask_the_finder", purpose, here.path); if (answer?.path) enter(answer); };
+$("#browse").onclick = async () => { const answer = await call("ask_the_system", purpose, here.path); if (answer?.path) enter(answer); };
 $("#new-directory").onclick = async () => { const name = await askName(say("Nouveau dossier"), say("Dans {place}", { place: here.crumbs.map(c => c.name).join("/") }), "Copies"); const answer = name && await call("new_directory", purpose, here.path, name); if (answer) enter(answer); };
 $("#choose").onclick = async () => {
   const before = state.folder; if (purpose === "source" && state.corrected && !(await confirmLeaving())) return;
@@ -204,8 +205,8 @@ async function drawAnswer() {
   $("#copy-answer").disabled = $("#save-answer").disabled = !answer.count;
 }
 $("#answer").oninput = () => { clearTimeout(drawing); drawing = setTimeout(drawAnswer, 120); };
-$("#copy-answer").onclick = async () => { if (await call("copy_answer", $("#answer").value)) notify(say("Copiée, avec les vraies valeurs, sur ce Mac seulement. Ne la donnez pas à une IA.")); };
-$("#save-answer").onclick = async () => { const answer = await call("save_answer", $("#answer").value); if (answer) { notify(say("Enregistrée sous {name}, sur ce Mac.", { name: answer.name })); call("show_answers"); } };
+$("#copy-answer").onclick = async () => { if (await call("copy_answer", $("#answer").value)) notify(say("Copiée, avec les vraies valeurs, sur cet ordinateur seulement. Ne la donnez pas à une IA.")); };
+$("#save-answer").onclick = async () => { const answer = await call("save_answer", $("#answer").value); if (answer) { notify(say("Enregistrée sous {name}, sur cet ordinateur.", { name: answer.name })); call("show_answers"); } };
 
 /* --- The local model --- */
 const logo = name => $(`[data-logo=${/qwen/i.test(name) ? "qwen" : /stral/i.test(name) ? "mistral" : "other"}]`, $("#logos").content).cloneNode(true); // Ministral, Devstral, Magistral… are Mistral's
@@ -285,7 +286,7 @@ $("#approve").onclick = async () => {
 let approvedNow = "";
 function drawApproved() {
   const next = state.waiting[0]; if (!approvedNow) return;
-  $("#approved").replaceChildren(el("h1", { textContent: say("{document} est approuvé", { document: approvedNow }) }), el("p", { textContent: say("Donnez seulement cette copie. La table des vraies valeurs reste sur ce Mac.") }),
+  $("#approved").replaceChildren(el("h1", { textContent: say("{document} est approuvé", { document: approvedNow }) }), el("p", { textContent: say("Donnez seulement cette copie. La table des vraies valeurs reste sur cet ordinateur.") }),
     el("div", { className: "buttons" }, next ? button(say("Vérifier {document}", { document: next }), () => review(next), "main") : null, button(say("Donner à l'IA"), () => ask([approvedNow]), next ? "" : "main"), button(say("Documents"), () => to("documents"))));
 }
 $$("[data-view]").forEach(b => b.onclick = () => { $$("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b)); document.body.className = b.dataset.view; });
@@ -367,7 +368,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") close();
   if (e.key === "F1" || (e.key === "?" && e.metaKey)) { e.preventDefault(); help(); }
   if (e.key === "Enter" && e.target.matches("#sheets .label")) showLabel(e.target);
-  if (e.key === "z" && e.metaKey && !e.target.matches("#words") && !$("#undo").disabled && screen() === "review") { e.preventDefault(); $("#undo").click(); }
+  if (e.key === "z" && (e.metaKey || e.ctrlKey) && !e.target.matches("#words") && !$("#undo").disabled && screen() === "review") { e.preventDefault(); $("#undo").click(); }
 });
 document.addEventListener("contextmenu", e => e.preventDefault()); // no "search the web" for a name
 $(".desk").onscroll = () => { $("#menu").hidden = true; };

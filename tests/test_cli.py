@@ -4,6 +4,7 @@ import json
 import os
 
 import pytest
+from conftest import private
 from pydantic_ai.exceptions import ModelConnectionError
 from pydantic_ai.models.test import TestModel
 
@@ -35,7 +36,9 @@ def deed(tmp_path):
 
 
 def written() -> list[str]:
-    return sorted(str(p.relative_to(folder.ROOT)) for p in folder.ROOT.rglob("*") if p.is_file())
+    return sorted(
+        p.relative_to(folder.ROOT).as_posix() for p in folder.ROOT.rglob("*") if p.is_file()
+    )
 
 
 def test_mask_writes_the_copy_and_the_table(deed, capsys):
@@ -56,7 +59,7 @@ def test_mask_writes_the_copy_and_the_table(deed, capsys):
 def test_files_are_readable_by_their_owner_only(deed):
     cli.main(["mask", str(deed), "--folder", "dossier_01"])
     for path in (folder.ROOT, *folder.ROOT.rglob("*")):
-        assert path.stat().st_mode & 0o777 == (0o700 if path.is_dir() else 0o600), path
+        assert private(path), path
 
 
 def test_documents_of_a_folder_share_their_labels(deed, tmp_path):

@@ -22,11 +22,13 @@ from dataclasses import dataclass
 from typing import Literal
 
 from pydantic import BaseModel, Field
-from pydantic_ai import Agent
+from pydantic_ai import Agent, NativeOutput
 from pydantic_ai.framing import register_tag, wrap
 from pydantic_ai.models import Model
+from pydantic_ai.models.ollama import OllamaModel
 from pydantic_ai.models.openai import OpenAIChatModelSettings
 
+from deid_roundtrip.local_model import ROOM_FOR_THE_ANSWER
 from deid_roundtrip.masking import (
     Entity,
     combine,
@@ -120,14 +122,16 @@ class Renseignements(BaseModel):
 
 
 def create_masking_agent(model: Model | str) -> Agent[None, Renseignements]:
+    # Ollama does not force a model to call a tool; it does impose the form of the answer.
+    form = NativeOutput(Renseignements) if isinstance(model, OllamaModel) else Renseignements
     agent = Agent(
         model,
-        output_type=Renseignements,
+        output_type=form,
         instructions=INSTRUCTIONS,
         model_settings=OpenAIChatModelSettings(
             temperature=0.0,
             # About sixty strings at most in the long deeds.
-            max_tokens=4096,
+            max_tokens=ROOM_FOR_THE_ANSWER,
             # Qwen's thinking mode is off.
             extra_body={"chat_template_kwargs": {"enable_thinking": False}},
         ),

@@ -1,9 +1,11 @@
 """The originals facing their copies, and the folders a person chooses. Offline."""
 
 import os
+import sys
 import unicodedata
 
 import pytest
+from conftest import private
 from test_review import names
 
 from deid_roundtrip import documents, folder, locations
@@ -145,7 +147,7 @@ def test_approved_copies_move_to_the_place_chosen(dossier, tmp_path):
     assert dossier.approved == place.resolve() / "dossier_01"
     assert [p.name for p in dossier.approved.iterdir()] == [f"{name}.txt"]
     assert not list(usual.iterdir()) and states(dossier)["Vente.txt"] == "match"
-    assert dossier.approved.stat().st_mode & 0o077 == 0
+    assert private(dossier.approved)
     approve(dossier, "Bail.md")
     assert len(list(dossier.approved.iterdir())) == 2
     dossier.set_copies(dossier.path)  # back to the usual place, never next to the table
@@ -224,6 +226,7 @@ def test_a_search_cannot_change_the_question(monkeypatch):
     class Answer:
         stdout = f"{locations.Path.home()}/Vente\n{locations.Path.home()}/Library/Vente\n"
 
+    monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setattr(locations.subprocess, "run", lambda c, **_: asked.append(c) or Answer)
     assert locations.search("l'acte*") == [locations.Path.home() / "Vente"]
     assert "'*l\\'acte\\**'cd" in asked[0][-1]

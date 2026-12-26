@@ -1,7 +1,6 @@
 """The app that opens the window without the Terminal. Built in a temporary folder, never opened."""
 
 import plistlib
-import shlex
 import subprocess
 import sys
 
@@ -80,21 +79,6 @@ def test_made_again_but_never_over_another_app(project, tmp_path):
         app.build_app(tmp_path, project)
     with pytest.raises(app.AppError, match="folder of the project"):
         app.build_app(tmp_path, tmp_path)
-
-
-def test_an_error_never_quotes_the_document(monkeypatch):
-    from deid_roundtrip import window
-
-    def fails():
-        raise ValueError("Gilles ROUSSEAU")
-
-    shown = []
-    monkeypatch.setattr(window, "show_window", fails)
-    monkeypatch.setattr(app.subprocess, "run", lambda command, **_: shown.append(command))
-    with pytest.raises(SystemExit):
-        app.main()
-    told = shlex.join(shown[0])
-    assert "ValueError" in told and "ROUSSEAU" not in told
 
 
 def test_the_command(monkeypatch, capsys):

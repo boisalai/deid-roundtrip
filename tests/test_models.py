@@ -4,6 +4,7 @@ import hashlib
 import json
 
 import pytest
+from conftest import private
 from pydantic_ai.models.test import TestModel
 
 from deid_roundtrip import folder, llm_detector, window
@@ -52,7 +53,7 @@ def test_the_choice_is_kept_and_used(served, tmp_path, monkeypatch):
     assert bridge.mask_file("dossier_01", str(source), True) == {}
     assert built == [QWEN, INKLING]
     assert Bridge().models()["current"] == "Inkling 2 Mini"  # at the next opening too
-    assert settings_file().stat().st_mode & 0o077 == 0
+    assert private(settings_file())
 
 
 def test_only_a_model_of_the_server_can_be_chosen(served):
@@ -74,7 +75,7 @@ def test_a_server_that_is_off(served, monkeypatch):
 
     monkeypatch.setattr(window, "list_models", off)
     view = Bridge().models()
-    assert view["models"] == [] and "Ouvrez l'app oMLX" in view["problem"]
+    assert view["models"] == [] and "Ouvrez oMLX ou Ollama" in view["problem"]
     assert view["problem"] == Bridge().choose_model(QWEN)["refused"]
 
 

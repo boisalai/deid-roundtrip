@@ -299,13 +299,13 @@ def fingerprint(file: Path) -> str:
 
 
 def same_name(path: str) -> str:
-    """macOS can write "é" as one character or as two: it is the same file."""
+    """A system can write "é" as one character or as two: it is the same file."""
     return unicodedata.normalize("NFC", path)
 
 
 def append_private(file: Path, line: str) -> None:
     descriptor = os.open(file, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
-    with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+    with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
         stream.write(line + "\n")
 
 
@@ -313,7 +313,7 @@ def write_private(file: Path, content: str) -> None:
     """Writes the whole file or nothing, readable by the owner only."""
     descriptor, temporary = tempfile.mkstemp(dir=file.parent)  # created with mode 600
     try:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
             stream.write(content)
         os.replace(temporary, file)
     except BaseException:

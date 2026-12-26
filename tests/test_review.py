@@ -4,6 +4,7 @@ import hashlib
 import json
 
 import pytest
+from conftest import private
 
 from deid_roundtrip import cli, folder
 from deid_roundtrip.folder import Folder
@@ -238,7 +239,7 @@ def test_approve_moves_the_copy_and_adds_one_line(dossier, monkeypatch, capsys):
     assert not [v for v in ("Lévis", "DUBOIS", "ROUSSEAU", "Rousseau", "100 000") if v in raw]
     assert "Masked 2 time(s): [PERSONNE_2]" in capsys.readouterr().out
     for path in (dossier.approved, approved, dossier.register_file):
-        assert path.stat().st_mode & 0o077 == 0
+        assert private(path)
 
 
 def test_an_approved_document_is_not_masked_again(dossier, tmp_path):

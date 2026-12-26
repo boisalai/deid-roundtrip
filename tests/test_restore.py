@@ -1,6 +1,7 @@
 """Putting the real values back in an answer. Offline."""
 
 import pytest
+from conftest import private
 
 from deid_roundtrip import cli, folder
 from deid_roundtrip.folder import Folder
@@ -39,7 +40,7 @@ def test_the_real_values_come_back_in_a_new_file(dossier, tmp_path, capsys):
         "**4 377 219** : prix de CENT MILLE DOLLARS (100 000 $), ou 100 000 $.\n"
     )
     assert (tmp_path / "answer.md").read_text(encoding="utf-8") == text  # only read
-    assert restored.stat().st_mode & 0o077 == dossier.restored.stat().st_mode & 0o077 == 0
+    assert private(restored) and private(dossier.restored)
     shown = capsys.readouterr().out
     assert "Labels replaced: 3" in shown and "Left as they are" not in shown
     assert "4 377 219" not in shown and "100 000" not in shown

@@ -9,7 +9,7 @@ policy forbids it to: the real values it shows stay on this machine.
 import json
 import os
 import re
-import subprocess
+import sys
 import unicodedata
 from collections import Counter
 from collections.abc import Callable
@@ -40,7 +40,7 @@ from deid_roundtrip.folder import (
 )
 from deid_roundtrip.language import ENGLISH, say
 from deid_roundtrip.llm_detector import LLMDetection, create_masking_agent, detect_with_llm
-from deid_roundtrip.local_model import ServerError, build_model, list_models
+from deid_roundtrip.local_model import ServerError, TextTooLong, build_model, list_models
 from deid_roundtrip.masking import (
     LABEL,
     LABEL_TO_RESTORE,
@@ -64,6 +64,13 @@ from deid_roundtrip.models import (
     write_settings,
 )
 from deid_roundtrip.review import MISTAKABLE, REVEALABLE, Review, ReviewError, count_passage
+from deid_roundtrip.system import (
+    SystemRefusal,
+    check_web_view,
+    open_path,
+    show_file,
+    to_clipboard,
+)
 from deid_roundtrip.word import LIST_NUMBERS
 
 PAGE = Path(__file__).with_name("page")
@@ -95,17 +102,23 @@ REFUSALS = {
         "Le modèle local n'est pas réglé. Vérifiez le fichier .env, puis rouvrez l'outil "
         "par son icône, ou par : uv run --env-file .env deid window"
     ),
-    "Refused: the detector": "Refusé : le modèle doit tourner sur ce Mac.",
+    "Refused: the detector": "Refusé : le modèle doit tourner sur cet ordinateur.",
     "the local server refuses the key": (
         "La clé du serveur manque ou a changé. Vérifiez le fichier .env, puis rouvrez l'outil "
         "par son icône, ou par : uv run --env-file .env deid window"
     ),
-    "the local server does not answer": "oMLX ne répond pas. Ouvrez l'app oMLX, puis actualisez.",
+    "the local server does not answer": (
+        "Le serveur du modèle ne répond pas. Ouvrez oMLX ou Ollama, puis actualisez."
+    ),
     # question and answer
     "no label ": "Cette question contient une étiquette qui n'existe pas dans ce dossier.",
     "this copy is not approved": "Cette copie n'est pas approuvée.",
     "this copy changed since": "Cette copie a changé depuis son approbation. Refaites-la d'abord.",
     "nothing to restore": "Aucune étiquette de ce dossier dans cette réponse.",
+    "is not on this server": "Ce modèle n'est plus sur le serveur. Choisissez-en un autre.",
+    # the system
+    "the clipboard is not available": "Le presse-papiers ne répond pas. Recommencez.",
+    "nothing here can open this": "Aucune application n'a pu ouvrir cet élément.",
     # folders
     "already exists: delete it": "Ce document a déjà une copie.",
     "is damaged": "La table de ce dossier est abîmée. Rien n'a été changé.",
@@ -127,6 +140,10 @@ REFUSALS = {
     "this place already holds copies": "Refusé : cet endroit contient déjà des copies du même nom.",
 }
 MODEL_TROUBLES = {
+    TextTooLong: (
+        "Ce texte est trop long pour la mémoire du modèle. Dans Ollama, augmentez la longueur du "
+        "contexte, puis recommencez."
+    ),
     ModelNotFoundError: "Ce modèle n'est plus sur le serveur. Choisissez-en un autre.",
     ModelAuthenticationError: REFUSALS["the local server refuses the key"],
     UnexpectedModelBehavior: (
@@ -155,6 +172,12 @@ WATCHERS = {
     locations.SYNCTHING: "Syncthing",
     locations.GIT: "Git",
 }
+PLACES = {
+    "home": "Départ",
+    "documents": "Documents",
+    "desktop": "Bureau",
+    "downloads": "Téléchargements",
+}
 # pywebview has the English one.
 FRENCH_MENU = {
     "cocoa.menu.about": "À propos de",
@@ -176,7 +199,9 @@ KINDS = {".docx": "Word", ".pdf": "PDF", ".txt": "texte", ".md": "texte"}
 def sentence(error: BaseException) -> str:
     if isinstance(error, AgentRunError):  # its message may quote the document
         kinds = (french for kind, french in MODEL_TROUBLES.items() if isinstance(error, kind))
-        return say(next(kinds, "Le modèle local n'a pas répondu. Ouvrez oMLX, puis recommencez."))
+        return say(
+            next(kinds, "Le modèle local n'a pas répondu. Ouvrez oMLX ou Ollama, puis recommencez.")
+        )
     known = (say(french) for words, french in REFUSALS.items() if words in str(error))
     return next(known, say("Refusé : {reason}.", reason=error))
 
@@ -190,7 +215,13 @@ def answers(action: Callable) -> Callable:
         with TABLE_LOCK:
             try:
                 return action(self, *args)
-            except (ReviewError, FolderError, LabelConflict, IncompleteMasking) as error:
+            except (
+                ReviewError,
+                FolderError,
+                LabelConflict,
+                IncompleteMasking,
+                SystemRefusal,
+            ) as error:
                 return {"refused": sentence(error)}
             finally:
                 if self._window:  # closing the window would lose the corrections: it asks first
@@ -321,24 +352,24 @@ class Bridge:
 
     @answers
     def show(self, document: str = "") -> dict:
-        """The approved copy, or their folder, in the Finder."""
+        """The approved copy, or their folder, in the file manager."""
         directory = self._folder.approved
         copy = directory / f"{document}.txt"
         if document and copy.exists():
-            subprocess.run(["open", "-R", str(copy)], check=False)
+            show_file(copy)
         elif directory.is_dir():
-            subprocess.run(["open", str(directory)], check=False)
+            open_path(directory)
         else:
             return {"refused": say("Aucune copie approuvée pour l'instant.")}
         return {}
 
     @answers
     def show_originals(self) -> dict:
-        """Their folder, in the Finder."""
+        """Their folder, in the file manager."""
         directory = self._folder.read_table().place()
         if not directory or not directory.is_dir():
             return {"refused": say("Ce dossier est introuvable.")}
-        subprocess.run(["open", str(directory)], check=False)
+        open_path(directory)
         return {}
 
     @staticmethod
@@ -360,7 +391,7 @@ class Bridge:
 
     @answers
     def browse(self, purpose: str, path: str = "") -> dict:
-        """A folder of this Mac: what it holds, and if it can be chosen."""
+        """A folder of this computer: what it holds, and if it can be chosen."""
         table = self._folder.read_table()
         current = table.place() if purpose == "source" else table.copies or self._folder.approved
         directory = Path(path or current or Path.home()).expanduser()
@@ -373,12 +404,16 @@ class Bridge:
         return {
             "path": str(directory),
             "crumbs": [
-                {"name": say("Départ") if p == home else p.name or "/", "path": str(p)}
+                {"name": say(PLACES["home"]) if p == home else p.name or str(p), "path": str(p)}
                 for p in reversed(parents or [directory, *directory.parents])
             ],
             "folders": [
                 self._line(p, watched or locations.own_watcher(p))
                 for p in locations.subfolders(directory)
+            ],
+            "usual": [
+                {"name": say(PLACES[name]), "path": str(p)}
+                for name, p in locations.usual_places().items()
             ],
             "recent": [
                 {"name": Path(p).name, "path": p}
@@ -391,8 +426,8 @@ class Bridge:
     @answers
     def search(self, words: str) -> dict:
         """Folders found by name, or the one whose path was typed."""
-        typed = Path(words.strip()).expanduser()
-        if words.strip().startswith(("/", "~")):
+        typed = Path(words.strip().strip('"')).expanduser()  # Windows copies a path in quotes
+        if typed.is_absolute():
             return {"folders": [], "path": str(typed) if typed.is_dir() else None}
         found = [self._line(p, locations.watcher(p)) for p in locations.search(words)]
         return {"folders": found, "path": None}
@@ -400,7 +435,7 @@ class Bridge:
     @answers
     def new_directory(self, purpose: str, parent: str, name: str) -> dict:
         name = name.strip()
-        if not name or "/" in name or name.startswith("."):
+        if not name or Path(name).name != name or name.startswith("."):
             return {"refused": say("Ce nom ne convient pas : ni « / », ni point au début.")}
         directory = Path(parent) / name
         try:
@@ -409,8 +444,8 @@ class Bridge:
             return {"refused": say("Impossible de créer un dossier à cet endroit.")}
         return self.browse(purpose, str(directory))
 
-    def ask_the_finder(self, purpose: str, path: str) -> dict:
-        """The usual dialog of macOS. Without the lock: it can stay open for long."""
+    def ask_the_system(self, purpose: str, path: str) -> dict:
+        """The usual dialog of the system. Without the lock: it can stay open for long."""
         import webview
 
         chosen = self._window.create_file_dialog(webview.FileDialog.FOLDER, directory=path)
@@ -446,7 +481,7 @@ class Bridge:
             if purpose == "copies":
                 chosen = folder.check_copies(directory)
                 place = chosen / folder.path.name if chosen else folder.path / "approved"
-                text = "Les copies approuvées iront dans {place}. Elles restent sur ce Mac."
+                text = "Les copies approuvées iront dans {place}. Elles restent sur cet ordinateur."
                 return {"ok": True, "text": say(text, place=shown(place))}
             folder.check_source(directory)
             files = files_in(directory)
@@ -547,7 +582,7 @@ class Bridge:
 
     @answers
     def show_answers(self) -> dict:
-        subprocess.run(["open", str(self._folder.restored)], check=False)
+        open_path(self._folder.restored)
         return {}
 
     # --- Review ------------------------------------------------------------------------------
@@ -617,7 +652,7 @@ class Bridge:
         if not original or not original.exists():
             gone = "L'original n'est plus à sa place. Il a été déplacé ou supprimé."
             return {"refused": say(gone)}
-        subprocess.run(["open", str(original)], check=False)
+        open_path(original)
         return {}
 
     def _leave(self) -> None:
@@ -721,7 +756,7 @@ class Bridge:
 def shown(path: Path) -> str:
     """A path as people read it: "~/Documents"."""
     home = Path.home()
-    return f"~/{path.relative_to(home)}" if home in path.parents else str(path)
+    return str("~" / path.relative_to(home)) if home in path.parents else str(path)
 
 
 def short_names(places: list[Path]) -> dict[Path, str]:
@@ -824,19 +859,6 @@ def current_model() -> str:
     return read_settings().model or os.environ.get("LLM_MODEL", "")
 
 
-def to_clipboard(text: str) -> None:
-    """For this Mac only: macOS would otherwise offer it to the other devices of the person."""
-    from AppKit import (
-        NSPasteboard,
-        NSPasteboardContentsCurrentHostOnly,
-        NSPasteboardTypeString,
-    )
-
-    board = NSPasteboard.generalPasteboard()
-    board.prepareForNewContentsWithOptions_(NSPasteboardContentsCurrentHostOnly)
-    board.setString_forType_(text, NSPasteboardTypeString)
-
-
 def read_page() -> str:
     """One document: a page given as text cannot ask for its style nor its script."""
     page, style, script = (
@@ -860,10 +882,13 @@ def leaving() -> dict[str, str]:
 
 def show_window(folder: str | None = None) -> None:
     import webview  # here, so that the other commands do not load the system's interface
-    from Foundation import NSBundle
 
-    information = NSBundle.mainBundle().infoDictionary()  # for the menu: otherwise "python"
-    information["CFBundleName"], information["CFBundleShortVersionString"] = TITLE, __version__
+    check_web_view()
+    if sys.platform == "darwin":  # for the menu: otherwise "python"
+        from Foundation import NSBundle
+
+        information = NSBundle.mainBundle().infoDictionary()
+        information["CFBundleName"], information["CFBundleShortVersionString"] = TITLE, __version__
     bridge = Bridge(folder)
     bridge._window = webview.create_window(
         TITLE,
@@ -876,5 +901,10 @@ def show_window(folder: str | None = None) -> None:
         background_color="#f4f5f6",
         localization=leaving() | (FRENCH_MENU if read_settings().language == "fr" else {}),
     )
-    webview.start()  # private mode, no HTTP server: both are pywebview's defaults
+    # Private mode, no HTTP server: both are pywebview's defaults. On Linux, the clipboard needs Qt.
+    options = {
+        "linux": {"gui": "qt", "icon": str(PAGE.with_name("icon.png"))},
+        "win32": {"icon": str(PAGE.with_name("icon.ico"))},
+    }
+    webview.start(**options.get(sys.platform, {}))
     bridge._leave()
