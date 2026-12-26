@@ -45,7 +45,7 @@ The bar on the left is always there. From top to bottom:
 
 | Place | What it does |
 | --- | --- |
-| The list at the top | Shows the current case, such as `dossier_01 (Sale)`, and lets you open or make another one |
+| The list at the top | Shows the folder you work on, and lets you open or add another one |
 | **Originals** and **De-identified copies** | Show where the originals of this case are, and where the approved copies go. Click a line to change the place |
 | **Documents** | Shows each original facing its copy |
 | **Give to the AI** | Prepares your question |
@@ -65,12 +65,9 @@ The window sends nothing to the Internet. You copy a text, and you paste it wher
 
 ## Part 1. Choose the folder
 
-In the app, a folder stands for one case. It links two places of your Mac:
+One line of the list, at the top left, is **one folder of your Mac, with all its files**. It has the name of that folder.
 
-- the one of your **originals**, which the tool only reads;
-- the one of the **de-identified copies**, where the copies you approve go.
-
-Do you already use the tool? Go straight to [Make a folder](#make-a-folder-for-each-case), so that the practice does not mix with your documents.
+Keep one folder per case. You will see why [below](#add-another-folder).
 
 ### The first time
 
@@ -94,30 +91,31 @@ Read the grey box before you go on. It tells how many files the folder holds, su
 
 The tool only reads your originals. It never changes them.
 
-### What does "dossier_01" stand for?
+### What the left bar shows
 
-The tool calls your first folder `dossier_01`. "Dossier" is the French word for a file or a case. This name says nothing about the case, so look at the top of the left bar:
+The list now shows `Sale`. Two lines under it give the places:
 
-- The list shows `dossier_01 (Sale)`. The name in parentheses is the folder of your originals.
-- **Originals** gives their place: `~/Examples/Sale`.
-- **De-identified copies** gives the place of the approved copies: `~/Depersonnalisation/dossier_01/approved`.
+- **Originals**: `~/Examples/Sale`. The tool only reads them.
+- **De-identified copies**: `~/Depersonnalisation/Sale/approved`. The copies you approve go there. [Part 8](#part-8-choose-where-the-copies-go) tells how to choose another place.
 
-Click one of these two lines to change the place. The **Documents** screen shows the same places. Each one has a button **Change** and a link **Open in the Finder**.
+The **Documents** screen shows the same places. Each one has a button **Change** and a link **Open in the Finder**.
 
-A folder made with the commands of the Terminal also shows every document of the folder that holds its originals. If they come from several folders, it shows only the documents already masked, and a line **Holds** gives their names.
+### Add another folder
 
-### Make a folder for each case
+1. Open the list at the top left.
+2. Choose **Add a folder…**.
+3. Show the folder, then click **Choose this folder**.
 
-Open the list at the top left and choose **New folder…**. One sheet asks for everything:
+It joins the list under its name. If it is already there, it opens: you never get a duplicate.
 
-![The sheet "New folder": the name, the originals and the place of the copies](images/en/new.png)
+Do two folders have the same name? The list adds the folder that holds them: `Smith/Sale` and `Brown/Sale`.
 
-1. **Name**: type a clear name, such as `smith-sale`. Use only letters, digits and dashes, without spaces.
-2. **Originals**: click **Choose** and show their folder.
-3. **De-identified copies**: a place is already proposed. Click **Choose** only if you want another one. [Part 8](#part-8-choose-where-the-copies-go) tells which ones are refused.
-4. Click **Create**.
+**Change**, beside **Originals**, is for two cases:
 
-Nothing is written before this last click. Choose the name with care: you cannot change it later in the window.
+- **you chose the wrong folder**, and nothing is masked yet: the new one takes its place in the list;
+- **you moved or renamed the folder**: show its new place, and your copies stay linked to their originals.
+
+Otherwise, the new folder is added to the list, and the old one stays there with its copies.
 
 **Why one folder per case?** All the documents of a folder share their labels. The buyer has the same label in the deed and in the email, so the AI can make the link. In another folder, the labels start again from 1 and stand for other people.
 
@@ -341,7 +339,7 @@ The buttons above the list are filters. Click one to see a single status.
 
 ## Part 8. Choose where the copies go
 
-The approved copies go to the folder of the case, in `~/Depersonnalisation/`. You can choose another place, when you make the folder or later. On the **Documents** screen, click **Change** beside **De-identified copies**. The line with the same name, in the left bar, opens the same dialog.
+The approved copies go to `~/Depersonnalisation/`, in a folder with the name of your own folder. You can choose another place. On the **Documents** screen, click **Change** beside **De-identified copies**. The line with the same name, in the left bar, opens the same dialog.
 
 Some places are refused:
 
@@ -353,11 +351,11 @@ Some places are refused:
 | Syncthing | The copies would go to your other devices |
 | Git | A commit could publish the copies |
 | The folder of the originals | Originals and copies must not be mixed |
-| The folder of another case | The copies of two cases must not be mixed |
+| A folder that the tool made for another line of the list | The copies of the two must not be mixed |
 
 Only you decide when a copy leaves. A folder that sends files by itself would decide for you.
 
-If you choose another place, the copies already approved move there, in a folder with the name of the case. The table of the real values never moves. It stays in `~/Depersonnalisation/`.
+If you choose another place, the copies already approved move there, in a folder with the name of your own folder. If it is the name of a client, give the copies to the AI one by one, never the folder. The table of the real values never moves. It stays in `~/Depersonnalisation/`.
 
 ## Part 9. Choose the local model
 
@@ -440,6 +438,8 @@ Three things differ from the window:
 - they do not mask your question, and you explain the labels to the AI yourself, as the [README](../README.md#the-commands) says;
 - they never unmask a name, even one masked by mistake.
 
+With the commands, you name the folder of the tool yourself, after `--folder`. The window keeps one line per folder of your Mac. If two folders of the tool have the same originals, it shows the one with the most copies. To see the other one, write its name: `uv run --env-file .env deid window --folder practice-terminal`. If the originals come from several folders of your Mac, the window shows only the ones already masked.
+
 A scanned PDF goes through `ocr-pdf` first, as in Part 2. Then give the `.md` file to `mask`.
 
 ## Check what you have learned
@@ -493,8 +493,8 @@ Start with **Help**, at the bottom left of the window. Then look here:
 | A name is still readable in the copy | Select it and choose its kind. It is masked everywhere in the copy |
 | The window refuses to mask the words you selected | Part of them is already masked, or it is not a whole word. Select only the rest |
 | A copy cannot be ticked in **Give to the AI** | It changed since its approval. Redo it from **Documents** |
-| The window finds no label when you restore | You may be in another case. Choose the right one at the top left |
-| You no longer know what a case stands for | Choose it in the list, then read the line **Originals** under it |
+| The window finds no label when you restore | You may be in another folder. Choose the right one at the top left |
+| You no longer know where a folder of the list is | Choose it in the list, then read the line **Originals** under it |
 | A document has no copy, and a message in burgundy | Read the message. It tells what is wrong with the file |
 | The Mac asks for access to a folder | Accept it if you chose that folder. The question may name "python" |
 

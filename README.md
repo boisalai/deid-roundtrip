@@ -16,7 +16,7 @@ De-identify a document on your own Mac, use the copy with the AI of your choice,
 - [Tutorial](docs/tutorial.md), also [in French](docs/tutorial.fr.md): everything the app can do, on a fictitious case, with pictures.
 - [Sanitization standard](docs/sanitization.md): what is masked, what stays readable, and what the tool does not promise.
 - [Plan](docs/plan.md): what was decided, measured and left for later.
-- [Changelog](CHANGELOG.md): what each version brings. This is version 0.3.0.
+- [Changelog](CHANGELOG.md): what each version brings. This is version 0.4.0.
 
 ## Install
 
@@ -93,7 +93,7 @@ Keep that file outside the repository, since it holds the real values. Compare i
 
 ## Where the files go
 
-Everything goes to `~/Depersonnalisation/`, one folder per case. Documents of one folder share their labels. A folder has a short name, such as `dossier_01`: under that name, the window shows where the originals are and where the approved copies go.
+Everything goes to `~/Depersonnalisation/`, one folder per case. Documents of one folder share their labels. In the window, one line of the list is one folder of your Mac, with all its files, and the tool uses the same name. With the commands, you choose the name, such as `dossier_01`.
 
 | File | Holds real values? | Can it go to an AI? |
 | --- | --- | --- |

@@ -42,7 +42,7 @@ Tout part de la barre de gauche.
 
 | Dans la barre | À quoi ça sert |
 | --- | --- |
-| La liste, tout en haut | Choisir l'affaire sur laquelle tu travailles, ou en créer une |
+| La liste, tout en haut | Choisir le répertoire sur lequel tu travailles, ou en ajouter un |
 | **Originaux** et **Copies dépersonnalisées** | Voir où sont tes documents, et où vont les copies approuvées. Un clic permet de changer l'endroit |
 | **Documents** | Voir chaque original en face de sa copie |
 | **Donner à l'IA** | Préparer ta question et les copies à joindre |
@@ -62,12 +62,9 @@ La fenêtre n'envoie rien sur Internet. C'est toi qui copies et qui colles. Un m
 
 ## Partie 1. Choisir le dossier
 
-Dans l'app, un dossier correspond à une affaire. Il relie deux répertoires de ton Mac :
+Une ligne de la liste, en haut à gauche, c'est **un répertoire de ton Mac, avec tous ses fichiers**. Elle porte le nom de ce répertoire.
 
-- celui de tes **originaux**, que l'outil lit seulement ;
-- celui des **copies dépersonnalisées**, où vont les copies que tu approuves.
-
-Tu utilises déjà l'outil ? Va tout de suite à [Créer un dossier](#créer-un-dossier-pour-chaque-affaire), pour ne pas mêler l'exercice à tes documents.
+Garde un répertoire par affaire. Tu verras pourquoi [plus bas](#ajouter-un-autre-répertoire).
 
 ### La première fois
 
@@ -89,32 +86,33 @@ Lis le cadre gris avant de valider. Il dit combien de fichiers l'outil voit, sou
 
 L'outil ne fait que lire tes originaux. Il ne les modifie jamais.
 
-### Savoir à quoi correspond un dossier
+### Ce que montre la barre de gauche
 
-L'outil appelle ton premier dossier `dossier_01`. Ce nom ne dit rien de l'affaire. Regarde donc le haut de la barre de gauche :
+La liste montre maintenant `Vente`. Deux lignes, juste en dessous, donnent les endroits :
 
-- La liste montre `dossier_01 (Vente)`. Le nom entre parenthèses est celui du répertoire de tes originaux.
-- **Originaux** donne leur endroit : `~/Exemples/Vente`.
-- **Copies dépersonnalisées** donne l'endroit des copies approuvées : `~/Depersonnalisation/dossier_01/approved`.
+- **Originaux** : `~/Exemples/Vente`. L'outil les lit seulement.
+- **Copies dépersonnalisées** : `~/Depersonnalisation/Vente/approved`. Les copies que tu approuves vont là. La [partie 8](#partie-8-choisir-où-vont-les-copies) explique comment choisir un autre endroit.
 
-Clique sur l'une de ces deux lignes pour changer l'endroit. L'écran **Documents** montre les mêmes endroits. Chacun a un bouton **Changer** et un lien **Ouvrir dans le Finder**.
+L'écran **Documents** montre les mêmes endroits. Chacun a un bouton **Changer** et un lien **Ouvrir dans le Finder**.
 
-Un dossier créé avec les commandes du Terminal montre lui aussi tous les documents du répertoire de ses originaux. S'ils viennent de plusieurs répertoires, il montre seulement les documents déjà masqués, et une ligne **Contient** donne leurs noms.
+### Ajouter un autre répertoire
 
-### Créer un dossier pour chaque affaire
+1. Ouvre la liste en haut à gauche.
+2. Choisis **Ajouter un dossier…**.
+3. Montre le répertoire, puis clique sur **Choisir ce dossier**.
 
-Ouvre la liste en haut à gauche et choisis **Nouveau dossier…**. Une seule fiche demande tout :
+Il entre dans la liste sous son nom. S'il y est déjà, il s'ouvre : tu n'auras jamais de doublon.
 
-![La fiche « Nouveau dossier » : le nom, les originaux et l'endroit des copies](images/fr/new.png)
+Deux répertoires ont le même nom ? La liste ajoute celui qui les contient : `Tremblay/Vente` et `Roy/Vente`.
 
-1. **Nom** : écris un nom clair, comme `vente-tremblay`. Lettres, chiffres et tirets seulement, sans espace.
-2. **Originaux** : clique sur **Choisir** et montre leur répertoire.
-3. **Copies dépersonnalisées** : un endroit est déjà proposé. Clique sur **Choisir** seulement si tu en veux un autre. La [partie 8](#partie-8-choisir-où-vont-les-copies) dit lesquels sont refusés.
-4. Clique sur **Créer**.
+**Changer**, à côté de **Originaux**, sert à deux choses :
 
-Rien n'est écrit avant ce dernier clic. Choisis bien le nom : la fenêtre ne permet pas de le changer plus tard.
+- **tu t'es trompé de répertoire**, et rien n'est encore masqué : le nouveau remplace l'ancien dans la liste ;
+- **tu as déplacé ou renommé le répertoire** : montre son nouvel endroit, et tes copies restent liées à leurs originaux.
 
-**Pourquoi un dossier par affaire ?** Tous les documents d'un dossier partagent les mêmes étiquettes. La même personne porte la même étiquette dans l'acte, dans le courriel et dans le mandat. L'IA peut donc faire le lien. Dans un autre dossier, les numéros recommencent et désignent d'autres personnes.
+Dans les autres cas, le nouveau répertoire s'ajoute à la liste, et l'ancien y reste avec ses copies.
+
+**Pourquoi un répertoire par affaire ?** Tous ses documents partagent les mêmes étiquettes. La même personne porte la même étiquette dans l'acte, dans le courriel et dans le mandat. L'IA peut donc faire le lien. Dans un autre répertoire, les numéros recommencent et désignent d'autres personnes.
 
 ## Partie 2. Masquer
 
@@ -378,9 +376,9 @@ Au-dessus de la liste, les filtres ne montrent qu'un statut à la fois. Clique s
 
 ## Partie 8. Choisir où vont les copies
 
-Par défaut, les copies approuvées vont dans le dossier de l'affaire, sous `~/Depersonnalisation/`. Tu peux choisir un autre endroit.
+Par défaut, les copies approuvées vont sous `~/Depersonnalisation/`, dans un dossier qui porte le nom de ton répertoire. Tu peux choisir un autre endroit.
 
-Tu peux le faire à la création du dossier, ou plus tard. Sur l'écran **Documents**, clique sur **Changer** à côté de **Copies dépersonnalisées**. La ligne du même nom, dans la barre de gauche, ouvre la même boîte.
+Sur l'écran **Documents**, clique sur **Changer** à côté de **Copies dépersonnalisées**. La ligne du même nom, dans la barre de gauche, ouvre la même boîte.
 
 ![Un dossier surveillé par Syncthing est refusé, et le bouton pour le choisir est grisé](images/fr/refused.png)
 
@@ -392,13 +390,13 @@ Certains endroits sont refusés. Le cadre devient rouge et dit pourquoi.
 | Un dossier suivi par Syncthing | Elles iraient sur un autre appareil |
 | Un dossier suivi par Git | Un commit pourrait les publier |
 | Le dossier des originaux | Les copies se mêleraient aux originaux |
-| Le dossier d'une autre affaire | Les copies des deux affaires se mélangeraient |
+| Un dossier de l'outil, pour un autre répertoire | Les copies des deux se mélangeraient |
 
 Pour voir un refus, colle le chemin du dossier de ce projet : Git le suit. Clique ensuite sur **Fermer**, sans rien changer.
 
 Si tu choisis un endroit permis :
 
-- l'outil y crée un dossier au nom de l'affaire ;
+- l'outil y crée un dossier qui porte le nom de ton répertoire. Si c'est le nom d'un client, donne les copies à l'IA une par une, jamais le dossier ;
 - les copies déjà approuvées y déménagent ;
 - **la table des vraies valeurs, elle, ne bouge jamais**.
 
@@ -482,6 +480,8 @@ Trois différences avec la fenêtre :
 - elles ne masquent pas ta question, et tu dois expliquer les étiquettes à l'IA toi-même ;
 - elles ne démasquent jamais un nom, même masqué par erreur.
 
+Avec les commandes, c'est toi qui donnes un nom au dossier de l'outil, après `--folder`. La fenêtre garde une seule ligne par répertoire. Si deux dossiers de l'outil ont le même répertoire, elle montre celui qui a le plus de copies. Pour voir l'autre, écris son nom : `uv run --env-file .env deid window --folder essai`. Si les originaux d'un dossier viennent de plusieurs répertoires, la fenêtre montre seulement ceux qui sont déjà masqués.
+
 Pour un PDF numérisé, passe d'abord par l'OCR, comme à la [partie 2](#le-pdf-numérisé).
 
 ## Vérifie ce que tu as appris
@@ -538,13 +538,13 @@ Commence par **Aide**, en bas à gauche de la fenêtre. Regarde ensuite ici :
 | « La copie a changé sur le disque » | Un autre programme a modifié la copie. Rouvre-la, puis relis |
 | Une copie est grisée dans **Donner à l'IA** | Elle a changé depuis son approbation. Refais-la |
 | Une étiquette est soulignée après la restauration | L'IA l'a changée. Corrige-la dans le texte de gauche |
-| Aucune valeur ne revient | Tu n'es peut-être pas dans la bonne affaire. Change-la en haut à gauche |
+| Aucune valeur ne revient | Tu n'es peut-être pas dans le bon répertoire. Change-le en haut à gauche |
 | macOS demande l'accès à un dossier | Accepte, si c'est toi qui as choisi ce dossier. La question peut nommer « python » |
-| Tu ne sais plus à quoi correspond un dossier | Choisis-le dans la liste, puis lis la ligne **Originaux** en dessous |
+| Tu ne sais plus où est un répertoire de la liste | Choisis-le dans la liste, puis lis la ligne **Originaux** en dessous |
 
 ## Où sont tes fichiers
 
-Chaque affaire a son dossier dans `~/Depersonnalisation/`. Pour y aller, ouvre le Finder, puis le menu Aller, puis « Aller au dossier… », et colle `~/Depersonnalisation`.
+Chaque répertoire de la liste a son dossier dans `~/Depersonnalisation/`. Pour y aller, ouvre le Finder, puis le menu Aller, puis « Aller au dossier… », et colle `~/Depersonnalisation`.
 
 | Fichier | Contient des vraies valeurs ? | Peut aller à une IA ? |
 | --- | --- | --- |
