@@ -164,16 +164,22 @@ def test_the_type_offered_first(passage, category):
 
 def test_approve(bridge, dossier):  # noqa: F811
     bridge.mask("PERSONNE", "Anne DUBOIS")
-    view = bridge.approve()
+    view = bridge.approve("dossier_01", "document_1")
     assert (view["approved_now"], view["document"]) == ("document_1", None)
     assert (view["waiting"], view["approved"]) == ([], ["document_1"])
     assert "Anne" not in (dossier.approved / "document_1.txt").read_text("utf-8")
-    assert "refused" in bridge.approve()
+    assert "refused" in bridge.approve("dossier_01", "document_1")
+
+
+def test_only_the_copy_that_was_read_is_approved(bridge, dossier):  # noqa: F811
+    for named in (("dossier_01", "document_2"), ("autre", "document_1")):
+        assert "Une autre copie" in bridge.approve(*named)["refused"]
+    assert not dossier.approved.exists()
 
 
 def test_a_copy_that_changed_on_disk_is_not_approved(bridge, dossier):  # noqa: F811
     (dossier.to_review / "document_1.txt").write_text("something else", encoding="utf-8")
-    assert "a changé sur le disque" in bridge.approve()["refused"]
+    assert "a changé sur le disque" in bridge.approve("dossier_01", "document_1")["refused"]
     assert not dossier.approved.exists()
 
 
@@ -217,7 +223,7 @@ def test_from_the_originals_to_an_approved_copy(originals):
 
     # What the model saw but that is not in the text must be looked for by the person.
     assert bridge.open("document_1")["lost"] == ["Zoé ABSENTE"]
-    bridge.approve()
+    bridge.approve("dossier_01", "document_1")
     pair = next(p for p in bridge.documents()["pairs"] if p["name"] == "Vente.txt")
     assert (pair["state"], pair["approved"]) == ("match", True)
 
@@ -263,6 +269,24 @@ def test_a_new_folder_writes_nothing_before_its_originals_are_chosen(originals):
 
 
 # --- Choosing a folder --------------------------------------------------------------------
+
+
+def test_what_a_folder_stands_for(originals, tmp_path, monkeypatch):
+    opened = []
+    monkeypatch.setattr(window.subprocess, "run", lambda command, **_: opened.append(command[1]))
+    bridge = Bridge("dossier_09")
+    view = bridge.documents()
+    assert view["place"].endswith("Depersonnalisation/dossier_09")
+    assert "Rien n'est encore" in bridge.show_folder("tool")["refused"]
+    source = tmp_path / "Vente Tremblay"
+    source.mkdir()
+    assert bridge.choose("source", str(source))["originals"]["dossier_09"] == "Vente Tremblay"
+    assert bridge.show_folder("source") == bridge.show_folder("tool") == {}
+    assert opened == [str(source), str(folder.ROOT / "dossier_09")]
+    source.rmdir()
+    assert "introuvable" in bridge.show_folder("source")["refused"]
+    (folder.ROOT / "dossier_09/table.json").write_text("damaged", "utf-8")
+    assert Bridge("dossier_10").documents()["originals"]["dossier_09"] == ""
 
 
 def test_browse_tells_what_can_be_chosen(originals, tmp_path):
@@ -386,7 +410,7 @@ def test_the_first_folder_is_one_with_a_copy_to_review(dossier, tmp_path):  # no
     assert Bridge()._folder.path.name == "autre"
     bridge = Bridge("autre")
     bridge.open("document_1")
-    bridge.approve()
+    bridge.approve("autre", "document_1")
     assert Bridge()._folder.path.name == "dossier_01"
 
 

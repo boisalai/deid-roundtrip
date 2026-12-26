@@ -6,6 +6,7 @@ from test_review import DEED, dossier, names  # noqa: F401 (dossier is a fixture
 from deid_roundtrip.exchange import INSTRUCTION, compose, prepare_question, read_approved
 from deid_roundtrip.folder import FolderError
 from deid_roundtrip.masking import LabelConflict, detect, entities_from_strings
+from deid_roundtrip.models import Settings, write_settings
 from deid_roundtrip.review import Review
 
 
@@ -92,6 +93,12 @@ def test_the_message_holds_the_question_the_instruction_and_the_copy(approved):
 
 def test_no_instruction_without_a_label(approved):
     assert compose(approved, "Bonjour.", []) == "Bonjour.\n"
+
+
+def test_the_instruction_follows_the_language_of_the_window(approved):
+    write_settings(Settings(language="en"))
+    message = compose(approved, "Sum up this deed.", ["document_1"])
+    assert "Instruction: this message holds labels" in message and "Consigne" not in message
 
 
 def test_only_an_approved_copy_leaves(dossier):  # noqa: F811

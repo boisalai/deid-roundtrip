@@ -16,6 +16,7 @@ A local tool that de-identifies a document, then restores the real values in the
 
 - Code, tests, documentation and commits: English.
 - Conversation with Alain: French, short sentences, plain words.
+- The window speaks French and English. Its sentences are written in French where they are used, through `say`; `page/english.json` gives their English. A test fails if one is missing. The tutorial exists in both languages too: change both.
 - Labels (`[PERSONNE_…]`), the detector's prompt and its output schema: French, because the documents are in French. The scores were measured with that prompt; changing it means measuring again.
 
 ## Commands
@@ -45,6 +46,7 @@ Run one measurement at a time: Qwen4 gives the same answer every time when it is
 - Keep it simple: Alain set aside an earlier, more complex design. Add a feature only when the need is confirmed.
 - Measure detection before and after any change to the rules or the prompt.
 - Check the official Pydantic AI documentation for any API, never from memory.
+- The version is in `__init__.py`, `pyproject.toml`, `CHANGELOG.md` and the dialog of the window: change them together.
 - Commits: `type(scope): description`. Commit or push only when Alain asks.
 
 ## Origin of the engine

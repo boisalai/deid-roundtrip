@@ -6,6 +6,7 @@ the system's own web view and opens no network port. The page loads nothing, and
 policy forbids it to: the real values it shows stay on this machine.
 """
 
+import json
 import os
 import re
 import subprocess
@@ -23,11 +24,12 @@ from pydantic_ai.exceptions import (
     UnexpectedModelBehavior,
 )
 
+from deid_roundtrip import __version__, locations
 from deid_roundtrip import folder as disk
-from deid_roundtrip import locations
 from deid_roundtrip.documents import compare, files_in, mask_with_model
 from deid_roundtrip.exchange import INSTRUCTION, compose, prepare_question
 from deid_roundtrip.folder import TABLE_LOCK, Folder, FolderError, read_document
+from deid_roundtrip.language import ENGLISH, say
 from deid_roundtrip.llm_detector import LLMDetection, create_masking_agent, detect_with_llm
 from deid_roundtrip.local_model import ServerError, build_model, list_models
 from deid_roundtrip.masking import (
@@ -58,8 +60,9 @@ from deid_roundtrip.word import LIST_NUMBERS
 PAGE = Path(__file__).with_name("page")
 TITLE = "Dépersonnaliser"
 
-# The engine speaks English, the page speaks French. A few words are enough to tell; the first
-# line that fits counts.
+# The engine speaks to the Terminal, in English; the window has its own sentences, in French here
+# and in English in page/english.json. A few words are enough to tell; the first line that fits
+# counts.
 REFUSALS = {
     # review
     "this passage is not in the copy": "Ces mots ne sont pas dans la copie, ou sont déjà masqués.",
@@ -142,15 +145,30 @@ WATCHERS = {
     locations.SYNCTHING: "Syncthing",
     locations.GIT: "Git",
 }
+# pywebview has the English one.
+FRENCH_MENU = {
+    "cocoa.menu.about": "À propos de",
+    "cocoa.menu.view": "Présentation",
+    "cocoa.menu.edit": "Édition",
+    "cocoa.menu.hide": "Masquer",
+    "cocoa.menu.hideOthers": "Masquer les autres",
+    "cocoa.menu.showAll": "Tout afficher",
+    "cocoa.menu.quit": "Quitter",
+    "cocoa.menu.fullscreen": "Plein écran",
+    "cocoa.menu.cut": "Couper",
+    "cocoa.menu.copy": "Copier",
+    "cocoa.menu.paste": "Coller",
+    "cocoa.menu.selectAll": "Tout sélectionner",
+}
 KINDS = {".docx": "Word", ".pdf": "PDF", ".txt": "texte", ".md": "texte"}
 
 
-def french(error: BaseException) -> str:
+def sentence(error: BaseException) -> str:
     if isinstance(error, AgentRunError):  # its message may quote the document
-        kinds = (sentence for kind, sentence in MODEL_TROUBLES.items() if isinstance(error, kind))
-        return next(kinds, "Le modèle local n'a pas répondu. Ouvre oMLX, puis recommence.")
-    known = (sentence for words, sentence in REFUSALS.items() if words in str(error))
-    return next(known, f"Refusé : {error}.")
+        kinds = (french for kind, french in MODEL_TROUBLES.items() if isinstance(error, kind))
+        return say(next(kinds, "Le modèle local n'a pas répondu. Ouvre oMLX, puis recommence."))
+    known = (say(french) for words, french in REFUSALS.items() if words in str(error))
+    return next(known, say("Refusé : {reason}.", reason=error))
 
 
 def answers(action: Callable) -> Callable:
@@ -163,7 +181,7 @@ def answers(action: Callable) -> Callable:
             try:
                 return action(self, *args)
             except (ReviewError, FolderError, LabelConflict, IncompleteMasking) as error:
-                return {"refused": french(error)}
+                return {"refused": sentence(error)}
             finally:
                 if self._window:  # closing the window would lose the corrections: it asks first
                     self._window.confirm_close = bool(self._review and self._review.corrected)
@@ -207,7 +225,7 @@ class Bridge:
         try:
             view["pairs"] = [self._pair(p, source) for p in compare(self._folder)]
         except FolderError as error:
-            view["problem"] = french(error)
+            view["problem"] = sentence(error)
         return view
 
     def mask_file(self, folder: str, path: str, again: bool = False) -> dict:
@@ -217,7 +235,7 @@ class Bridge:
             name = Folder(folder).read_table().name_of(path)
             if review and (review.folder.path.name, review.document) == (folder, name):
                 if review.corrected:
-                    return {"refused": "Approuve ou annule d'abord tes corrections."}
+                    return {"refused": say("Approuve ou annule d'abord tes corrections.")}
                 self._review = None
         return self._run_model(self._mask, folder, Path(path), again)
 
@@ -235,7 +253,7 @@ class Bridge:
             AgentRunError,
             SystemExit,
         ) as error:
-            return {"refused": french(error)}
+            return {"refused": sentence(error)}
         return {}
 
     def _get_agent(self):
@@ -252,18 +270,18 @@ class Bridge:
         try:
             names, problem = by_merit(list_models()), ""
         except (ServerError, SystemExit) as error:
-            names, problem = [], french(error)
+            names, problem = [], sentence(error)
         if names and current not in names:
-            problem = MODEL_TROUBLES[ModelNotFoundError] if current else "Choisis un modèle."
+            problem = say(MODEL_TROUBLES[ModelNotFoundError] if current else "Choisis un modèle.")
         return {
-            "current": title(current) if current else "Aucun",
+            "current": title(current) if current else say("Aucun"),
             "problem": problem,
             "models": [
                 {
                     "id": name,
                     "title": title(name),
                     "chosen": name == current,
-                    "measure": asdict(MEASURES[name]) if name in MEASURES else None,
+                    "measure": measured(name),
                 }
                 for name in names
             ],
@@ -273,11 +291,20 @@ class Bridge:
         """For the next documents: the one being read keeps the model it started with."""
         view = self.models()
         if name not in {model["id"] for model in view["models"]}:
-            return {"refused": view["problem"] or MODEL_TROUBLES[ModelNotFoundError]}
+            return {"refused": view["problem"] or say(MODEL_TROUBLES[ModelNotFoundError])}
         with TABLE_LOCK:
-            write_settings(Settings(model=name))
+            write_settings(read_settings().model_copy(update={"model": name}))
             self._question = None  # to be read again, by the new one
         return self.models()
+
+    def choose_language(self, name: str) -> dict:
+        """The menu of macOS follows at the next opening: it is made only once."""
+        with TABLE_LOCK:
+            chosen = Settings.model_validate(read_settings().model_dump() | {"language": name})
+            write_settings(chosen)
+        if self._window:
+            self._window.localization.update(leaving())
+        return {}
 
     @answers
     def show(self, document: str = "") -> dict:
@@ -289,7 +316,19 @@ class Bridge:
         elif directory.is_dir():
             subprocess.run(["open", str(directory)], check=False)
         else:
-            return {"refused": "Aucune copie approuvée pour l'instant."}
+            return {"refused": say("Aucune copie approuvée pour l'instant.")}
+        return {}
+
+    @answers
+    def show_folder(self, which: str) -> dict:
+        """The originals, or what the tool keeps for them, in the Finder."""
+        source = self._folder.read_table().source
+        directory = Path(source) if which == "source" and source else self._folder.path
+        if not directory.is_dir():
+            if which == "source":
+                return {"refused": say("Ce dossier est introuvable.")}
+            return {"refused": say("Rien n'est encore rangé à cet endroit.")}
+        subprocess.run(["open", str(directory)], check=False)
         return {}
 
     @staticmethod
@@ -324,7 +363,7 @@ class Bridge:
         return {
             "path": str(directory),
             "crumbs": [
-                {"name": "Départ" if p == home else p.name or "/", "path": str(p)}
+                {"name": say("Départ") if p == home else p.name or "/", "path": str(p)}
                 for p in reversed(parents or [directory, *directory.parents])
             ],
             "folders": [
@@ -352,12 +391,12 @@ class Bridge:
     def new_directory(self, purpose: str, parent: str, name: str) -> dict:
         name = name.strip()
         if not name or "/" in name or name.startswith("."):
-            return {"refused": "Ce nom ne convient pas : ni « / », ni point au début."}
+            return {"refused": say("Ce nom ne convient pas : ni « / », ni point au début.")}
         directory = Path(parent) / name
         try:
             directory.mkdir(mode=0o700, exist_ok=True)
         except OSError:
-            return {"refused": "Impossible de créer un dossier à cet endroit."}
+            return {"refused": say("Impossible de créer un dossier à cet endroit.")}
         return self.browse(purpose, str(directory))
 
     def ask_the_finder(self, purpose: str, path: str) -> dict:
@@ -380,7 +419,7 @@ class Bridge:
         """A new, empty folder of the tool; nothing is written before its originals are chosen."""
         chosen = Folder(name.strip())
         if chosen.path.name in self._names():
-            return {"refused": "Ce dossier existe déjà."}
+            return {"refused": say("Ce dossier existe déjà.")}
         self._leave()
         self._folder = chosen
         return self.documents()
@@ -392,20 +431,22 @@ class Bridge:
                 place = (
                     chosen / self._folder.path.name if chosen else self._folder.path / "approved"
                 )
-                text = f"Les copies approuvées iront dans {shown(place)}. Elles restent sur ce Mac."
-                return {"ok": True, "text": text}
+                text = "Les copies approuvées iront dans {place}. Elles restent sur ce Mac."
+                return {"ok": True, "text": say(text, place=shown(place))}
             self._folder.check_source(directory)
             files = files_in(directory)
         except FolderError as error:
-            return {"ok": False, "text": french(error)}
+            return {"ok": False, "text": sentence(error)}
         if not files:
-            return {"ok": True, "text": "Aucun fichier à cet endroit pour l'instant."}
+            return {"ok": True, "text": say("Aucun fichier à cet endroit pour l'instant.")}
         kinds = Counter(KINDS.get(f.suffix.lower(), "non lu") for f in files)
-        text = ", ".join(f"{n} {kind}" for kind, n in kinds.most_common())
-        text += ", sous-dossiers compris. Les originaux ne sont jamais modifiés."
+        text = say(
+            "{files}, sous-dossiers compris. Les originaux ne sont jamais modifiés.",
+            files=", ".join(f"{n} {say(kind)}" for kind, n in kinds.most_common()),
+        )
         if watched:
-            name = WATCHERS[watched]
-            text += f" À savoir : ces originaux sont déjà suivis par {name}."
+            note = "À savoir : ces originaux sont déjà suivis par {name}."
+            text += " " + say(note, name=say(WATCHERS[watched]))
         return {"ok": True, "text": text}
 
     @staticmethod
@@ -419,7 +460,7 @@ class Bridge:
             "path": str(directory),
             "shown": shown(directory),
             "count": count,
-            "watched": WATCHERS.get(watched),
+            "watched": say(WATCHERS[watched]) if watched else None,
         }
 
     # --- To the AI, and back -----------------------------------------------------------------
@@ -454,7 +495,7 @@ class Bridge:
         """Puts the whole message in the clipboard; the person pastes it where they want."""
         masked, checked = self._prepare(text, documents, by_hand, readable)
         if not (checked or confirmed):
-            return {"refused": "Le modèle local n'a pas encore relu cette question."}
+            return {"refused": say("Le modèle local n'a pas encore relu cette question.")}
         message = compose(self._folder, masked.text, documents)
         # Without its labels in the table, the answer could not be restored.
         table = self._folder.read_table()
@@ -547,8 +588,10 @@ class Bridge:
         return self._view()
 
     @answers
-    def approve(self) -> dict:
-        document = self._open().document
+    def approve(self, folder: str, document: str) -> dict:
+        """The page names the copy that was read: another one may have been opened since."""
+        if (folder, document) != (self._folder.path.name, self._open().document):
+            return {"refused": say("Une autre copie s'est ouverte. Lis-la avant de l'approuver.")}
         self._open().approve()
         self._review = None
         return self._view() | {"approved_now": document}
@@ -557,7 +600,8 @@ class Bridge:
     def open_original(self) -> dict:
         original = self._original()
         if not original or not original.exists():
-            return {"refused": "L'original n'est plus à sa place. Il a été déplacé ou supprimé."}
+            gone = "L'original n'est plus à sa place. Il a été déplacé ou supprimé."
+            return {"refused": say(gone)}
         subprocess.run(["open", str(original)], check=False)
         return {}
 
@@ -579,6 +623,14 @@ class Bridge:
     def _tables(self) -> list[disk.Table]:
         return [Folder(name).read_table() for name in self._names()]
 
+    @staticmethod
+    def _originals_of(name: str) -> str:
+        """What "dossier_01" stands for: the name of the folder of its originals."""
+        try:
+            return Path(Folder(name).read_table().source or "").name
+        except FolderError:  # told when that folder is opened
+            return ""
+
     def _first_folder(self) -> Folder:
         """The first folder with a copy to review, or the first one, or an empty new one."""
         folders = [Folder(name) for name in self._names()]
@@ -598,7 +650,7 @@ class Bridge:
         if not original or not original.exists():
             return {}
         try:
-            return {LEFT_OUT.get(k, k): n for k, n in read_document(original)[1].items() if n}
+            return {what: n for what, n in read_document(original)[1].items() if n}
         except FolderError:
             return {}
 
@@ -607,6 +659,8 @@ class Bridge:
         view = {
             "folders": self._names(),
             "folder": self._folder.path.name,
+            "place": shown(self._folder.path),
+            "originals": {name: self._originals_of(name) for name in self._names()},
             "waiting": self._waiting(),
             "approved": documents_in(self._folder.approved),
             "document": None,
@@ -618,7 +672,7 @@ class Bridge:
         return view | {
             "document": self._review.document,
             "original": original.name if original and original.exists() else None,
-            "left_out": self._left_out,
+            "left_out": {say(LEFT_OUT.get(k, k)): n for k, n in self._left_out.items()},
             "lost": [value for _, value in table.lost.get(self._review.document, [])],
             "corrected": self._review.corrected,
             "lines": [pieces(line, labels) for line in self._review.text.split("\n")],
@@ -696,6 +750,12 @@ def values(names: list[str], labels: dict[str, LabelEntry]) -> list[dict]:
     return list(found.values())
 
 
+def measured(name: str) -> dict | None:
+    if name not in MEASURES:
+        return None
+    return asdict(MEASURES[name]) | {"note": say(MEASURES[name].note)}
+
+
 def current_model() -> str:
     """The one chosen in the window, or the one of `.env`."""
     return read_settings().model or os.environ.get("LLM_MODEL", "")
@@ -720,15 +780,27 @@ def read_page() -> str:
         (PAGE / name).read_text(encoding="utf-8")
         for name in ("index.html", "style.css", "script.js")
     )
-    page = page.replace("(instruction)", INSTRUCTION)
+    page = page.replace("(instruction)", INSTRUCTION).replace("(version)", __version__)
+    page = page.replace('<html lang="fr">', f'<html lang="{read_settings().language}">')
+    script = script.replace('"english.json"', json.dumps(ENGLISH, ensure_ascii=False))
     return page.replace("/* style.css */", style).replace("/* script.js */", script)
+
+
+def leaving() -> dict[str, str]:
+    """The question asked when the window closes with corrections in it."""
+    return {
+        "global.quitConfirmation": say("Tes corrections ne sont pas approuvées. Les abandonner ?"),
+        "global.quit": say("Abandonner"),
+        "global.cancel": say("Continuer la vérification"),
+    }
 
 
 def show_window(folder: str | None = None) -> None:
     import webview  # here, so that the other commands do not load the system's interface
     from Foundation import NSBundle
 
-    NSBundle.mainBundle().infoDictionary()["CFBundleName"] = TITLE  # in the menu, not "python"
+    information = NSBundle.mainBundle().infoDictionary()  # for the menu: otherwise "python"
+    information["CFBundleName"], information["CFBundleShortVersionString"] = TITLE, __version__
     bridge = Bridge(folder)
     bridge._window = webview.create_window(
         TITLE,
@@ -739,23 +811,7 @@ def show_window(folder: str | None = None) -> None:
         min_size=(1120, 640),
         text_select=True,
         background_color="#f4f5f6",
-        localization={
-            "global.quitConfirmation": "Tes corrections ne sont pas approuvées. Les abandonner ?",
-            "global.quit": "Abandonner",
-            "global.cancel": "Continuer la vérification",
-            "cocoa.menu.about": "À propos de",
-            "cocoa.menu.view": "Présentation",
-            "cocoa.menu.edit": "Édition",
-            "cocoa.menu.hide": "Masquer",
-            "cocoa.menu.hideOthers": "Masquer les autres",
-            "cocoa.menu.showAll": "Tout afficher",
-            "cocoa.menu.quit": "Quitter",
-            "cocoa.menu.fullscreen": "Plein écran",
-            "cocoa.menu.cut": "Couper",
-            "cocoa.menu.copy": "Copier",
-            "cocoa.menu.paste": "Coller",
-            "cocoa.menu.selectAll": "Tout sélectionner",
-        },
+        localization=leaving() | (FRENCH_MENU if read_settings().language == "fr" else {}),
     )
     webview.start()  # private mode, no HTTP server: both are pywebview's defaults
     bridge._leave()

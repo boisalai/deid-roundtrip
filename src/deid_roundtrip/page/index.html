@@ -10,12 +10,15 @@
 <body data-screen="documents">
 <nav aria-label="Dossier et écrans">
   <select id="folder" aria-label="Dossier"></select>
+  <div class="case" id="case"></div>
   <button data-to="documents">Documents<span id="to-do"></span></button>
   <button data-to="ask">Donner à l'IA</button>
   <button data-to="restore">Restaurer</button>
   <h2>À vérifier <span id="waiting-count"></span></h2><div id="waiting" style="display: contents"></div>
   <button data-to="model" class="current-model"><small>Modèle local</small><span id="current-model"></span></button>
   <p class="local"><svg width="12" height="14" viewBox="0 0 13 15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="6.5" width="11" height="7.5" rx="1.5"/><path d="M3.5 6.5V4a3 3 0 0 1 6 0v2.5"/></svg>Cette fenêtre n'envoie rien</p>
+  <div class="languages" role="group" aria-label="Langue"><button data-language="fr" lang="fr">Français</button><button data-language="en" lang="en">English</button></div>
+  <div class="about"><button id="show-help">Aide</button><button id="version">Version (version)</button></div>
 </nav>
 
 <main id="documents">
@@ -88,6 +91,21 @@
 <div id="menu" role="dialog" hidden></div>
 <dialog id="leave"><h2>Abandonner tes corrections ?</h2><p>Elles ne sont pas encore approuvées. La copie reviendra comme avant.</p><div class="buttons"><button class="button" value="">Continuer la vérification</button><button class="button loss" value="yes">Abandonner</button></div></dialog>
 <dialog id="unmask"><h2></h2><p></p><p class="soft" id="unmask-others"></p><div class="buttons"><button class="button" value="">Garder masqué</button><button class="button loss" value="yes">Démasquer</button></div></dialog>
+<dialog id="help" aria-labelledby="help-title"><h2 id="help-title">Aide</h2><p>Masque tes documents, vérifie les copies, donne-les à une IA, puis remets les vraies valeurs dans sa réponse.</p>
+  <details name="help" data-help="documents"><summary>Documents</summary><ul><li>Choisis le dossier de tes originaux. Ils sont seulement lus.</li><li>Clique « Masquer ». Le modèle local lit chaque document sur ce Mac.</li><li>« À vérifier » : personne n'a encore approuvé la copie. « Concorde » : la copie approuvée correspond à l'original.</li><li>« Original modifié » ou « Copie modifiée » : refais la copie, puis vérifie-la.</li><li>Un PDF numérisé passe d'abord par ocr-pdf, qui en tire le texte.</li></ul></details>
+  <details name="help" data-help="review"><summary>Vérifier une copie</summary><ul><li>À gauche, les vraies valeurs. À droite, la copie que l'IA lira.</li><li>Un mot à cacher ? Sélectionne-le dans la copie, puis choisis son type.</li><li>Clique une étiquette pour laisser lisible un prix, un lieu ou une date.</li><li>Un nom masqué par erreur peut se démasquer, après une confirmation. Une adresse ou un numéro, jamais.</li><li>L'outil peut manquer une valeur. Lis la copie en entier avant d'approuver.</li></ul></details>
+  <details name="help" data-help="ask"><summary>Donner à l'IA</summary><ul><li>Écris ta question avec les vrais noms. Elle est masquée avec les étiquettes du dossier.</li><li>Lis ce que l'IA recevra, copie le message, puis colle-le dans ton IA. L'outil n'envoie rien.</li><li>Ne donne jamais la table, ni une réponse restaurée : elles contiennent les vraies valeurs.</li></ul></details>
+  <details name="help" data-help="restore"><summary>Restaurer une réponse</summary><ul><li>Colle la réponse de l'IA à gauche. Les vraies valeurs reviennent à droite.</li><li>Une étiquette soulignée est inconnue ou déformée. Corrige-la à gauche.</li><li>Relis la réponse : l'outil remet les valeurs, il ne corrige pas l'IA.</li></ul></details>
+  <details name="help" data-help="model"><summary>Modèle local</summary><ul><li>oMLX doit être ouvert. S'il ne répond pas, ouvre-le, puis actualise la liste.</li><li>Pour ajouter un modèle, télécharge-le dans oMLX, puis actualise la liste.</li><li>Un modèle qui manque des noms te laisse plus de corrections à faire.</li></ul></details>
+  <details name="help" data-help="labels"><summary>Étiquettes et couleurs</summary><ul><li>Bordeaux : une vraie valeur, qui reste ici. Vert : une étiquette, ou une copie qui peut sortir.</li><li>Une valeur garde la même étiquette dans tout le dossier. [PERSONNE_1b] est [PERSONNE_1], écrite autrement.</li><li>Les étiquettes restent en français dans les deux langues.</li></ul></details>
+  <details name="help" data-help="keys"><summary>Raccourcis</summary><ul><li>⌘Z : annuler une correction.</li><li>Échap : fermer un menu ou une fiche.</li><li>F1 ou ⌘? : ouvrir cette aide.</li></ul></details>
+  <p class="soft">Tutoriel complet, avec des images : docs/tutorial.fr.md, dans le dossier du projet.</p>
+  <form method="dialog" class="buttons"><button class="button">Fermer</button></form></dialog>
+<dialog id="about" aria-labelledby="about-title"><h2 id="about-title">Dépersonnaliser</h2><p>Version (version)</p>
+  <h3>Nouveau dans cette version</h3>
+  <ul><li>La fenêtre parle français ou anglais.</li><li>Une aide dans la fenêtre, pour chaque écran.</li><li>Sous le nom d'un dossier : la place des originaux et des fichiers de l'outil.</li><li>Un modèle de Mistral s'ajoute aux modèles essayés.</li><li>Chaque modèle montre le logo de son éditeur.</li><li>Un dossier d'exercice et un tutoriel complet, dans les deux langues.</li></ul>
+  <p class="soft">Prototype, pour des données fictives seulement. Les logos appartiennent à leurs propriétaires.</p>
+  <form method="dialog" class="buttons"><button class="button">Fermer</button></form></dialog>
 <dialog id="name"><form method="dialog"><h2></h2><p class="soft"></p><input type="text" autocomplete="off" spellcheck="false" aria-label="Nom"><div class="buttons"><button class="button" value="" formnovalidate>Fermer</button><button class="button main" value="yes">Créer</button></div></form></dialog>
 <dialog id="chooser" aria-labelledby="chooser-title">
   <div class="shortcuts" id="shortcuts"></div>
@@ -101,6 +119,12 @@
   </div>
 </dialog>
 <div id="notice" role="status" hidden></div>
+<!-- Qwen and Mistral: @lobehub/icons-static-svg 1.107.0, MIT License, LobeHub. The logos belong to their owners. -->
+<template id="logos">
+  <svg class="logo" data-logo="qwen" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M19.713 2.825h-5.907c0-.251-.066-.503-.196-.728L12.819.728A1.46 1.46 0 0 0 11.559 0h-1.58c-.52 0-1 .275-1.26.728l-2.42 4.19a1.45 1.45 0 0 0 0 1.453l.791 1.37c.26.448.74.727 1.26.727h11.36c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451l-.79-1.37a1.46 1.46 0 0 0-1.26-.728zM.195 9.905l2.951 5.115a1.46 1.46 0 0 0-.531.531l-.791 1.37a1.45 1.45 0 0 0 0 1.452l.79 1.37c.26.448.74.727 1.26.727h4.84c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451L5.086 7.083a1.46 1.46 0 0 0-1.26-.728h-1.58c-.52 0-1 .276-1.26.728l-.79 1.37a1.45 1.45 0 0 0 0 1.452m15.888 13.367 2.951-5.115c.217.125.469.196.728.196h1.582c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451l-2.42-4.191a1.46 1.46 0 0 0-1.259-.728h-1.582c-.52 0-1 .276-1.259.728l-5.678 9.838a1.45 1.45 0 0 0 0 1.452l.79 1.37c.26.448.74.727 1.26.727h1.582c.52 0 1-.275 1.26-.728z"/></svg>
+  <svg class="logo" data-logo="mistral" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M3.428 3.4h3.429v3.428h3.429v3.429h-.002 3.431V6.828h3.427V3.4h3.43v13.714H24v3.429H13.714v-3.428h-3.428v-3.429h-3.43v3.428h3.43v3.429H0v-3.429h3.428V3.4zm10.286 13.715h3.428v-3.429h-3.427v3.429z"/></svg>
+  <svg class="logo" data-logo="other" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M12 1 22 6.5v11L12 23 2 17.5v-11zM12 3.3 5.1 7.1 12 10.9l6.9-3.8zM4 8.8v7.5l7 3.9v-7.5zM13 20.2l7-3.9V8.8l-7 3.9z"/></svg>
+</template>
 <script>/* script.js */</script>
 </body>
 </html>

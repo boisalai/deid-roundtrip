@@ -5,6 +5,10 @@
 *.docx
 *.xlsx
 *.pdf
+# except the fictitious ones of the tutorial
+!data/practice/**
+# Word's own lock files hold the name of its user
+~$*
 
 # Python
 __pycache__/

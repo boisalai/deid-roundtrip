@@ -7,7 +7,8 @@ import sys
 
 import pytest
 
-from deid_roundtrip import app, cli
+from deid_roundtrip import app, cli, folder
+from deid_roundtrip.models import Settings, write_settings
 
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="macOS only")
 
@@ -58,6 +59,17 @@ def test_what_is_missing_is_told(project, tmp_path, gone, said):
     else:
         project.rename(tmp_path / "ailleurs")
     assert said in start(made)
+
+
+def test_what_is_missing_is_told_in_the_language_of_the_window(project, tmp_path, monkeypatch):
+    made = app.build_app(tmp_path / "Applications", project)
+    (project / ".env").unlink()
+    monkeypatch.setattr(folder, "ROOT", tmp_path / "Depersonnalisation")
+    monkeypatch.setenv("HOME", str(tmp_path))
+    write_settings(Settings(language="en"))
+    assert start(made) == f"Dépersonnaliser cannot open The file .env is missing in {project}."
+    write_settings(Settings(language="fr"))
+    assert "Il manque" in start(made)
 
 
 def test_made_again_but_never_over_another_app(project, tmp_path):

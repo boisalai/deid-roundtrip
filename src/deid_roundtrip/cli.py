@@ -18,6 +18,7 @@ from typing import get_args
 
 from pydantic_ai.exceptions import AgentRunError
 
+from deid_roundtrip import __version__
 from deid_roundtrip.app import AppError, build_app
 from deid_roundtrip.documents import mask_with_model
 from deid_roundtrip.folder import Folder, FolderError
@@ -108,6 +109,7 @@ def restore_command(answer: Path, folder: str) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="deid", description="De-identify, then restore.")
+    parser.add_argument("--version", action="version", version=f"deid {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
     masking = commands.add_parser("mask", help="write a masked copy; the original is not modified")
     masking.add_argument(

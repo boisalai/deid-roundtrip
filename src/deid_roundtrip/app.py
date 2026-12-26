@@ -11,6 +11,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from deid_roundtrip import __version__
+
 NAME = "Dépersonnaliser"
 IDENTIFIER = "local.deid-roundtrip"
 PROJECT = Path(__file__).resolve().parents[2]
@@ -25,14 +27,21 @@ LAUNCHER = """\
 #!/bin/sh
 # Made by "uv run deid app". No key here: it is read in the .env of the project.
 project={project}
+# The same sentence in French, then in English: the choice made in the window counts.
 stop() {{
-  {alert} "Dépersonnaliser ne peut pas s'ouvrir" "$1"
+  if grep -q '"language": "en"' "$HOME/Depersonnalisation/settings.json" 2>/dev/null
+  then {alert} "Dépersonnaliser cannot open" "$2"
+  else {alert} "Dépersonnaliser ne peut pas s'ouvrir" "$1"
+  fi
   exit 1
 }}
 cd "$project" 2>/dev/null || stop "Le projet n'est plus dans $project. \
-Dans son nouveau dossier, lance : uv run deid app"
-[ -f .env ] || stop "Il manque le fichier .env dans $project."
-[ -x .venv/bin/python ] || stop "L'installation manque. Dans $project, lance : uv sync"
+Dans son nouveau dossier, lance : uv run deid app" "The project is no longer in $project. \
+In its new folder, run: uv run deid app"
+[ -f .env ] || stop "Il manque le fichier .env dans $project." \
+  "The file .env is missing in $project."
+[ -x .venv/bin/python ] || stop "L'installation manque. Dans $project, lance : uv sync" \
+  "The installation is missing. In $project, run: uv sync"
 set -a
 . ./.env
 set +a
@@ -67,7 +76,7 @@ def build_app(directory: Path | None = None, project: Path = PROJECT) -> Path:
             "CFBundleExecutable": launcher.name,
             "CFBundleIconFile": "icon",
             "CFBundlePackageType": "APPL",
-            "CFBundleShortVersionString": "0.1.0",
+            "CFBundleShortVersionString": __version__,
             "CFBundleDevelopmentRegion": "fr",
             "NSHighResolutionCapable": True,
         }
@@ -133,10 +142,13 @@ def main() -> None:
 
         show_window()
     except (Exception, SystemExit) as error:
-        title = f"{NAME} s'est arrêté"
-        advice = (
-            f"Erreur : {type(error).__name__}. Dans {PROJECT}, lance : uv sync, puis rouvre l'app."
-        )
+        try:
+            from deid_roundtrip.language import say
+        except Exception:  # the installation itself may be broken
+            say = str.format
+        title = say("{name} s'est arrêté", name=NAME)
+        advice = "Erreur : {error}. Dans {project}, lance : uv sync, puis rouvre l'app."
+        advice = say(advice, error=type(error).__name__, project=PROJECT)
         subprocess.run([*shlex.split(ALERT), title, advice], check=False, capture_output=True)
         raise SystemExit(1) from None
 

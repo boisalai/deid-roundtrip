@@ -7,6 +7,7 @@ from collections.abc import Sequence
 
 from deid_roundtrip.documents import read_register
 from deid_roundtrip.folder import Folder, FolderError, fingerprint
+from deid_roundtrip.language import say
 from deid_roundtrip.masking import (
     LABEL,
     Category,
@@ -60,6 +61,6 @@ def compose(folder: Folder, question: str, documents: Sequence[str]) -> str:
     copies = [(d, read_approved(folder, d)) for d in documents]
     parts = [question.strip()]
     if any(LABEL.search(text) for text in (question, *(text for _, text in copies))):
-        parts.append(INSTRUCTION)
+        parts.append(say(INSTRUCTION))
     parts += [f"--- {document} ---\n\n{text.strip()}" for document, text in copies]
     return "\n\n".join(filter(None, parts)) + "\n"

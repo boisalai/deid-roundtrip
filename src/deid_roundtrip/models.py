@@ -1,7 +1,8 @@
-"""The local model that the window uses: what was measured, and what the person chose."""
+"""What the person chose for the window, and what was measured of each local model."""
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ValidationError
 
@@ -14,7 +15,7 @@ class Measure:
     """On our fictitious texts: values found, seconds per text."""
 
     title: str
-    note: str  # in French, for the window
+    note: str  # in French, see language.py
     found: int
     expected: int
     names_found: int
@@ -40,11 +41,17 @@ MEASURES = {
         "Rien manqué, mais trop lent pour un long document",
         *(15, 15, 7, 7, 60, 2),
     ),
+    "mlx-community--Ministral-3-14B-Instruct-2512-4bit": Measure(
+        "Ministral 3 14B",
+        "De Mistral : rapide, mais 8 noms ou lieux manqués",
+        *(105, 115, 55, 63, 4, 26),
+    ),
 }
 
 
 class Settings(BaseModel):
     model: str | None = None  # None: the one of LLM_MODEL
+    language: Literal["fr", "en"] = "fr"
 
 
 def settings_file() -> Path:

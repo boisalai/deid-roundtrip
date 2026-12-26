@@ -8,7 +8,7 @@ from pydantic_ai.exceptions import AgentRunError
 
 from deid_roundtrip.llm_detector import create_masking_agent, detect_with_llm
 from deid_roundtrip.local_model import ServerError, build_model, is_loopback, list_models
-from deid_roundtrip.window import french
+from deid_roundtrip.window import sentence as told
 
 
 @pytest.fixture
@@ -113,5 +113,5 @@ def test_an_error_of_the_model_never_quotes_the_document(serve, server_at, statu
     server_at(serve(status, '{"error": {"message": "Zoé Tanguay"}}')[0])
     with pytest.raises(AgentRunError) as error:
         detect_with_llm("DOCUMENT FICTIF. Zoé Tanguay.", create_masking_agent(build_model()))
-    sentence = french(error.value)
+    sentence = told(error.value)
     assert said in sentence and "Tanguay" not in sentence
