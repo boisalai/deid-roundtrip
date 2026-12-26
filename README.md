@@ -1,6 +1,6 @@
 # deid-roundtrip
 
-De-identify a document on your own Mac, use the copy with the AI of your choice, then restore the real values in the answer.
+De-identify a document on your own Mac before you give it to a public AI, such as Claude or ChatGPT. Then restore the real values in the answer.
 
 ![The review screen: the real values on the left, the copy with its labels on the right](docs/images/en/approve.png)
 
@@ -13,7 +13,7 @@ De-identify a document on your own Mac, use the copy with the AI of your choice,
 
 **Where to go next**
 
-- [Tutorial](docs/tutorial.md), also [in French](docs/tutorial.fr.md): everything the app can do, on a fictitious case, with pictures.
+- [Tutorial](docs/tutorial.md), also [in French](docs/tutorial.fr.md): why and how to de-identify a document, on a fictitious case, with pictures.
 - [Sanitization standard](docs/sanitization.md): what is masked, what stays readable, and what the tool does not promise.
 - [Plan](docs/plan.md): what was decided, measured and left for later.
 - [Changelog](CHANGELOG.md): what each version brings. This is version 0.4.0.

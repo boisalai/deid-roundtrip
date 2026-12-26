@@ -1,14 +1,72 @@
-# Tutorial: from the deed to the answer of the AI
+# Tutorial: de-identify a document before giving it to an AI
 
 En français : [tutorial.fr.md](tutorial.fr.md)
 
-This tutorial presents every feature of the application, using a fictitious sale. It follows the work from start to finish: preparing copies without the names, reviewing them, approving them, asking an AI a question, then reading its answer with the real names.
+The application **Dépersonnaliser** removes from a document what identifies people directly, **before** the document is given to a public AI such as Claude or ChatGPT. It replaces the names, the addresses and the numbers with neutral labels. Once the AI has answered, it puts the real information back in the answer.
 
-> **Fictitious documents only.** The tool is a prototype. It must never receive a real client document. Every document in this tutorial is invented.
+The replacement and the restoration take place on your Mac. The public AI receives only the de-identified copy.
 
-## Objectives
+> **Fictitious documents only.** The application is a prototype. It must never receive a real client document. Every document in this tutorial is invented.
 
-At the end of this tutorial, you will be able to:
+## Why de-identify a document
+
+A deed of sale, a contract or an email contains personal information: names, addresses, dates of birth, numbers.
+
+A public AI runs on the servers of an outside company. Giving it a document means sending that document to this company. Three risks follow:
+
+- **loss of control**: the information leaves the computer, and cannot be taken back;
+- **reuse**: depending on the terms of the service, it can be kept, or used to improve the AI;
+- **breach of a duty**: the protection of personal information and professional secrecy may forbid this transmission.
+
+Yet the AI rarely needs to know who the people are. It can sum up a deed, explain a clause or prepare a letter without knowing who sells and who buys. The document must therefore be de-identified first, then given to the AI.
+
+## What "de-identify" means
+
+To de-identify a document is to replace each piece of information that identifies a person directly with a label. This process is also called **pseudonymization**.
+
+Here is an extract from the deed used in this tutorial:
+
+| Version | Text |
+| --- | --- |
+| Original document | Margaret O'CONNELL, retired teacher, residing at 4512 Hawthorn Crescent, Montréal (Québec) H3Z 0Z7 |
+| De-identified copy | `[PERSONNE_3]`, retired teacher, residing at `[ADRESSE_2]`, `[LIEU_2]` (Québec) `[CODE_POSTAL_2]` |
+
+A person always has the same label. The AI can therefore follow who does what, without knowing who it is. The labels are in French, as [Part 10](#language) explains.
+
+The application keeps a **label table** on the Mac, which links each label to its real value. This table makes it possible to restore the answer. It must never be sent to anyone.
+
+**De-identified is not anonymized.** In Quebec, the [private sector privacy Act](https://www.legisquebec.gouv.qc.ca/fr/document/lc/p-39.1) tells the two apart. The quotes are in French, word for word:
+
+- information is « dépersonnalisé lorsque ce renseignement ne permet plus d'identifier directement la personne concernée » (section 12): it no longer identifies the person directly;
+- it is anonymized only if it no longer makes it possible, « de façon irréversible, d'identifier directement ou indirectement cette personne » (section 23): nobody can go back, even indirectly.
+
+The application de-identifies. The table makes it possible to go back, and the context can still point to someone. A de-identified copy therefore always calls for care. The [sanitization standard](sanitization.md) gives more details.
+
+## The four steps
+
+| Step | Description | Place |
+| --- | --- | --- |
+| 1. **Mask** | The application creates a copy of the document and replaces the information with labels | Your Mac |
+| 2. **Review and approve** | A person reads the copy, corrects it and approves it | Your Mac |
+| 3. **Ask the AI** | That person pastes the question and the approved copy in the AI of their choice | The AI service |
+| 4. **Restore** | The application puts the real values back in the answer of the AI | Your Mac |
+
+The application never communicates with the public AI. The person copies and pastes the message, after reading it.
+
+**Two AIs take part, with different roles:**
+
+- **the local model** finds the names in the documents. It runs on the Mac and reads the original document;
+- **the public AI**, such as Claude or ChatGPT, answers the question. It reads only the de-identified copy.
+
+## Limits
+
+- The application can miss information. Reading by a person remains essential.
+- Details without a name can be enough to recognize someone, such as "the only physician of the village".
+- The application is an aid. It replaces neither professional judgment nor legal advice.
+
+## Objectives of the tutorial
+
+The tutorial applies these four steps to a fictitious sale. At the end, you will be able to:
 
 - explain why a label is better than a black bar;
 - distinguish what the tool detects from what only a person can see;
@@ -53,7 +111,7 @@ The left bar gives access to every feature.
 | **Give to the AI** | Prepare the question and the copies to attach |
 | **Restore** | Put the real values back in the answer |
 | **To review** | Open a copy that is not approved yet |
-| **Local model** | Select the model that finds the names |
+| **Local model** | Select the model that finds the names, on the Mac |
 | **Français** and **English** | Change the language of the window |
 | **Help** | Open a short help on the current screen |
 | **Version** | See the version number and what is new |
@@ -66,6 +124,8 @@ Two colours always have the same meaning:
 The window sends nothing to the Internet. A message leaves the Mac only when a person pastes it in an online AI. The section **Where my data goes**, in the help, gives more details.
 
 ## Part 1. Select the folder
+
+**Purpose:** tell the application where the documents to de-identify are.
 
 Each line of the list, at the top left, stands for **one folder of the Mac, with all its files**. It has the name of that folder.
 
@@ -121,6 +181,8 @@ In all other cases, the new folder is added to the list. The previous one stays 
 
 ## Part 2. Mask the documents
 
+**Purpose:** create a copy of each document, where labels replace the personal information. The originals are not changed.
+
 Click the black button, at the top right. It states the number of documents to process: **Mask 4 documents**.
 
 The model reads the documents one at a time, on the Mac. A copy that is ready can be reviewed while the model reads the next ones.
@@ -159,6 +221,8 @@ This step is optional. The rest of the tutorial does not depend on it.
 `Budget.xlsx` has the status **Format not read**. The tool reads Word files (`.docx`), PDFs that contain text, and `.txt` and `.md` files. It also lists the other files, to show that they have no copy.
 
 ## Part 3. Review a copy
+
+**Purpose:** find what the application missed, and what could still point to someone, before the copy leaves the Mac.
 
 This step is the most important one. The tool proposes, and the person decides.
 
@@ -254,7 +318,7 @@ The [sanitization standard](sanitization.md) gives the full list and the reasons
 
 ## Part 4. Approve a copy
 
-A copy that nobody has read cannot be given to an AI. The approval certifies that it was read.
+**Purpose:** confirm that a person has read the whole copy. Only an approved copy can be given to a public AI.
 
 ![Every box is ticked and the button to approve is green](images/en/approve.png)
 
@@ -278,6 +342,8 @@ The button stays pale until every box is ticked. Then click **Approve the copy**
 The next screen offers the next copy to review. Approve the deed and the email. Leave the mandate with the status **To review**: it will be used in Part 7.
 
 ## Part 5. Give to the AI
+
+**Purpose:** ask a public AI, such as Claude or ChatGPT, a question without sending it any real name.
 
 Click **Give to the AI**. At the top, under **Copies to attach**, tick the copy of the deed. Only the approved copies appear there.
 
@@ -311,7 +377,7 @@ The message contains three elements:
 - an instruction, which asks the AI to copy the labels without changing them;
 - the ticked copies.
 
-Read the right side one last time. Click **Copy the message**, then paste it in the AI of your choice. The text stays in the clipboard of this Mac: macOS does not offer it to the other devices.
+Read the right side one last time. Click **Copy the message**, then paste it in the AI of your choice, such as Claude or ChatGPT. Until then, the text stays in the clipboard of this Mac: macOS does not offer it to the other devices.
 
 ### When the local model does not answer
 
@@ -320,6 +386,8 @@ The tool then looks only for the numbers, the prices, the dates and the names al
 It is preferable to open oMLX, then to change the question, which starts a new reading.
 
 ## Part 6. Restore the answer
+
+**Purpose:** read the answer of the AI with the real names, although the AI never received them.
 
 Copy the answer of the AI. In the window, click **Restore**, then paste it on the left.
 
@@ -354,6 +422,8 @@ On the right, the label is underlined. At the bottom, a line names it: **Left as
 
 ## Part 7. Follow the changes
 
+**Purpose:** avoid giving an AI a copy that no longer matches its original.
+
 An original can change after the masking. The copy then no longer matches it.
 
 To try it:
@@ -383,6 +453,8 @@ The filters, above the list, show one status at a time. **All** shows the whole 
 
 ## Part 8. Select the location of the copies
 
+**Purpose:** store the approved copies where they are needed, without any service sending them elsewhere automatically.
+
 By default, the approved copies go to `~/Depersonnalisation/`, in a folder with the name of the folder of originals. Another location can be selected.
 
 On the **Documents** screen, click **Change**, beside **De-identified copies**. The line with the same name, in the left bar, opens the same dialog.
@@ -410,6 +482,8 @@ When the selected location is allowed:
 The originals can be in a cloud. The window mentions it, but does not forbid it.
 
 ## Part 9. Select the local model
+
+**Purpose:** select the model that finds the names in the documents. It runs on the Mac and has no link with the public AI.
 
 Click **Local model**, at the bottom left.
 
@@ -439,6 +513,8 @@ A new model is marked "Never tried here: nobody knows what it misses." Its copie
 The choice applies to the next documents. The copies already made do not change.
 
 ## Part 10. Language, help and version
+
+**Purpose:** change the language of the window and find help.
 
 ### Language
 
@@ -486,6 +562,8 @@ The sheet states the version in use and what is new. The [changelog](../CHANGELO
 
 ## Part 11. Use the commands of the Terminal
 
+**Purpose:** de-identify a document and restore an answer without opening the window.
+
 The same steps exist as commands. Run them from the folder of the project.
 
 ```bash
@@ -518,7 +596,7 @@ Answering each question before showing the answer is recommended.
 <details>
 <summary>1. A copy no longer contains any name. Is it anonymized?</summary>
 
-No. It is de-identified. The label table makes it possible to find the real values again, and the context can still point to someone. The [sanitization standard](sanitization.md#de-identified-is-not-anonymized) explains the difference.
+No. It is de-identified. The label table makes it possible to find the real values again, and the context can still point to someone. The section [What "de-identify" means](#what-de-identify-means) explains the difference.
 </details>
 
 <details>

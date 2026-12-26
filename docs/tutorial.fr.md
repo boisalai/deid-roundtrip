@@ -1,14 +1,72 @@
-# Tutoriel : de l'acte à la réponse de l'IA
+# Tutoriel : dépersonnaliser un document avant de le soumettre à une IA
 
 In English: [tutorial.md](tutorial.md)
 
-Ce tutoriel présente toutes les fonctions de l'application, à partir d'un dossier de vente fictif. Il suit le travail du début à la fin : préparer des copies sans les noms, les vérifier, les approuver, interroger une IA, puis lire sa réponse avec les vrais noms.
+L'application **Dépersonnaliser** sert à retirer d'un document ce qui identifie directement les personnes, **avant** de le soumettre à une IA publique, comme Claude ou ChatGPT. Elle remplace les noms, les adresses et les numéros par des étiquettes neutres. Lorsque l'IA a répondu, elle remet les vraies informations dans la réponse.
 
-> **Documents fictifs seulement.** L'outil est un prototype. Il ne doit recevoir aucun document réel de client. Tous les documents de ce tutoriel sont inventés.
+Le remplacement et la restauration se font sur votre Mac. L'IA publique reçoit seulement la copie dépersonnalisée.
 
-## Objectifs
+> **Documents fictifs seulement.** L'application est un prototype. Elle ne doit recevoir aucun document réel de client. Tous les documents de ce tutoriel sont inventés.
 
-À la fin de ce tutoriel, vous saurez :
+## Pourquoi dépersonnaliser un document
+
+Un acte de vente, un contrat ou un courriel contient des renseignements personnels : des noms, des adresses, des dates de naissance, des numéros.
+
+Une IA publique fonctionne sur les serveurs d'une entreprise externe. Lui soumettre un document revient à transmettre ce document à cette entreprise. Trois risques en découlent :
+
+- **la perte de maîtrise** : les renseignements quittent l'ordinateur, sans retour possible ;
+- **la réutilisation** : selon les conditions du service, ils peuvent être conservés ou servir à améliorer l'IA ;
+- **le manquement à une obligation** : la protection des renseignements personnels et le secret professionnel peuvent interdire cette transmission.
+
+Or l'IA a rarement besoin de connaître l'identité des personnes. Elle peut résumer un acte, expliquer une clause ou préparer une lettre sans savoir qui vend et qui achète. Le document doit donc être dépersonnalisé d'abord, puis soumis à l'IA.
+
+## Ce que signifie « dépersonnaliser »
+
+Dépersonnaliser un document, c'est remplacer chaque information qui identifie directement une personne par une étiquette. Ce procédé porte aussi le nom de **pseudonymisation**.
+
+Voici un extrait de l'acte utilisé dans ce tutoriel :
+
+| Version | Texte |
+| --- | --- |
+| Document original | Mélanie OUELLET, infirmière, domiciliée au 88, avenue du Petit-Bois, Québec (Québec) G1R 0Z2 |
+| Copie dépersonnalisée | `[PERSONNE_2]`, infirmière, domiciliée au `[ADRESSE_2]`, `[LIEU_2]` (Québec) `[CODE_POSTAL_2]` |
+
+Une même personne porte toujours la même étiquette. L'IA peut donc suivre qui fait quoi, sans savoir de qui il s'agit.
+
+L'application conserve sur le Mac une **table des étiquettes**, qui relie chaque étiquette à sa vraie valeur. Cette table permet de restaurer la réponse. Elle ne doit jamais être transmise.
+
+**Dépersonnaliser n'est pas anonymiser.** Au Québec, la [Loi sur la protection des renseignements personnels dans le secteur privé](https://www.legisquebec.gouv.qc.ca/fr/document/lc/p-39.1) distingue les deux :
+
+- un renseignement est « dépersonnalisé lorsque ce renseignement ne permet plus d'identifier directement la personne concernée » (article 12) ;
+- il est anonymisé seulement s'il ne permet plus, « de façon irréversible, d'identifier directement ou indirectement cette personne » (article 23).
+
+L'application dépersonnalise. La table permet de revenir en arrière, et le contexte peut encore faire reconnaître quelqu'un. Une copie dépersonnalisée demande donc toujours de la prudence. La [norme d'assainissement](sanitization.md), en anglais, donne plus de détails.
+
+## Les quatre étapes
+
+| Étape | Description | Lieu |
+| --- | --- | --- |
+| 1. **Masquer** | L'application crée une copie du document et y remplace les renseignements par des étiquettes | Votre Mac |
+| 2. **Vérifier et approuver** | Une personne lit la copie, la corrige et l'approuve | Votre Mac |
+| 3. **Interroger l'IA** | Cette personne colle sa question et la copie approuvée dans l'IA de son choix | Le service d'IA |
+| 4. **Restaurer** | L'application remet les vraies valeurs dans la réponse de l'IA | Votre Mac |
+
+L'application ne communique jamais avec l'IA publique. La personne copie et colle elle-même le message, après l'avoir lu.
+
+**Deux IA interviennent, avec des rôles différents :**
+
+- **le modèle local** repère les noms dans les documents. Il fonctionne sur le Mac et lit le document original ;
+- **l'IA publique**, comme Claude ou ChatGPT, répond à la question. Elle lit seulement la copie dépersonnalisée.
+
+## Limites
+
+- L'application peut manquer une information. La lecture par une personne reste indispensable.
+- Des détails sans nom peuvent suffire à reconnaître quelqu'un, comme « la seule infirmière de l'île ».
+- L'application est une aide. Elle ne remplace ni le jugement professionnel, ni un avis juridique.
+
+## Objectifs du tutoriel
+
+Le tutoriel applique ces quatre étapes à une vente fictive. À la fin, vous saurez :
 
 - expliquer pourquoi une étiquette vaut mieux qu'une barre noire ;
 - distinguer ce que l'outil détecte de ce que seule une personne peut voir ;
@@ -52,7 +110,7 @@ La barre de gauche donne accès à toutes les fonctions.
 | **Donner à l'IA** | Préparer la question et les copies à joindre |
 | **Restaurer** | Remettre les vraies valeurs dans la réponse |
 | **À vérifier** | Ouvrir une copie qui n'est pas encore approuvée |
-| **Modèle local** | Choisir le modèle qui repère les noms |
+| **Modèle local** | Choisir le modèle qui repère les noms, sur le Mac |
 | **Français** et **English** | Changer la langue de la fenêtre |
 | **Aide** | Ouvrir une aide courte sur l'écran affiché |
 | **Version** | Voir le numéro de version et les nouveautés |
@@ -65,6 +123,8 @@ Deux couleurs ont toujours le même sens :
 La fenêtre n'envoie rien sur Internet. Un message quitte le Mac seulement lorsqu'une personne le colle dans une IA en ligne. La section **Où vont mes données**, dans l'aide, donne plus de détails.
 
 ## Partie 1. Choisir le répertoire
+
+**But :** indiquer à l'application où se trouvent les documents à dépersonnaliser.
 
 Chaque ligne de la liste, en haut à gauche, représente **un répertoire du Mac, avec tous ses fichiers**. Elle porte le nom de ce répertoire.
 
@@ -120,6 +180,8 @@ Dans les autres cas, le nouveau répertoire s'ajoute à la liste. L'ancien y res
 
 ## Partie 2. Masquer les documents
 
+**But :** créer une copie de chaque document, où des étiquettes remplacent les renseignements personnels. Les originaux ne sont pas modifiés.
+
 Cliquez sur le bouton noir, en haut à droite. Il indique le nombre de documents à traiter : **Masquer 4 documents**.
 
 Le modèle lit les documents un à la fois, sur le Mac. Une copie prête peut être vérifiée pendant que le modèle lit les suivants.
@@ -158,6 +220,8 @@ Cette étape est facultative. Le reste du tutoriel n'en dépend pas.
 `Budget.xlsx` porte le statut **Format non lu**. L'outil lit les fichiers Word (`.docx`), les PDF qui contiennent du texte et les fichiers `.txt` et `.md`. Il affiche aussi les autres fichiers, pour signaler qu'ils n'ont pas de copie.
 
 ## Partie 3. Vérifier une copie
+
+**But :** repérer ce que l'application a manqué, et ce qui pourrait encore faire reconnaître quelqu'un, avant que la copie quitte le Mac.
 
 Cette étape est la plus importante. L'outil propose, et la personne décide.
 
@@ -253,7 +317,7 @@ La [norme d'assainissement](sanitization.md), en anglais, donne la liste complè
 
 ## Partie 4. Approuver une copie
 
-Une copie que personne n'a lue ne peut pas être donnée à une IA. L'approbation atteste que la lecture a été faite.
+**But :** confirmer qu'une personne a lu la copie en entier. Seule une copie approuvée peut être soumise à une IA publique.
 
 ![Toutes les cases sont cochées et le bouton « Approuver la copie » est vert](images/fr/approve.png)
 
@@ -277,6 +341,8 @@ Le bouton reste pâle tant qu'une case n'est pas cochée. Cliquez ensuite sur **
 L'écran suivant propose la prochaine copie à vérifier. Approuvez l'acte et le courriel. Laissez le mandat au statut **À vérifier** : il servira dans la partie 7.
 
 ## Partie 5. Donner à l'IA
+
+**But :** interroger une IA publique, comme Claude ou ChatGPT, sans lui transmettre de vrais noms.
 
 Cliquez sur **Donner à l'IA**. En haut, sous **Copies à joindre**, cochez la copie de l'acte. Seules les copies approuvées y paraissent.
 
@@ -310,7 +376,7 @@ Le message contient trois éléments :
 - une consigne, qui demande à l'IA de recopier les étiquettes sans les modifier ;
 - les copies cochées.
 
-Relisez le côté droit une dernière fois. Cliquez sur **Copier le message**, puis collez-le dans l'IA de votre choix. Le texte reste dans le presse-papiers de ce Mac : macOS ne le propose pas aux autres appareils.
+Relisez le côté droit une dernière fois. Cliquez sur **Copier le message**, puis collez-le dans l'IA de votre choix, comme Claude ou ChatGPT. Avant ce collage, le texte reste dans le presse-papiers de ce Mac : macOS ne le propose pas aux autres appareils.
 
 ### Lorsque le modèle local ne répond pas
 
@@ -319,6 +385,8 @@ L'outil cherche alors seulement les numéros, les prix, les dates et les noms d�
 Il est préférable d'ouvrir oMLX, puis de modifier la question pour lancer une nouvelle relecture.
 
 ## Partie 6. Restaurer la réponse
+
+**But :** lire la réponse de l'IA avec les vrais noms, sans que l'IA les ait reçus.
 
 Copiez la réponse de l'IA. Dans la fenêtre, cliquez sur **Restaurer**, puis collez-la à gauche.
 
@@ -353,6 +421,8 @@ Une IA peut modifier une étiquette, ou en inventer une. Pour en faire l'essai, 
 
 ## Partie 7. Suivre les changements
 
+**But :** éviter de soumettre à une IA une copie qui ne correspond plus à son original.
+
 Un original peut changer après le masquage. La copie ne lui correspond alors plus.
 
 Pour en faire l'essai :
@@ -382,6 +452,8 @@ Les filtres, au-dessus de la liste, montrent un seul statut à la fois. **Tout**
 
 ## Partie 8. Choisir l'emplacement des copies
 
+**But :** ranger les copies approuvées à l'endroit voulu, sans qu'un service les envoie ailleurs automatiquement.
+
 Par défaut, les copies approuvées vont sous `~/Depersonnalisation/`, dans un dossier qui porte le nom du répertoire. Un autre endroit peut être choisi.
 
 Sur l'écran **Documents**, cliquez sur **Changer**, à côté de **Copies dépersonnalisées**. La ligne du même nom, dans la barre de gauche, ouvre la même boîte.
@@ -409,6 +481,8 @@ Lorsque l'endroit choisi est permis :
 Les originaux peuvent se trouver dans un nuage. La fenêtre le signale, sans l'interdire.
 
 ## Partie 9. Choisir le modèle local
+
+**But :** choisir le modèle qui repère les noms dans les documents. Il fonctionne sur le Mac et n'a aucun lien avec l'IA publique.
 
 Cliquez sur **Modèle local**, en bas à gauche.
 
@@ -439,6 +513,8 @@ Le choix vaut pour les prochains documents. Les copies déjà faites ne changent
 
 ## Partie 10. Langue, aide et version
 
+**But :** changer la langue de la fenêtre et trouver de l'aide.
+
 ### Langue
 
 Cliquez sur **English**, en bas à gauche, pour passer à l'anglais. Cliquez sur **Français** pour revenir au français.
@@ -467,6 +543,8 @@ Cliquez sur le numéro de version, à côté de l'aide.
 La fiche indique la version utilisée et ses nouveautés. Le [CHANGELOG](../CHANGELOG.md), en anglais, donne l'historique complet.
 
 ## Partie 11. Utiliser les commandes du Terminal
+
+**But :** dépersonnaliser un document et restaurer une réponse sans ouvrir la fenêtre.
 
 Les mêmes étapes existent sous forme de commandes, qui répondent en anglais. Lancez-les depuis le dossier du projet.
 
@@ -500,7 +578,7 @@ Il est conseillé de répondre à chaque question avant d'afficher la réponse.
 <details>
 <summary>1. Une copie ne contient plus aucun nom. Est-elle anonymisée ?</summary>
 
-Non. Elle est dépersonnalisée. La table des étiquettes permet de retrouver les vraies valeurs, et le contexte peut encore désigner quelqu'un. La [norme d'assainissement](sanitization.md#de-identified-is-not-anonymized), en anglais, explique la différence.
+Non. Elle est dépersonnalisée. La table des étiquettes permet de retrouver les vraies valeurs, et le contexte peut encore désigner quelqu'un. La section [Ce que signifie « dépersonnaliser »](#ce-que-signifie--dépersonnaliser-) explique la différence.
 </details>
 
 <details>
