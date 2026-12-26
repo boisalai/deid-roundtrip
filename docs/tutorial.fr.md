@@ -99,7 +99,7 @@ L'outil appelle ton premier dossier `dossier_01`. Ce nom ne dit rien de l'affair
 
 Clique sur l'une de ces deux lignes pour changer l'endroit. L'écran **Documents** montre les mêmes endroits. Chacun a un bouton **Changer** et un lien **Ouvrir dans le Finder**.
 
-Un dossier créé avec les commandes du Terminal n'a pas d'originaux choisis. La liste montre alors son nom seul, et une ligne **Contient** donne les noms de ses documents.
+Un dossier créé avec les commandes du Terminal montre lui aussi tous les documents du répertoire de ses originaux. S'ils viennent de plusieurs répertoires, il montre seulement les documents déjà masqués, et une ligne **Contient** donne leurs noms.
 
 ### Créer un dossier pour chaque affaire
 

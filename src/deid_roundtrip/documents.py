@@ -73,10 +73,24 @@ def files_in(directory: Path) -> list[Path]:
     return files
 
 
+def listed(folder: Folder) -> Path | None:
+    """The folder whose every document is shown. For a folder made with the commands, it is the
+    one that holds its originals, unless it is one that could not be chosen."""
+    table = folder.read_table()
+    place = table.place()
+    if place and not table.source:
+        try:
+            folder.check_source(place)
+            files_in(place)
+        except FolderError:
+            return None
+    return place
+
+
 def compare(folder: Folder) -> list[Pair]:
     """Every original of the source folder and every document already masked, with its copy."""
-    source = folder.read_table().source
-    files = files_in(Path(source)) if source else []
+    source = listed(folder)
+    files = files_in(source) if source else []
     find_moved_originals(folder, files)
     table, approved = folder.read_table(), folder.approved
     known = {same_name(path): name for name, path in table.documents.items()}

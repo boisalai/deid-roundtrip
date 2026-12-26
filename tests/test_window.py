@@ -324,25 +324,43 @@ def test_what_a_folder_stands_for(originals, tmp_path, monkeypatch):
     assert Bridge("dossier_10").documents()["originals"]["dossier_09"] == ""
 
 
-def test_what_a_folder_made_with_the_commands_stands_for(tmp_path, monkeypatch):
+def test_a_folder_made_with_the_commands_shows_its_whole_directory(tmp_path, monkeypatch):
     opened, made = [], Folder("dossier_09")
     monkeypatch.setattr(window.subprocess, "run", lambda command, **_: opened.append(command[1]))
     acts, others = tmp_path / "Actes", tmp_path / "Autres"
-    for path in (acts / "Un.txt", acts / "Deux.txt", others / "Trois.txt"):
-        path.parent.mkdir(exist_ok=True)
+    for path in (acts / "Un.txt", acts / "Deux.txt", acts / "Sous/Trois.txt", others / "Six.txt"):
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("Rien à masquer.", "utf-8")
     bridge = Bridge("dossier_09")
     assert bridge.documents()["origin"] is None  # nothing is masked yet
+
+    def seen() -> tuple:
+        view = bridge.documents()
+        states = {pair["name"]: pair["state"] for pair in view["pairs"]}
+        return view["originals"]["dossier_09"], view["holds"], states
+
     made.mask_document(acts / "Un.txt", lambda text: [])
-    made.mask_document(acts / "Deux.txt", lambda text: [])
-    view = bridge.documents()
-    assert (view["holds"], view["originals"]["dossier_09"]) == ("Un.txt, Deux.txt", "")
-    assert view["origin"].endswith("Actes") and bridge.show_originals() == {}
-    assert opened == [str(acts)]
-    made.mask_document(others / "Trois.txt", lambda text: [])
-    view = bridge.documents()
-    assert view["holds"] == "Un.txt, Deux.txt et 1 de plus"
-    assert view["origin"] is None and "introuvable" in bridge.show_originals()["refused"]
+    states = {"Un.txt": "review", "Deux.txt": "none", "Trois.txt": "none"}
+    assert seen() == ("Actes", "", states)
+    assert bridge.show_originals() == {} and opened == [str(acts)]
+    assert made.read_table().source is None  # looking changes nothing
+    made.mask_document(acts / "Sous/Trois.txt", lambda text: [])  # still the same directory
+    assert seen() == ("Actes", "", states | {"Trois.txt": "review"})
+    # Two directories: only what was masked, and its names.
+    made.mask_document(others / "Six.txt", lambda text: [])
+    states = dict.fromkeys(("Un.txt", "Trois.txt", "Six.txt"), "review")
+    assert seen() == ("", "Un.txt, Trois.txt et 1 de plus", states)
+    assert "introuvable" in bridge.show_originals()["refused"]
+
+
+def test_a_directory_that_cannot_be_chosen_is_not_listed(tmp_path, monkeypatch):
+    monkeypatch.setattr(folder, "ROOT", tmp_path / "Depersonnalisation")
+    for name in ("scan.md", "autre.txt"):
+        (tmp_path / name).write_text("Rien à masquer.", "utf-8")
+    Folder("dossier_09").mask_document(tmp_path / "scan.md", lambda text: [])
+    view = Bridge("dossier_09").documents()
+    assert [pair["name"] for pair in view["pairs"]] == ["scan.md"]  # the tables are beside it
+    assert (view["source"], view["holds"], view["origin"]) == (None, "scan.md", str(tmp_path))
 
 
 def test_browse_tells_what_can_be_chosen(originals, tmp_path):

@@ -26,7 +26,7 @@ from pydantic_ai.exceptions import (
 
 from deid_roundtrip import __version__, locations
 from deid_roundtrip import folder as disk
-from deid_roundtrip.documents import compare, files_in, mask_with_model
+from deid_roundtrip.documents import compare, files_in, listed, mask_with_model
 from deid_roundtrip.exchange import INSTRUCTION, compose, prepare_question
 from deid_roundtrip.folder import TABLE_LOCK, Folder, FolderError, Table, read_document
 from deid_roundtrip.language import ENGLISH, say
@@ -213,7 +213,7 @@ class Bridge:
             self._leave()
             self._folder = chosen
         table = self._folder.read_table()
-        source, copies = table.source, self._folder.approved
+        source, copies = listed(self._folder), self._folder.approved
         view = self._view() | {
             "source": None,
             "copies": {"shown": shown(copies), "usual": not table.copies},
@@ -221,7 +221,7 @@ class Bridge:
             "problem": None,
         }
         if source:
-            view["source"] = {"shown": shown(Path(source)), "exists": Path(source).is_dir()}
+            view["source"] = {"shown": shown(source), "exists": source.is_dir()}
         try:
             view["pairs"] = [self._pair(p, source) for p in compare(self._folder)]
         except FolderError as error:
@@ -322,15 +322,15 @@ class Bridge:
     @answers
     def show_originals(self) -> dict:
         """Their folder, in the Finder."""
-        directory = self._place_of(self._folder.read_table())
+        directory = self._folder.read_table().place()
         if not directory or not directory.is_dir():
             return {"refused": say("Ce dossier est introuvable.")}
         subprocess.run(["open", str(directory)], check=False)
         return {}
 
     @staticmethod
-    def _pair(pair, source: str | None) -> dict:
-        original, inside = pair.original, source and Path(source) in pair.original.parents
+    def _pair(pair, source: Path | None) -> dict:
+        original, inside = pair.original, source and source in pair.original.parents
         parent = original.parent.relative_to(source) if inside else shown(original.parent)
         return {
             "state": pair.state,
@@ -353,7 +353,7 @@ class Bridge:
         if draft and draft[purpose]:
             current = draft[purpose]
         elif purpose == "source":
-            current = self._place_of(folder.read_table())
+            current = folder.read_table().place()
         else:
             current = folder.read_table().copies or folder.approved
         directory = Path(path or current or Path.home()).expanduser()
@@ -643,18 +643,10 @@ class Bridge:
     def _originals_of(name: str) -> str:
         """What "dossier_01" stands for: the name of the folder of its originals."""
         try:
-            return Path(Folder(name).read_table().source or "").name
+            place = Folder(name).read_table().place()
         except FolderError:  # told when that folder is opened
             return ""
-
-    @staticmethod
-    def _place_of(table: Table) -> Path | None:
-        """The folder chosen in the window. The commands choose none: then the one that holds
-        every original, if there is only one."""
-        if table.source:
-            return Path(table.source)
-        places = {Path(original).parent for original in table.documents.values()}
-        return places.pop() if len(places) == 1 else None
+        return place.name if place else ""
 
     def _first_folder(self) -> Folder:
         """The first folder with a copy to review, or the first one, or an empty new one."""
@@ -682,10 +674,10 @@ class Bridge:
     def _view(self) -> dict:
         """All that the page shows."""
         try:
-            current = self._folder.read_table()
+            current, whole = self._folder.read_table(), listed(self._folder)
         except FolderError:  # told by the screen Documents
-            current = Table()
-        origin = self._place_of(current)
+            current, whole = Table(), None
+        origin = current.place()
         names = [Path(original).name for original in current.documents.values()]
         view = {
             "folders": self._names(),
@@ -693,7 +685,7 @@ class Bridge:
             "root": shown(disk.ROOT),
             "originals": {name: self._originals_of(name) for name in self._names()},
             "origin": shown(origin) if origin else None,
-            "holds": "" if current.source else some(names),  # made with the commands
+            "holds": "" if whole else some(names),  # the only ones shown
             "waiting": self._waiting(),
             "approved": documents_in(self._folder.approved),
             "document": None,

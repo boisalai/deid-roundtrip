@@ -104,7 +104,7 @@ The tool calls your first folder `dossier_01`. "Dossier" is the French word for 
 
 Click one of these two lines to change the place. The **Documents** screen shows the same places. Each one has a button **Change** and a link **Open in the Finder**.
 
-A folder made with the commands of the Terminal has no chosen originals. The list then shows its name alone, and a line **Holds** gives the names of its documents.
+A folder made with the commands of the Terminal also shows every document of the folder that holds its originals. If they come from several folders, it shows only the documents already masked, and a line **Holds** gives their names.
 
 ### Make a folder for each case
 

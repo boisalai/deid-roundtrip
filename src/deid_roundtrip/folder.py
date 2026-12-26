@@ -61,6 +61,14 @@ class Table(BaseModel):
         numbers = [int(name.rsplit("_", 1)[1]) for name in self.documents]
         return f"document_{max(numbers, default=0) + 1}"
 
+    def place(self) -> Path | None:
+        """The folder chosen for the originals. The commands choose none: then the one that holds
+        them all, if one of them is directly in it."""
+        if self.source:
+            return Path(self.source)
+        places = {Path(original).parent for original in self.documents.values()}
+        return next((p for p in places if all(p in (q, *q.parents) for q in places)), None)
+
     given: list[str] = []  # labels that went to an AI in a question: they stay in the table
     mistakes: list[str] = []  # names masked by mistake: no longer looked for in new documents
 

@@ -4,7 +4,8 @@ What each version brings. The window shows the latest one: click "Version" at th
 
 ## Next
 
-- The list of folders no longer shows the names of files. They stay on the line **Holds**, under the list.
+- A folder made with the commands shows every document of the directory of its originals, as if you had chosen it. Before, it showed only the ones already masked.
+- The list of folders no longer shows the names of files.
 
 ## 0.3.0, 2026-12-25
 
