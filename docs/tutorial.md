@@ -306,7 +306,7 @@ Both labels are underlined, and named at the bottom. The tool does not guess. Fi
 ### Keep the answer
 
 - **Copy** puts the restored text in the clipboard, on this Mac only.
-- **Save** writes it in the folder `restored/` of the case, and opens that folder.
+- **Save** writes it in `~/Depersonnalisation/Sale/restored/`, and opens that folder.
 
 This text holds the real names. It never goes back to an AI.
 
@@ -500,7 +500,7 @@ Start with **Help**, at the bottom left of the window. Then look here:
 
 ## Where your files are
 
-The tool keeps everything in `~/Depersonnalisation/`, with one folder per case. To go there, open the Finder, then the menu Go, then "Go to Folder…", and paste `~/Depersonnalisation`.
+The tool keeps everything in `~/Depersonnalisation/`, with one folder for each line of the list. To go there, open the Finder, then the menu Go, then "Go to Folder…", and paste `~/Depersonnalisation`.
 
 | File | Holds real values? | Can it go to an AI? |
 | --- | --- | --- |
@@ -520,4 +520,7 @@ The tool keeps everything in `~/Depersonnalisation/`, with one folder per case. 
 
 ## To finish
 
-Put `~/Examples` in the Trash. The practice case is still in `~/Depersonnalisation/`. It has the name shown at the top left of the window. You can put that folder in the Trash too, once you are sure that it holds only the practice documents.
+- First check in the window that `Sale` stands for `~/Examples/Sale`.
+- Put `~/Examples` in the Trash.
+- The tool still keeps its copies and its table in `~/Depersonnalisation/Sale`. Put that folder in the Trash too: `Sale` will leave the list. Without its table, an answer can no longer be restored.
+- Did you try Part 11? Put `~/Depersonnalisation/practice-terminal` in the Trash too.

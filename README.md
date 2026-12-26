@@ -93,7 +93,7 @@ Keep that file outside the repository, since it holds the real values. Compare i
 
 ## Where the files go
 
-Everything goes to `~/Depersonnalisation/`, one folder per case. Documents of one folder share their labels. In the window, one line of the list is one folder of your Mac, with all its files, and the tool uses the same name. With the commands, you choose the name, such as `dossier_01`.
+Everything goes to `~/Depersonnalisation/`, with one folder for each folder of originals. Documents of one folder share their labels. In the window, one line of the list is one folder of your Mac, with all its files, and the tool uses the same name. With the commands, you choose the name, such as `dossier_01`.
 
 | File | Holds real values? | Can it go to an AI? |
 | --- | --- | --- |

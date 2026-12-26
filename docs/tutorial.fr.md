@@ -566,7 +566,9 @@ Un petit registre, `register.jsonl`, note aussi qui a approuvé chaque copie, et
 
 ## Pour finir
 
+- Vérifie d'abord dans la fenêtre que `Vente` correspond à `~/Exemples/Vente`.
 - Mets `~/Exemples` à la Corbeille.
-- Si tu avais créé un dossier pour l'exercice, mets aussi ce dossier-là à la Corbeille, dans `~/Depersonnalisation/`. Vérifie bien son nom : sans sa table, on ne peut plus restaurer une réponse.
+- L'outil garde encore ses copies et sa table dans `~/Depersonnalisation/Vente`. Mets aussi ce dossier à la Corbeille : `Vente` quittera la liste. Sans sa table, on ne peut plus restaurer une réponse.
+- As-tu essayé la partie 11 ? Mets aussi `~/Depersonnalisation/essai` à la Corbeille.
 
 Tu as maintenant fait le tour. Recommence avec un autre acte fictif, sans le tutoriel. L'endroit où tu hésites est celui à relire.
