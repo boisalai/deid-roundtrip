@@ -7,6 +7,7 @@
 - `deed_NN.txt`: a fictitious notarial deed, which always starts with "DOCUMENT FICTIF";
 - `deed_NN.annotations.json`: the strings to mask in that deed, as written, with their category;
 - `messages.annotations.json`: 25 short fictitious messages (instructions, emails, answers, tool results), with the same annotations. Some have nothing to mask, to measure precision;
+- `practice/`: the two folders of the tutorial, in French and in English. They hold what a real folder holds: a Word file with a comment, a deleted passage and a sketch, a PDF, a scanned PDF, an email and a spreadsheet. They measure nothing;
 - `exam/`: 8 fictitious texts written by someone else, under their own licence. No rule is ever adjusted to them, see `exam/README.md`.
 
 The numbers are those of the source files in Instrumentum (`acte_fictif_NN`), hence the gaps.

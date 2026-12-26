@@ -2,7 +2,7 @@
 
 De-identify a document on your own Mac, use the copy with the AI of your choice, then restore the real values in the answer.
 
-![The review screen: the real values on the left, the copy with its labels on the right](docs/images/approve.png)
+![The review screen: the real values on the left, the copy with its labels on the right](docs/images/en/approve.png)
 
 1. **Mask.** The tool replaces names, addresses, places, numbers, prices and dates with labels such as `[PERSONNE_1]`.
 2. **Approve.** You read the copy, correct it and approve it.
@@ -13,9 +13,10 @@ De-identify a document on your own Mac, use the copy with the AI of your choice,
 
 **Where to go next**
 
-- [Tutorial](docs/tutorial.md): the four steps on a fictitious deed, with pictures.
+- [Tutorial](docs/tutorial.md), also [in French](docs/tutorial.fr.md): everything the app can do, on a fictitious case, with pictures.
 - [Sanitization standard](docs/sanitization.md): what is masked, what stays readable, and what the tool does not promise.
 - [Plan](docs/plan.md): what was decided, measured and left for later.
+- [Changelog](CHANGELOG.md): what each version brings. This is version 0.2.0.
 
 ## Install
 
@@ -53,17 +54,19 @@ This is the project's own rule, not an official standard. The [full text](docs/s
 
 ## The window
 
-It has five screens. It opens no network port, and its page can neither load nor send anything. Its words are in French.
+It has five screens. It opens no network port, and its page can neither load nor send anything. It speaks French or English: choose at the bottom left. The labels stay in French, since detection was measured that way.
 
 | Screen | What it does |
 | --- | --- |
 | **Documents** | Shows each original facing its copy, and tells if they still match |
-| **À vérifier** (review) | Shows the real values and the copy side by side, to correct and approve |
-| **Donner à l'IA** (give to the AI) | Masks your question with the same labels, and copies it with the approved copies |
-| **Restaurer** (restore) | Puts the real values back in the answer you paste |
-| **Modèle local** (local model) | Lets you choose the model, with what each one found on our fictitious texts |
+| **To review** (À vérifier) | Shows the real values and the copy side by side, to correct and approve |
+| **Give to the AI** (Donner à l'IA) | Masks your question with the same labels, and copies it with the approved copies |
+| **Restore** (Restaurer) | Puts the real values back in the answer you paste |
+| **Local model** (Modèle local) | Lets you choose the model, with what each one found on our fictitious texts |
 
-You can also open it from the Terminal: `uv run --env-file .env deid window`.
+**Help**, at the bottom left, explains the screen you are on. F1 opens it too.
+
+You can also open the window from the Terminal: `uv run --env-file .env deid window`.
 
 ## The commands
 
@@ -90,7 +93,7 @@ Keep that file outside the repository, since it holds the real values. Compare i
 
 ## Where the files go
 
-Everything goes to `~/Depersonnalisation/`, one folder per case. Documents of one folder share their labels.
+Everything goes to `~/Depersonnalisation/`, one folder per case. Documents of one folder share their labels. A folder has a short name, such as `dossier_01`: under that name, the window shows where the originals are and where the tool keeps its files.
 
 | File | Holds real values? | Can it go to an AI? |
 | --- | --- | --- |
@@ -109,6 +112,20 @@ You can choose another folder for the approved copies. A place that iCloud, anot
 - **Verification** reads the copy again and blocks the output if a detected value remains.
 
 The connection to the model refuses any host other than this Mac, ignores the proxies set on it and follows no redirect.
+
+## Other local models
+
+The window lists every model that oMLX serves. To add one, download it in oMLX, then click **Refresh the list**. Five were tried on our fictitious texts, one text at a time, for 100 seconds each:
+
+| Model | Values found | Names and places | Time per text |
+| --- | --- | --- | --- |
+| **Qwen4 35B**, recommended | 155 of 155 | 77 of 77 | 2 s |
+| Qwen3.8 27B | 67 of 68 | 28 of 29 | 13 s |
+| Qwen3-VL 30B | 92 of 95 | 51 of 54 | 4 s, 2 texts failed |
+| Inkling 2 Mini | 15 of 15 | 7 of 7 | 60 s |
+| Ministral 3 14B, from Mistral | 105 of 115 | 55 of 63 | 4 s |
+
+A slow model read fewer texts, so the totals differ. The prompt was tuned with Qwen4, which favours it. The logos of the window come from [Lobe Icons](https://github.com/lobehub/lobe-icons), MIT License; they belong to their owners.
 
 ## Tests and measurements
 

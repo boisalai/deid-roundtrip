@@ -28,12 +28,12 @@ To sanitize a document is to remove what identifies people before the document l
 | `IDENTIFIANT` | Health insurance, driver's licence, passport, bank account, card, password, licence plate | No |
 | `LOT`, `INSCRIPTION`, `MINUTE` | Lot, registration number at the land register, minute of a notary | No |
 | `NEQ`, `TAXE`, `DOSSIER` | Enterprise number, tax number, court file | No |
-| `NUMERO` | Any other number of a person or a file, and what you mask by hand as "Autre" (other) | No |
+| `NUMERO` | Any other number of a person or a file, and what you mask by hand as "Other" | No |
 | `PRIX` | Amount of money | Yes |
 | `LIEU` | City, registration division, district, foreign country, street without a number | Yes |
 | `DATE` | Full date | Yes |
 
-"Only if masked by mistake" is for a word that is not a name. The model can take a common word for a person. The window then shows you what the AI would read, and asks you to confirm.
+"Only if masked by mistake" is for a word that points to nobody you must protect: a common word that the model took for a person, or a famous architect. The window then shows you what the AI would read, and asks you to confirm.
 
 ## What stays readable
 
