@@ -9,7 +9,7 @@ A local tool that de-identifies a document, then restores the real values in the
 - **No text, label table or register in the repository.** Processed documents go to `~/Depersonnalisation/`, outside git, Syncthing and iCloud. Only the approved copies can go to another folder that the person chose; the code refuses one that git, Syncthing or a cloud watches.
 - **Never commit a secret**: the server key lives in `.env`, ignored by git. Never print it.
 - **Say "de-identified", never "anonymized".** The label table makes the process reversible, so the output is still personal information (Quebec's private sector privacy Act, P-39.1, ss. 12 and 23).
-- **Quote the law word for word, never from memory.** Source: the canon in the Droit vault, `~/Workspace/Obsidian/Droit/canon/legislation/`, then LégisQuébec.
+- **Quote the law word for word, never from memory.** Source: LégisQuébec, the official text.
 - **The tool assists, the person decides**: nothing is handed over before a human has approved the copy.
 
 ## Language
