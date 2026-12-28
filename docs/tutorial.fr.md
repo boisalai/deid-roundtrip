@@ -203,7 +203,7 @@ Chaque ligne relie un original, à gauche, à sa copie, à droite. Le statut, au
 | **Sans copie** | Le document n'a pas de copie |
 | **Format non lu** | L'outil ne lit pas ce type de fichier |
 
-Les copies s'appellent `document_1`, `document_2`, et ainsi de suite. Elles ne reprennent pas le nom du fichier, car celui-ci contient souvent le nom d'un client. Les numéros peuvent différer de ceux des images.
+Les copies s'appellent `document_1`, `document_2`, et ainsi de suite. La [fin de cette partie](#de-loriginal-à-sa-copie) montre quelle copie vient de quel original.
 
 ### Le PDF numérisé
 
@@ -223,6 +223,34 @@ Cette étape est facultative. Le reste du tutoriel n'en dépend pas.
 ### Le classeur Excel
 
 `Budget.xlsx` porte le statut **Format non lu**. L'outil lit les fichiers Word (`.docx`), les PDF qui contiennent du texte et les fichiers `.txt` et `.md`. Il affiche aussi les autres fichiers, pour signaler qu'ils n'ont pas de copie.
+
+### De l'original à sa copie
+
+Chaque original que l'outil peut lire donne une seule copie, un fichier texte qui porte un numéro. Le répertoire `Vente` donne donc trois copies :
+
+```text
+~/Exemples/Vente/                ~/Depersonnalisation/Vente/
+  Acte de vente.docx               to_review/
+  Courriel du vendeur.txt            document_1.txt
+  Annexes/                           document_2.txt
+    Mandat.pdf                       document_3.txt
+    Reçu numérisé.pdf              table.json
+    Budget.xlsx
+```
+
+Si tous les documents sont masqués d'un coup, les numéros sont les suivants :
+
+| Original | Copie |
+| --- | --- |
+| `Acte de vente.docx` | `document_1.txt` |
+| `Annexes/Mandat.pdf` | `document_2.txt` |
+| `Courriel du vendeur.txt` | `document_3.txt` |
+
+- **Raison d'un numéro.** Le nom d'un fichier ou d'un sous-dossier contient souvent le nom d'un client.
+- **Ordre des numéros.** Ils suivent l'ordre dans lequel les documents sont masqués. Ils peuvent donc différer de ceux des images. Un document garde son numéro s'il est masqué de nouveau.
+- **Sous-dossiers.** L'outil les lit, mais ne les recrée pas. Toutes les copies sont au même niveau.
+- **Lien avec l'original.** L'écran **Documents** le montre. L'outil le conserve dans `table.json`.
+- **Contenu d'une copie.** Elle contient seulement du texte. Les images et la mise en page restent dans l'original.
 
 ## Partie 3. Vérifier une copie
 
@@ -343,7 +371,7 @@ Le bouton reste pâle tant qu'une case n'est pas cochée. Cliquez ensuite sur **
 
 **La lecture humaine est la dernière protection.** Aucune vérification automatique ne la remplace.
 
-Un message confirme l'approbation et nomme la prochaine copie à vérifier. Approuvez l'acte et le courriel. Laissez le mandat au statut **À vérifier** : il servira dans la partie 7.
+La copie approuvée passe du dossier `to_review/` au dossier `approved/`. Un message confirme l'approbation et nomme la prochaine copie à vérifier. Approuvez l'acte et le courriel. Laissez le mandat au statut **À vérifier** : il servira dans la partie 7.
 
 ## Partie 5. Donner à l'IA
 
@@ -480,6 +508,7 @@ Pour voir un refus, collez le chemin du dossier de ce projet, que Git suit. Cliq
 Lorsque l'endroit choisi est permis :
 
 - l'outil y crée un dossier qui porte le nom du répertoire. Si c'est le nom d'un client, donnez les copies à l'IA une par une, jamais le dossier ;
+- là aussi, les copies sont toutes au même niveau, sans les sous-dossiers des originaux ;
 - les copies déjà approuvées y sont déplacées ;
 - **la table des vraies valeurs ne change jamais de place**.
 

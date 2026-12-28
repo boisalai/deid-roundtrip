@@ -204,7 +204,7 @@ Each line links an original, on the left, to its copy, on the right. The status,
 | **No copy yet** | The document has no copy |
 | **Format not read** | The tool does not read this type of file |
 
-The copies are called `document_1`, `document_2`, and so on. They do not keep the name of the file, which often contains the name of a client. The numbers can differ from those in the pictures.
+The copies are called `document_1`, `document_2`, and so on. The [end of this part](#from-an-original-to-its-copy) shows which copy comes from which original.
 
 ### The scanned PDF
 
@@ -224,6 +224,34 @@ This step is optional. The rest of the tutorial does not depend on it.
 ### The Excel workbook
 
 `Budget.xlsx` has the status **Format not read**. The tool reads Word files (`.docx`), PDFs that contain text, and `.txt` and `.md` files. It also lists the other files, to show that they have no copy.
+
+### From an original to its copy
+
+Each original that the tool can read gives one copy, a text file with a number. The folder `Sale` therefore gives three copies:
+
+```text
+~/Examples/Sale/                 ~/Depersonnalisation/Sale/
+  Deed of sale.docx                to_review/
+  Email from the seller.txt          document_1.txt
+  Annexes/                           document_2.txt
+    Mandate.pdf                      document_3.txt
+    Scanned receipt.pdf            table.json
+    Budget.xlsx
+```
+
+If all the documents are masked at once, the numbers are the following:
+
+| Original | Copy |
+| --- | --- |
+| `Annexes/Mandate.pdf` | `document_1.txt` |
+| `Deed of sale.docx` | `document_2.txt` |
+| `Email from the seller.txt` | `document_3.txt` |
+
+- **Reason for a number.** The name of a file or of a subfolder often contains the name of a client.
+- **Order of the numbers.** They follow the order in which the documents are masked. They can therefore differ from those in the pictures. A document keeps its number if it is masked again.
+- **Subfolders.** The tool reads them, but does not create them again. All the copies are at the same level.
+- **Link with the original.** The **Documents** screen shows it. The tool keeps it in `table.json`.
+- **Content of a copy.** It contains only text. The images and the layout stay in the original.
 
 ## Part 3. Review a copy
 
@@ -344,7 +372,7 @@ The button stays pale until every box is ticked. Then click **Approve the copy**
 
 **Human review is the last protection.** No automatic check replaces it.
 
-A message confirms the approval and names the next copy to review. Approve the deed and the email. Leave the mandate with the status **To review**: it will be used in Part 7.
+The approved copy moves from the folder `to_review/` to the folder `approved/`. A message confirms the approval and names the next copy to review. Approve the deed and the email. Leave the mandate with the status **To review**: it will be used in Part 7.
 
 ## Part 5. Give to the AI
 
@@ -481,6 +509,7 @@ To see a refusal, paste the path of the folder of this project, which Git watche
 When the selected location is allowed:
 
 - the tool creates a folder there, with the name of the folder of originals. If it is the name of a client, give the copies to the AI one by one, never the folder;
+- the copies are all at the same level there too, without the subfolders of the originals;
 - the copies already approved are moved there;
 - **the table of the real values never moves**.
 
