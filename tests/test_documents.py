@@ -31,6 +31,13 @@ def dossier(tmp_path, monkeypatch) -> Folder:
     return result
 
 
+def link(path, target) -> None:
+    try:
+        path.symlink_to(target, target_is_directory=True)
+    except OSError:  # Windows asks for a special right
+        pytest.skip("no symbolic link here")
+
+
 def states(dossier: Folder) -> dict[str, str]:
     return {p.original.name: p.state for p in compare(dossier)}
 
@@ -178,6 +185,75 @@ def test_a_place_watched_since_is_refused_at_the_approval(dossier, tmp_path):
     with pytest.raises((FolderError, ReviewError), match="Git watches"):
         Review(dossier, "document_1").approve()
     assert not list(dossier.approved.iterdir()) and not dossier.register_file.exists()
+
+
+def test_the_folder_made_in_the_chosen_place_is_checked_too(dossier, tmp_path):
+    """The copies go one level lower than the place chosen: that folder can be there already."""
+    watched, place = tmp_path / "Watched", tmp_path / "Copies"
+    (watched / "inside").mkdir(parents=True)
+    (watched / ".stfolder").mkdir()
+    (place / "dossier_01" / ".git").mkdir(parents=True)
+    with pytest.raises(FolderError, match="Git watches"):
+        dossier.set_copies(place)
+    linked = tmp_path / "Linked"
+    linked.mkdir()
+    link(linked / "dossier_01", watched / "inside")
+    with pytest.raises(FolderError, match="Syncthing watches"):
+        dossier.set_copies(linked)
+    (linked / "dossier_01").unlink()
+    link(linked / "dossier_01", folder.ROOT / "dossier_02")
+    with pytest.raises(FolderError, match="belongs to another folder"):
+        dossier.set_copies(linked)
+    assert dossier.read_table().copies is None
+
+
+def test_a_folder_linked_since_is_refused_at_the_approval(dossier, tmp_path):
+    place, watched = tmp_path / "Copies", tmp_path / "Watched"
+    place.mkdir()
+    (watched / ".git").mkdir(parents=True)
+    dossier.set_copies(place)
+    dossier.mask_document(original(dossier, "Vente.txt"), names)
+    dossier.approved.rmdir()
+    link(dossier.approved, watched)
+    with pytest.raises(FolderError, match="Git watches"):
+        Review(dossier, "document_1").approve()
+    assert not list(watched.glob("*.txt")) and not dossier.register_file.exists()
+
+
+@pytest.mark.parametrize("mark", [".git", ".stfolder"])
+def test_no_real_value_is_written_where_something_watches(dossier, mark):
+    """The table holds every real value: its own place is checked before each new one."""
+    dossier.mask_document(original(dossier, "Vente.txt"), names)
+    review = Review(dossier, "document_1")
+    before = dossier.table_file.read_bytes()
+    (folder.ROOT / mark).mkdir()
+    refused = pytest.raises(FolderError, match="real values cannot be kept in")
+
+    def never(text):
+        raise AssertionError("the model must not read for nothing")
+
+    with refused:
+        dossier.mask_document(original(dossier, "Bail.md"), never)
+    with refused:
+        review.mask("NUMERO", "vend")
+    with refused:
+        review.approve()
+    with refused:
+        dossier.restore_text("[PERSONNE_1] signe.")
+    with refused:
+        Folder("dossier_02").set_source(original(dossier, "Vente.txt").parent)
+    assert dossier.table_file.read_bytes() == before and not dossier.register_file.exists()
+    assert not dossier.restored.exists() and not Folder("dossier_02").path.exists()
+    assert states(dossier)["Vente.txt"] == "review"  # what is there can still be read
+
+
+def test_a_linked_folder_of_the_tool_is_checked_where_it_leads(dossier, tmp_path):
+    watched = tmp_path / "Watched"
+    (watched / ".git").mkdir(parents=True)
+    link(dossier.to_review, watched)
+    with pytest.raises(FolderError, match="real values cannot be kept in"):
+        dossier.mask_document(original(dossier, "Vente.txt"), names)
+    assert not list(watched.glob("*.txt"))
 
 
 def test_copies_and_originals_stay_apart(dossier, tmp_path):

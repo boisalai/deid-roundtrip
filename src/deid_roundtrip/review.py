@@ -103,6 +103,7 @@ class Review:
         write_private(self.folder.table_file, table.model_dump_json(indent=2))
 
     def _mask(self, category: Category, passages: list[str]) -> list[str]:
+        self.folder.check_own_place()
         before = (self.text, [*self.masked], [*self.revealed])
         known = set(self.folder.read_table().labels)
         added: list[str] = []
@@ -166,6 +167,7 @@ class Review:
         """One line in the register, then the copy moves to the approved ones."""
         if not self.file.exists() or self.file.read_text(encoding="utf-8") != self._on_disk:
             raise ReviewError("the file changed during the review: quit and start again")
+        self.folder.check_own_place()
         if chosen := self.folder.read_table().copies:
             self.folder.check_copies(Path(chosen))  # Git or a cloud may watch it since
         directory = self.folder.approved

@@ -5,6 +5,8 @@ What each version brings. The window shows the latest one: click "Version" at th
 ## Next
 
 - The dialogs name the file they speak of, and each button says what it does.
+- Nothing new is written if a cloud, Syncthing or Git watches the folder `Depersonnalisation` itself, where the real values are. What is already there can still be read.
+- The place of the approved copies is checked down to the folder that receives them, even if it was already there or is a link.
 
 ## 0.5.0, 2026-12-25
 

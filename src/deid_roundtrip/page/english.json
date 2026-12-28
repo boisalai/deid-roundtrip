@@ -328,6 +328,7 @@
   "Ce dossier n'existe pas ou plus.": "This folder does not exist, or no longer does.",
   "Ce dossier contient plus de 1 000 fichiers. Choisissez un dossier plus précis.": "This folder holds more than 1,000 files. Choose a more precise one.",
   "Cet endroit contient des copies ou des tables. Choisissez celui de vos documents d'origine.": "This place holds copies or tables. Choose the one of your original documents.",
+  "Refusé : ce que garde l'outil, dont les vraies valeurs, serait envoyé ailleurs. iCloud, un autre nuage, Syncthing ou Git suit le dossier Depersonnalisation. Arrêtez ce suivi, puis recommencez.": "Refused: what the tool keeps, including the real values, would be sent elsewhere. iCloud, another cloud, Syncthing or Git watches the folder Depersonnalisation. Stop that, then try again.",
   "Refusé : iCloud enverrait les copies chez Apple.": "Refused: iCloud would send the copies to Apple.",
   "Refusé : ce dossier est copié dans un nuage.": "Refused: this folder is copied to a cloud.",
   "Refusé : Syncthing enverrait les copies sur un autre appareil.": "Refused: Syncthing would send the copies to another device.",

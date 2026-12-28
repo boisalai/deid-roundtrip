@@ -131,6 +131,11 @@ REFUSALS = {
         "Cet endroit contient des copies ou des tables. Choisissez celui de vos documents "
         "d'origine."
     ),
+    "real values cannot be kept in": (
+        "Refusé : ce que garde l'outil, dont les vraies valeurs, serait envoyé ailleurs. iCloud, "
+        "un autre nuage, Syncthing ou Git suit le dossier Depersonnalisation. Arrêtez ce suivi, "
+        "puis recommencez."
+    ),
     "iCloud watches": "Refusé : iCloud enverrait les copies chez Apple.",
     "a cloud watches": "Refusé : ce dossier est copié dans un nuage.",
     "Syncthing watches": "Refusé : Syncthing enverrait les copies sur un autre appareil.",
@@ -546,6 +551,7 @@ class Bridge:
         masked, checked = self._prepare(text, documents, by_hand, readable)
         if not (checked or confirmed):
             return {"refused": say("Le modèle local n'a pas encore relu cette question.")}
+        self._folder.check_own_place()
         message = compose(self._folder, masked.text, documents)
         # Without its labels in the table, the answer could not be restored.
         table = self._folder.read_table()

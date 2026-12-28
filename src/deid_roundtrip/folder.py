@@ -102,6 +102,16 @@ class Folder:
         copies = self.read_table().copies
         return Path(copies) / self.path.name if copies else self.path / "approved"
 
+    def check_own_place(self) -> None:
+        """Before a new real value is written: nothing may send this folder elsewhere, nor the
+        place where a link in it leads. What is already there can still be read."""
+        for name in ("", "to_review", "approved", "restored"):
+            if service := watcher((self.path / name).resolve()):
+                raise FolderError(
+                    f"real values cannot be kept in {self.path}: {service} would send them "
+                    "elsewhere; stop that first"
+                )
+
     def read_table(self) -> Table:
         if not self.table_file.exists():
             return Table()
@@ -123,6 +133,7 @@ class Folder:
         With `again`, the new copy replaces the one to review; an approved one stays where it is
         until the new one is approved.
         """
+        self.check_own_place()
         original = str(source.resolve())
         if not again:
             self._refuse_second_copy(original)
@@ -175,6 +186,7 @@ class Folder:
 
     def set_source(self, directory: Path) -> None:
         directory = self.check_source(directory)
+        self.check_own_place()
         with TABLE_LOCK:
             table = self.read_table()
             table.source = str(directory)
@@ -201,10 +213,14 @@ class Folder:
             raise FolderError("this place belongs to another folder")
         if not directory.is_dir():
             raise FolderError("this folder does not exist")
-        if service := watcher(directory):
+        # The copies go one level lower. That folder can be there already, watched or a link.
+        copies = (directory / self.path.name).resolve()
+        if root in (copies, *copies.parents):
+            raise FolderError("this place belongs to another folder")
+        if service := watcher(directory) or watcher(copies):
             raise FolderError(f"{service} watches this place")
         if source := self.read_table().source:
-            source, copies = Path(source).resolve(), directory / self.path.name
+            source = Path(source).resolve()
             if copies == source or source in copies.parents or copies in source.parents:
                 raise FolderError("the copies cannot be among the originals")
         return directory
@@ -244,6 +260,7 @@ class Folder:
         path = self.restored / name
         if path.exists():
             raise FolderError(f"{path} already exists: delete it, or rename your file")
+        self.check_own_place()
         labels = Labels(self.read_table().labels)
         found, left = restorable(text, labels)
         if not found:

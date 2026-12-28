@@ -483,6 +483,8 @@ Lorsque l'endroit choisi est permis :
 - les copies déjà approuvées y sont déplacées ;
 - **la table des vraies valeurs ne change jamais de place**.
 
+Le dossier `~/Depersonnalisation/` suit la même règle, car il contient les vraies valeurs. Si un nuage, Syncthing ou Git le surveille, l'outil refuse d'y écrire quoi que ce soit de nouveau.
+
 Les originaux peuvent se trouver dans un nuage. La fenêtre le signale, sans l'interdire.
 
 ## Partie 9. Choisir le modèle local

@@ -437,6 +437,14 @@ def test_search_and_new_directory(originals, tmp_path, monkeypatch):
         assert "refused" in bridge.new_directory("copies", str(tmp_path), name)
 
 
+def test_a_watched_place_of_the_tool_is_told_in_the_window(bridge, dossier, clipboard):  # noqa: F811
+    (folder.ROOT / ".git").mkdir()
+    before = dossier.table_file.read_bytes()
+    for answer in (bridge.mask("NUMERO", "vend"), bridge.give("Bonjour", [], [], [], True)):
+        assert "Refusé : ce que garde l'outil" in answer["refused"]
+    assert dossier.table_file.read_bytes() == before and not clipboard
+
+
 def test_every_refusal_of_the_engine_has_a_french_sentence():
     source = "".join(
         (PAGE.parent / f).read_text("utf-8")

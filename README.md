@@ -170,6 +170,8 @@ Sale/                            ~/Depersonnalisation/Sale/
 
 You can choose another folder for the approved copies. A place that iCloud, OneDrive, another cloud, Syncthing or Git watches is refused. There too, the copies go to one folder with the name of yours, such as `Sale/`, without its subfolders.
 
+The same goes for `~/Depersonnalisation/` itself, since it holds the real values. If one of these services watches it, the tool writes nothing new there until you stop that.
+
 ## How it works
 
 - **Rules** find numbers and fixed forms: lots, land register numbers, postal codes, phone numbers, prices, dates and so on. They need no model.

@@ -484,6 +484,8 @@ When the selected location is allowed:
 - the copies already approved are moved there;
 - **the table of the real values never moves**.
 
+The folder `~/Depersonnalisation/` follows the same rule, since it contains the real values. If a cloud, Syncthing or Git watches it, the tool refuses to write anything new there.
+
 The originals can be in a cloud. The window mentions it, but does not forbid it.
 
 ## Part 9. Select the local model
