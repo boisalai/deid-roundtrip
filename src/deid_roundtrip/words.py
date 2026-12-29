@@ -54,6 +54,16 @@ COMMON_WORDS = set(
 """.split()
 )
 
+# Words of two letters, without accents: "Le", "An" or "Do" are also last names.
+SMALL_WORDS = set(
+    """
+    ah ai an as au ca ce ci de du eh en es et eu il je la le lu ma me mi ne ni nu on or ou pu sa se
+    si su ta te tu un us va vu
+    am at be by do go he hi if in is it my no of oh ok so to up we
+    bc mb nb nl ns nt pe qc sk yt
+""".split()
+)
+
 WORD = re.compile(r"[^\W\d_]+")
 # Word cut at the end of a line by OCR: "QUA-⏎TRE", "nu-⏎méro".
 LINE_BREAK_HYPHEN = re.compile(r"-[ \t]*\r?\n[ \t]*")

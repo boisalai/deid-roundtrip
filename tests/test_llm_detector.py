@@ -218,6 +218,9 @@ def test_abbreviated_form_masked_even_if_the_llm_forgets_it():
         # Not in the list of ordinary words: in doubt, mask.
         (["Cerise Lafleur"], "Cerise Lafleur. Cerise mange une cerise.",
          "[PERSONNE_1]. [PERSONNE_1b] mange une [PERSONNE_1c]."),
+        (["Mei Li", "Minh Le"], "Mei Li et Minh Le. Li signe. M. Le aussi. Le prix est payé.",
+         "[PERSONNE_1] et [PERSONNE_2]. [PERSONNE_1b] signe. M. [PERSONNE_2b] aussi. Le prix est"
+         " payé."),
         (["Mme Anne Roy", "M. Li Wu"], "Mme Anne Roy et M. Li Wu. Mme Hall et M. Hall partent.",
          "[PERSONNE_1] et [PERSONNE_2]. Mme Hall et M. Hall partent."),
     ],

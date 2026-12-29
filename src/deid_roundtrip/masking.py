@@ -34,6 +34,7 @@ from deid_roundtrip.words import (
     LINE_BREAK_HYPHEN,
     NUMBER_WORDS,
     POSSIBLE_BREAK,
+    SMALL_WORDS,
     SPLIT_WORD,
     WORD,
     number_from_words,
@@ -69,7 +70,8 @@ TEXTUAL: set[str] = {
     "PERSONNE", "PROFESSIONNEL", "SOCIETE", "ADRESSE", "LIEU", "DATE_NAISSANCE", "NUMERO",
 }  # fmt: skip
 
-# A shorter string cannot be searched everywhere without masking just about anything.
+# A shorter string cannot be searched everywhere without masking just about anything. A name can
+# have two letters, "Li" or "Ng", under the conditions of `is_two_letter_name`.
 MIN_STRING_LENGTH = 3
 
 # Below 4 digits, a value ("lot 245", "minute 812") is masked only where the context points to
@@ -145,7 +147,8 @@ def is_part_of(short: str, whole: str) -> bool:
         initials |= {"-".join(p[:1] + "." for p in w.split("-")): w for w in reversed(left)}
         if part in left:
             left.remove(part)
-            in_full = in_full or len(part) >= MIN_STRING_LENGTH
+            long_enough = len(part) >= MIN_STRING_LENGTH
+            in_full = in_full or long_enough or (len(part) == 2 and part == whole.split()[-1])
         elif part in initials:
             left.remove(initials[part])
         else:
@@ -660,6 +663,20 @@ def is_ordinary_word(text: str, value: str, start: int) -> bool:
     return not TITLE_BEFORE.search(text, max(0, start - 12), start)
 
 
+def is_two_letter_name(text: str, value: str, m: re.Match) -> bool:
+    """Mrs. Li, not the unit "li" nor the lot L1. Mr. Le, but not "Le prix": a name that is also a
+    small word counts only after a title."""
+    if not m.group().isalpha() or not m.group()[0].isupper():
+        return False
+    return value not in SMALL_WORDS or bool(
+        TITLE_BEFORE.search(text, max(0, m.start() - 12), m.start())
+    )
+
+
+def two_letters(category: str, value: str) -> bool:
+    return category in NAMES and len(value) == 2 and value.isalpha()
+
+
 def occurrences_of(text: str, string: str, pattern: re.Pattern) -> list[re.Match]:
     """Occurrences of a name, without the ordinary words that look like it. A name given in lower
     case, or that has no other occurrence, is searched everywhere: in doubt, mask."""
@@ -842,8 +859,13 @@ def entities_from_strings(
         value = normalize(category, searched)
         found = []
         readable = category == "LIEU" and value in READABLE_PLACES
-        if len(value.replace(" ", "")) >= MIN_STRING_LENGTH and not readable:
-            for m in occurrences_of(text, searched, occurrence_pattern(category, value)):
+        pattern, occurrences = occurrence_pattern(category, value), []
+        if two_letters(category, value):
+            occurrences = [m for m in pattern.finditer(text) if is_two_letter_name(text, value, m)]
+        elif len(value.replace(" ", "")) >= MIN_STRING_LENGTH and not readable:
+            occurrences = occurrences_of(text, searched, pattern)
+        if occurrences:
+            for m in occurrences:
                 if category == "ADRESSE":
                     # The value follows the completed address: the label must restore all of it.
                     start, end = address_bounds(text, *m.span())
@@ -880,6 +902,10 @@ def verify(masked_text: str, entities: list[Entity]) -> None:
         for m in occurrence_pattern(e.category, e.value).finditer(without_labels):
             if e.category in TEXTUAL and is_ordinary_word(without_labels, e.value, m.start()):
                 continue
+            if two_letters(e.category, e.value) and not is_two_letter_name(
+                without_labels, e.value, m
+            ):
+                continue
             raise IncompleteMasking(f"a value of category {e.category} remains")
     detected = {(e.category, e.value) for e in entities}
     for category, finds in (
@@ -908,12 +934,15 @@ def remembered(text: str, labels: Labels, mistakes: Collection[str] = ()) -> lis
     wrong = {(e.category, e.value) for n, e in labels.entries.items() if n in mistakes}
     found = []
     for category, value in dict.fromkeys((e.category, e.value) for e in labels.entries.values()):
-        too_short = len(value.replace(" ", "")) < MIN_STRING_LENGTH
+        short_name = two_letters(category, value)
+        too_short = len(value.replace(" ", "")) < MIN_STRING_LENGTH and not short_name
         if (category, value) in wrong:
             continue
         if category in ("PRIX", "DATE") or too_short or not can_be_searched(category, value):
             continue
         for m in occurrence_pattern(category, value).finditer(text):
+            if short_name and not is_two_letter_name(text, value, m):
+                continue
             if category not in TEXTUAL:
                 found.append(Entity(*extend(text, *m.span()), category, value))
             elif " " in value or not m.group()[0].islower():

@@ -327,3 +327,48 @@ def test_a_table_made_before_keeps_its_labels():
     table = {"[PERSONNE_1]": LabelEntry("PERSONNE", "munoz", "Muñoz")}
     result = mask("Muñoz, puis MUNOZ.", Labels(table), nothing)
     assert result.text == "[PERSONNE_1], puis [PERSONNE_1b]."
+
+
+# --- Names of two letters -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "names", "masked"),
+    [
+        ("Mme Mei Li et M. Ng signent. Li paie, Ng aussi.", ["Mei Li", "Li", "Ng"],
+         "Mme [PERSONNE_1] et M. [PERSONNE_2] signent. [PERSONNE_1b] paie, [PERSONNE_2] aussi."),
+        # Whole words, with their capital: neither a part of a word, nor "li", nor the lot L1.
+        ("M. Li habite Lille. Le lot L1, 10 li, Wi-Fi, Ali et LIT.", ["Li"],
+         "M. [PERSONNE_1] habite Lille. Le lot L1, 10 li, Wi-Fi, Ali et LIT."),
+        # A name that is also a small word: only after a title.
+        ("M. Le vend. Le prix est payé. LE NOTAIRE, le 3.", ["Le"],
+         "M. [PERSONNE_1] vend. Le prix est payé. LE NOTAIRE, le 3."),
+        ("Mme An signe. An 2026, une fois par an.", ["An"],
+         "Mme [PERSONNE_1] signe. An 2026, une fois par an."),
+        ("Mme Mei-Li signe.", ["Li"], "Mme [PERSONNE_1] signe."),
+    ],
+)  # fmt: skip
+def test_a_name_of_two_letters(text, names, masked):
+    result = mask(text, detector=people(*names))
+    assert result.text == masked and restore(masked, result.labels) == text
+    # The folder looks for it in the next document, under the same conditions.
+    assert mask(text, Labels(result.labels.entries), nothing).text == masked
+
+
+def test_two_letters_are_enough_for_a_name_only():
+    text = "Voir Li, 12 et QC."
+    found, rejected = entities_from_strings(
+        text, [("SOCIETE", "Li"), ("ADRESSE", "12"), ("LIEU", "QC"), ("PERSONNE", "L")]
+    )
+    assert not found and len(rejected) == 4
+
+
+def test_a_small_word_given_as_a_name_is_told_to_the_reader():
+    _, rejected = entities_from_strings("Le prix est payé.", [("PERSONNE", "Le")])
+    assert rejected == [("PERSONNE", "Le")]
+
+
+def test_two_letters_masked_by_hand():
+    for passage, category in (("Li", "PERSONNE"), ("11", "NUMERO"), ("ab", "NUMERO")):
+        text = f"Voir {passage} ici."
+        assert mask_passage(text, Labels(), category, passage).text == f"Voir [{category}_1] ici."

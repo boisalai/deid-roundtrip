@@ -133,7 +133,7 @@ def shorter_forms(text: str, name: str, found: list[Entity]) -> list[str]:
     def says_who(word: str) -> bool:
         value = normalize_text(word)
         return (
-            len(value) >= MIN_STRING_LENGTH
+            (len(value) >= MIN_STRING_LENGTH or (len(value) == 2 and word == words[-1]))
             and value[0].isalpha()
             and not value.endswith(".")
             and value not in TITLES

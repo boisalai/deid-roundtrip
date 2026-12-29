@@ -11,6 +11,7 @@ What each version brings. The window shows the latest one: click "Version" at th
 - Two ways of writing that differ by an accent or a misread character, such as "Côté" and "Cote" or "2O1" and "201", have two labels: `[PERSONNE_1]` and `[PERSONNE_1b]`. Each one comes back as it was.
 - When a copy is made again, what you masked by hand in this document stays masked, even a single word in lower case or a short number.
 - When the model finds "Chantal Pépin" and forgets "Chantal" or "Pépin" alone, the tool looks for them, with their capital letter.
+- A name of two letters, such as "Li" or "Ng", is masked where it has its capital letter. One that is also a small word, such as "Le", is masked only after a title: "M. Le".
 - A link to a page is masked whole, since it can hold a name or open a file by itself. The address of a site alone, such as `www.exemple.ca`, stays readable.
 - An approved copy no longer shows **Matches** when its original has changed since, even if a newer copy was made and then deleted.
 - A line cut in the register, after a power failure for example, no longer blocks the folder.
