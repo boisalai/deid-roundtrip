@@ -1,5 +1,6 @@
 """The originals facing their copies, and the folders a person chooses. Offline."""
 
+import json
 import os
 import sys
 import unicodedata
@@ -10,6 +11,7 @@ from test_review import names
 
 from deid_roundtrip import documents, folder, locations
 from deid_roundtrip.documents import compare, files_in
+from deid_roundtrip.exchange import read_approved
 from deid_roundtrip.folder import Folder, FolderError
 from deid_roundtrip.masking import restore
 from deid_roundtrip.review import Review, ReviewError
@@ -127,6 +129,47 @@ def test_a_word_masked_by_hand_stays_readable_in_the_other_documents(dossier):
     review.mask("NUMERO", "vend")
     review.approve()
     assert "vend" in dossier.mask_document(original(dossier, "Bail.md"), names).masked.text
+
+
+def test_an_old_copy_does_not_match_a_newer_original(dossier):
+    """The original changed, a new copy was made, then deleted before its approval."""
+    approve(dossier, "Vente.txt")
+    file = original(dossier, "Vente.txt")
+    before = file.read_bytes()
+    file.write_text(TEXT + " Prix : 5 000 $.", encoding="utf-8")
+    dossier.mask_document(file, names, again=True).path.unlink()
+    assert states(dossier)["Vente.txt"] == "changed"
+    file.write_bytes(before)
+    assert states(dossier)["Vente.txt"] == "match"
+
+
+def test_an_approval_made_before_the_register_kept_the_original(dossier):
+    approve(dossier, "Vente.txt")
+    line = json.loads(dossier.register_file.read_text("utf-8"))
+    del line["original"]
+    dossier.register_file.write_text(json.dumps(line) + "\n", "utf-8")
+    assert states(dossier)["Vente.txt"] == "match"
+
+
+@pytest.mark.parametrize(
+    "cut", [b'{"document": "document_1", "appr', b'{"by": "Zo\xc3', b"12\n", b"{}\n"]
+)
+def test_a_damaged_line_of_the_register_does_not_block_the_folder(dossier, cut):
+    first = approve(dossier, "Vente.txt")
+    with dossier.register_file.open("ab") as stream:
+        stream.write(cut)
+    assert states(dossier)["Vente.txt"] == "match" and read_approved(dossier, first)
+    second = approve(dossier, "Bail.md")  # its line does not land on the damaged one
+    assert states(dossier)["Bail.md"] == "match" and read_approved(dossier, second)
+    assert cut.strip() in dossier.register_file.read_bytes()  # nothing is erased
+
+
+def test_an_approval_whose_line_is_damaged_is_not_an_approval(dossier):
+    name = approve(dossier, "Vente.txt")
+    dossier.register_file.write_bytes(dossier.register_file.read_bytes()[:-20])
+    assert states(dossier)["Vente.txt"] == "altered"
+    with pytest.raises(FolderError, match="not approved"):
+        read_approved(dossier, name)
 
 
 def test_an_original_that_moved_keeps_its_number(dossier, tmp_path):

@@ -106,12 +106,17 @@ def compare(folder: Folder) -> list[Pair]:
             return Pair("unreadable", path)
         if copy is None:
             return Pair("none", path, name)
-        waiting, mark = copy.parent == folder.to_review, table.fingerprints.get(name)
+        waiting, approval = copy.parent == folder.to_review, register.get(name, {})
+        # The table follows the last masking, even if its copy was deleted: an approved copy answers
+        # for the original it was made from.
+        mark = table.fingerprints.get(name)
+        if mark and not waiting:
+            mark = approval.get("original") or mark
         if mark and mark != fingerprint(path):
             state = "changed"
         elif waiting:
             state = "review"
-        elif register.get(name, {}).get("sha256") != fingerprint(copy):
+        elif approval.get("sha256") != fingerprint(copy):
             state = "altered"
         else:
             state = "match" if mark else "untracked"

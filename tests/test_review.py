@@ -216,7 +216,7 @@ def test_count_changes_nothing(dossier):
 # --- Approval -----------------------------------------------------------------------------
 
 
-def test_approve_moves_the_copy_and_adds_one_line(dossier, monkeypatch, capsys):
+def test_approve_moves_the_copy_and_adds_one_line(dossier, tmp_path, monkeypatch, capsys):
     type_commands(
         monkeypatch, "mask PERSONNE Anne DUBOIS", "reveal LIEU_1", "show", "", "help", "approve"
     )
@@ -230,6 +230,7 @@ def test_approve_moves_the_copy_and_adds_one_line(dossier, monkeypatch, capsys):
     assert line.pop("approved_at") and line.pop("by")
     assert line == {
         "document": "document_1",
+        "original": hashlib.sha256((tmp_path / "Vente Rousseau.txt").read_bytes()).hexdigest(),
         "masked": ["[PERSONNE_2]"],
         "revealed": ["[LIEU_1]"],
         "sha256": hashlib.sha256(approved.read_bytes()).hexdigest(),

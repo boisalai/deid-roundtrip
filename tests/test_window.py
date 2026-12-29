@@ -1,6 +1,7 @@
 """What the window shows and does, without opening it. Offline: the rules and a list of names."""
 
 import re
+import shutil
 import unicodedata
 from pathlib import Path
 from typing import get_args
@@ -351,6 +352,33 @@ def test_a_refused_directory_changes_nothing(originals, tmp_path):
     assert "NUMERO_1" not in Folder("Originaux").read_table().labels
 
 
+def test_a_damaged_folder_does_not_hold_the_person_back(tmp_path):
+    good, bad = directories(tmp_path, "Bon", "Mauvais")
+    bridge = Bridge()
+    bridge.choose("source", bad, True)
+    bridge.choose("source", good, True)
+    Folder("Mauvais").table_file.write_text('{"labels": ', "utf-8")
+
+    view = bridge.documents("Mauvais")
+    assert "abîmée" in view["problem"] and view["folder"] == "Mauvais"
+    assert (view["pairs"], view["approved"]) == ([], [])
+    view = bridge.documents("Bon")  # and back
+    assert view["problem"] is None and [p["name"] for p in view["pairs"]] == ["Acte.txt"]
+    assert bridge.browse("source")["verdict"]  # the chooser of another folder still opens
+
+    Folder("Bon").table_file.unlink()  # only the damaged one is left when the window opens
+    view = Bridge().documents()
+    assert "abîmée" in view["problem"] and set(listed_in(view).values()) == {"Mauvais"}
+
+
+def test_a_folder_copied_in_the_finder_does_not_stop_the_window(dossier):  # noqa: F811
+    shutil.copytree(dossier.path, folder.ROOT / "dossier_01 copie")
+    (folder.ROOT / "a.b").mkdir()
+    (folder.ROOT / "a.b/table.json").write_text("{}", "utf-8")
+    view = Bridge().documents()
+    assert set(listed_in(view).values()) == {"dossier_01"} and view["problem"] is None
+
+
 # --- Choosing a folder --------------------------------------------------------------------
 
 
@@ -585,6 +613,12 @@ def test_every_dialog_can_be_answered():
     asking = {name for name, body in dialogs if 'value="yes"' in body and "<form" not in body}
     assert asking == {"leave", "unmask"}
     assert all(re.search(rf'\$\$\("[^"]*#{name} button', page) for name in asking)
+
+
+def test_undo_leaves_the_dialogs_alone():
+    """⌘Z in the search field of a dialog must not take back a correction behind it."""
+    (line,) = re.findall(r'^.*e\.key === "z".*$', read_page(), re.MULTILINE)
+    assert '!$("dialog[open]")' in line and '!e.target.matches("#words")' in line
 
 
 def test_the_page_calls_only_what_exists():

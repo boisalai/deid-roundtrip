@@ -170,14 +170,16 @@ class Review:
         if not self.file.exists() or self.file.read_text(encoding="utf-8") != self._on_disk:
             raise ReviewError("the file changed during the review: quit and start again")
         self.folder.check_own_place()
-        if chosen := self.folder.read_table().copies:
-            self.folder.check_copies(Path(chosen))  # Git or a cloud may watch it since
+        table = self.folder.read_table()
+        if table.copies:
+            self.folder.check_copies(Path(table.copies))  # Git or a cloud may watch it since
         directory = self.folder.approved
         directory.mkdir(mode=0o700, exist_ok=True)
         line = {
             "document": self.document,
             "approved_at": datetime.now().astimezone().isoformat(timespec="seconds"),
             "by": getpass.getuser(),
+            "original": table.fingerprints.get(self.document),  # SHA-256, when it was masked
             "masked": self.masked,
             "revealed": self.revealed,
             "sha256": hashlib.sha256(self.text.encode()).hexdigest(),  # of the approved copy

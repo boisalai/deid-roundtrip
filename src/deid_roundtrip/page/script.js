@@ -375,7 +375,7 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape") close();
   if (e.key === "F1" || (e.key === "?" && e.metaKey)) { e.preventDefault(); help(); }
   if (e.key === "Enter" && e.target.matches("#sheets .label")) showLabel(e.target);
-  if (e.key === "z" && (e.metaKey || e.ctrlKey) && !e.target.matches("#words") && !$("#undo").disabled && screen() === "review") { e.preventDefault(); $("#undo").click(); }
+  if (e.key === "z" && (e.metaKey || e.ctrlKey) && !e.target.matches("#words") && !$("dialog[open]") && !$("#undo").disabled && screen() === "review") { e.preventDefault(); $("#undo").click(); }
 });
 document.addEventListener("contextmenu", e => e.preventDefault()); // no "search the web" for a name
 $(".desk").onscroll = () => { $("#menu").hidden = true; };

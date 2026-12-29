@@ -14,6 +14,7 @@ import unicodedata
 from collections import Counter
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from dataclasses import asdict
 from functools import wraps
 from itertools import chain, count
@@ -260,17 +261,12 @@ class Bridge:
             chosen = Folder(folder)
             self._leave()
             self._folder = chosen
-        table = self._folder.read_table()
-        source, copies = listed(self._folder), self._folder.approved
-        view = self._view() | {
-            "source": None,
-            "copies": {"shown": shown(copies), "usual": not table.copies},
-            "pairs": [],
-            "problem": None,
-        }
-        if source:
-            view["source"] = {"shown": shown(source), "exists": source.is_dir()}
+        view = self._view() | {"source": None, "copies": None, "pairs": [], "problem": None}
         try:
+            table = self._folder.read_table()
+            view["copies"] = {"shown": shown(self._folder.approved), "usual": not table.copies}
+            if source := listed(self._folder):
+                view["source"] = {"shown": shown(source), "exists": source.is_dir()}
             view["pairs"] = [self._pair(p, source) for p in compare(self._folder)]
         except FolderError as error:
             view["problem"] = sentence(error)
@@ -676,10 +672,17 @@ class Bridge:
 
     @staticmethod
     def _names() -> list[str]:
-        return sorted(p.parent.name for p in disk.ROOT.glob("*/table.json"))
+        """The folders of the tool. The Finder can leave others beside: "dossier_01 copie"."""
+        names = (p.parent.name for p in disk.ROOT.glob("*/table.json"))
+        return sorted(name for name in names if disk.FOLDER_NAME.fullmatch(name))
 
-    def _tables(self) -> list[disk.Table]:
-        return [Folder(name).read_table() for name in self._names()]
+    def _tables(self) -> list[Table]:
+        """Without the damaged ones: told when their folder is opened."""
+        tables = []
+        for name in self._names():
+            with suppress(FolderError):
+                tables.append(Folder(name).read_table())
+        return tables
 
     def _entries(self) -> list[tuple[Folder, Path | None]]:
         """What the list shows: one line for one directory of originals. The commands can make two
@@ -726,8 +729,9 @@ class Bridge:
         """All that the page shows."""
         try:
             current, whole = self._folder.read_table(), listed(self._folder)
+            approved = documents_in(self._folder.approved)
         except FolderError:  # told by the screen Documents
-            current, whole = Table(), None
+            current, whole, approved = Table(), None, []
         origin, entries = current.place(), self._entries()
         called = short_names([place for _, place in entries if place])
         folders = [(called.get(place, f.path.name), f.path.name) for f, place in entries]
@@ -742,7 +746,7 @@ class Bridge:
             "beside": str(origin.parent) if origin else "",  # where to look for another one
             "holds": "" if whole else some(names),  # the only ones shown
             "waiting": self._waiting(),
-            "approved": documents_in(self._folder.approved),
+            "approved": approved,
             "document": None,
         }
         if not self._review:

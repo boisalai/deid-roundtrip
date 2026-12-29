@@ -44,6 +44,7 @@ from deid_roundtrip.word import NotWord, read_word
 from deid_roundtrip.words import plain_characters, plain_markdown
 
 ROOT = Path.home() / "Depersonnalisation"
+FOLDER_NAME = re.compile(r"[\w-]+")
 TEXT_FILES = {".txt", ".md"}
 READERS = {".docx": read_word, ".pdf": read_pdf}
 
@@ -99,7 +100,7 @@ class Restored:
 
 class Folder:
     def __init__(self, name: str) -> None:
-        if not re.fullmatch(r"[\w-]+", name):
+        if not FOLDER_NAME.fullmatch(name):
             raise FolderError("a folder name holds only letters, digits, hyphens and underscores")
         self.path = ROOT / name
         self.table_file = self.path / "table.json"
@@ -168,11 +169,17 @@ class Folder:
         return Copy(path, masked, left_out)
 
     def approvals(self) -> list[dict]:
-        """The lines of the register, as `Review.approve` wrote them."""
+        """The lines of the register, as `Review.approve` wrote them. A damaged one is no approval:
+        it is left aside, and its copy is then to be made again."""
         if not self.register_file.exists():
             return []
-        lines = self.register_file.read_text(encoding="utf-8").splitlines()
-        return [json.loads(line) for line in lines if line]
+        found = []
+        for line in self.register_file.read_bytes().splitlines():
+            with suppress(ValueError):  # not JSON, or not UTF-8
+                approval = json.loads(line)
+                if isinstance(approval, dict) and {"document", "sha256"} <= approval.keys():
+                    found.append(approval)
+        return found
 
     def masked_by_hand(self, document: str) -> list[str]:
         """The labels a person put in this document, over all its approvals, but not the values
@@ -350,9 +357,11 @@ def same_name(path: str) -> str:
 
 
 def append_private(file: Path, line: str) -> None:
+    """One more line, never glued to a last one that was cut."""
+    cut = file.exists() and file.read_bytes()[-1:] not in (b"", b"\n")
     descriptor = os.open(file, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
     with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
-        stream.write(line + "\n")
+        stream.write("\n" * cut + line + "\n")
 
 
 def write_private(file: Path, content: str) -> None:
