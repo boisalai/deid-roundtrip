@@ -20,6 +20,7 @@ from deid_roundtrip.masking import (
     mask_passage,
     reveal,
 )
+from deid_roundtrip.words import composed
 
 # The other categories identify someone directly: they are never shown.
 REVEALABLE = {"PRIX", "LIEU", "DATE"}
@@ -52,7 +53,8 @@ class Review:
         self.folder = folder
         self.document = document
         self.file = folder.to_review / f"{document}.txt"
-        self.text = self._on_disk = self.file.read_text(encoding="utf-8")
+        self._on_disk = self.file.read_text(encoding="utf-8")
+        self.text = composed(self._on_disk)
         self.masked: list[str] = []  # labels put by hand
         self.revealed: list[str] = []  # labels whose value is shown
         # The state before each correction, and the labels that correction added to the table.

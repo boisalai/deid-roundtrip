@@ -7,7 +7,7 @@ masked, and the province, the cadastre or a statute, which stay readable. Only t
 
 import re
 
-from deid_roundtrip.words import any_word
+from deid_roundtrip.words import CAPITALS, any_word
 
 Find = tuple[int, int, str]
 
@@ -30,7 +30,7 @@ QUEBEC_CITY = re.compile(
 
 
 # "rue des Goélands", "chemin du Rang-Trois": the type of street, then a capitalized name.
-_CAPITALIZED = r"(?-i:[A-ZÀ-Ý])[^\W\d_]*(?:['’-]\s*[^\W\d_]+)*"
+_CAPITALIZED = rf"(?-i:[{CAPITALS}])[^\W\d_]*(?:['’-]\s*[^\W\d_]+)*"
 STREET = re.compile(
     r"\b(?:rue|avenue|boulevard|chemin|route|rang|mont[ée]e|ruelle|all[ée]e)\s+"
     rf"(?:(?:de\s+la|de\s+l['’]|du|des|de|d['’]|la|le|l['’])\s*)?{_CAPITALIZED}"

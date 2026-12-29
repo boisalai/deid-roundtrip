@@ -27,6 +27,8 @@ from deid_roundtrip.identifiers import find_announced, find_identifiers
 from deid_roundtrip.places import QUEBEC, READABLE_PLACES, find_quebec_city, find_streets
 from deid_roundtrip.prices_dates import find_dates, find_prices
 from deid_roundtrip.words import (
+    ACCENTS,
+    CAPITALS,
     COMMON_WORDS,
     CONNECTORS,
     LINE_BREAK_HYPHEN,
@@ -514,10 +516,9 @@ def classify(text: str, start: int, end: int) -> Category | None:
 
 # A base letter stands for all its accented forms, which OCR often loses, and for the characters
 # OCR confuses with it ("61O" for "610", "Ia" for "la").
-VARIANTS = {
-    "a": "aàâä", "c": "cç", "e": "eéèêë", "i": "iîïl1", "l": "l1i", "1": "1li",
-    "o": "oôö0", "0": "0o", "u": "uùûü", "y": "yÿ",
-}  # fmt: skip
+VARIANTS = {c: c + accented for c, accented in ACCENTS.items()}
+for _c, _confused in {"i": "l1", "l": "1i", "1": "1li", "o": "0", "0": "0o"}.items():
+    VARIANTS[_c] = VARIANTS.get(_c, "") + _confused
 # The apartment or office is part of the address, whether it follows ("300, rue X,
 # appartement 12") or precedes it ("l'appartement 804 du 455, rue X").
 _UNIT = r"(?:app(?:ar-?\s*tement)?\.?|apt\.?|bureau|local|suite|apartment|unit)\s+[\w-]+"
@@ -568,6 +569,9 @@ def address_bounds(text: str, start: int, end: int) -> tuple[int, int]:
     return start, end
 
 
+SHARP_S = re.escape(f"[{VARIANTS['s']}]{POSSIBLE_BREAK}[{VARIANTS['s']}]")
+
+
 def text_pattern(value: str) -> re.Pattern:
     """Any spelling of a normalized value: case, accents, apostrophes, OCR line breaks."""
     words = []
@@ -584,7 +588,8 @@ def text_pattern(value: str) -> re.Pattern:
                 pieces.append(re.escape(c))
             if c.isalpha() and i + 1 < len(word) and word[i + 1].isalpha():
                 pieces.append(POSSIBLE_BREAK)
-        words.append("".join(pieces))
+        # "Strauß" reads "strauss" once normalized.
+        words.append(re.sub(SHARP_S, lambda m: f"(?:{m.group()}|[ßẞ])", "".join(pieces)))
     # A digit glued to a letter is the mark of a note ("Lévis.1Jean", "OUELLET2"): it does not
     # hide the name, nor does the "_" of a file name ("Vente_ROUSSEAU_Gilles.pdf"). Two letters or
     # two digits that touch belong to the same word.
@@ -597,7 +602,7 @@ def text_pattern(value: str) -> re.Pattern:
 # What follows a hyphen that the LLM took for the end of the name: "TREMBLAY-" or "TREMBLAY" for
 # "TREMBLAY-⏎AUCLAIR". On the same line, only a capital goes on with the name: "Pins-Gris",
 # "Sainte-Anne-de-Beaupré", but not "ouellet-2026.docx".
-_CAPITALIZED = r"[A-ZÀ-ÖØ-Þ][^\W_]*"
+_CAPITALIZED = rf"[{CAPITALS}][^\W_]*"
 _LINK = r"-(?:(?:de|du|des|la|le|les|sur|sous|en|et|aux?)-)*(?:[dl]['’])?"
 REST_OF_WORD = re.compile(
     r"(?:(?<=-)\s*|-[ \t]*\r?\n\s*)[\w'’]+(?:-[\w'’]+)*" + rf"|(?:{_LINK}{_CAPITALIZED})+"

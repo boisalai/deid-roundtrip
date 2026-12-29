@@ -215,3 +215,32 @@ def test_a_known_value_that_overlaps_in_part_leaves_nothing_readable():
     known = mask("ROUSSEAU ET FILS INC.", detector=finds(("SOCIETE", "ROUSSEAU ET FILS INC.")))
     result = mask("Gilles ROUSSEAU ET FILS INC.", known.labels, people("Gilles ROUSSEAU"))
     assert result.text == "[SOCIETE_2]"
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["García", "MUÑOZ", "João", "Dvořák", "Strauß", "Ángel", "Nguyễn", "Şahin", "Œuvray", "Søren"],
+)
+def test_a_name_with_any_accent_is_masked(name):
+    """By the model, by hand, then in the next document of the folder; it comes back as it was."""
+    text = f"Mme {name} signe, puis {name.upper()} paie."
+    found, rejected = entities_from_strings(text, [("PERSONNE", name)])
+    assert len(found) == 2 and not rejected
+    by_hand = mask_passage(text, Labels(), "PERSONNE", name)
+    assert by_hand.text == "Mme [PERSONNE_1] signe, puis [PERSONNE_1] paie."
+    alone = f"Mme {name} signe."
+    again = mask(alone, Labels(by_hand.labels.entries), lambda _: [])
+    assert again.text == "Mme [PERSONNE_1] signe." and restore(again.text, again.labels) == alone
+
+
+def test_an_accent_that_the_model_or_the_text_lost():
+    for given, text in (("Garcia", "Mme García signe."), ("Strauss", "Mme Strauß signe.")):
+        assert len(entities_from_strings(text, [("PERSONNE", given)])[0]) == 1
+        other = text.replace(text.split()[1], given)
+        assert len(entities_from_strings(other, [("PERSONNE", text.split()[1])])[0]) == 1
+
+
+def test_a_compound_name_goes_on_with_any_capital():
+    text = "Mme Novák-Šimková signe."
+    found, _ = entities_from_strings(text, [("PERSONNE", "Novák")])
+    assert [text[e.start : e.end] for e in found] == ["Novák-Šimková"]

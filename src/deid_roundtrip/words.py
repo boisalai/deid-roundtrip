@@ -72,8 +72,14 @@ PLAIN_CHARACTERS = str.maketrans(
 )
 
 
+def composed(text: str) -> str:
+    """ "é" as one character. macOS and some programs write it as two, "e" and an accent, which
+    no rule expects."""
+    return unicodedata.normalize("NFC", text)
+
+
 def plain_characters(text: str) -> str:
-    return text.translate(PLAIN_CHARACTERS)
+    return composed(text.translate(PLAIN_CHARACTERS))
 
 
 # Signs of Markdown that stand between a value and the word that announces it: "le lot
@@ -108,6 +114,15 @@ def plain_markdown(text: str) -> str:
 def strip_accents(word: str) -> str:
     decomposed = unicodedata.normalize("NFD", word)
     return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
+
+
+# Every accented letter of the Latin alphabets, for names from anywhere: "García", "Dvořák".
+_ACCENTED = [chr(c) for c in (*range(0xC0, 0x250), *range(0x1E00, 0x1F00)) if chr(c).isalpha()]
+ACCENTS: dict[str, str] = {}  # "n" -> "ÑñŃń…"
+for _letter in _ACCENTED:
+    if len(_base := strip_accents(_letter)) == 1 and _base.isascii():
+        ACCENTS[_base] = ACCENTS.get(_base, "") + _letter
+CAPITALS = "A-Z" + "".join(c for c in _ACCENTED if c.isupper())
 
 
 def any_word(words, accents: dict[str, str] | None = None) -> str:

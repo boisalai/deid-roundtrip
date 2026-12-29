@@ -1,5 +1,7 @@
 """Plain text, before the rules read it: characters and Markdown signs that hide a value."""
 
+import unicodedata
+
 import pytest
 
 from deid_roundtrip.folder import read_document
@@ -77,3 +79,13 @@ def test_only_markdown_files_lose_these_signs(tmp_path):
     for name, expected in {"a.md": "le lot 4 377 219", "a.txt": "le lot **4 377 219**"}.items():
         (tmp_path / name).write_text("le lot **4 377 219**", encoding="utf-8")
         assert read_document(tmp_path / name) == (expected, {})
+
+
+def test_accents_written_as_two_characters(tmp_path):
+    """macOS and some programs write "é" as "e" and an accent: the rules did not know it."""
+    text = "Mme Côté, née le 14 février 1980, vend le 3 décembre 2026 à Lévis."
+    file = tmp_path / "Lettre.txt"
+    file.write_text(unicodedata.normalize("NFD", text), encoding="utf-8")
+    read, _ = read_document(file)
+    assert read == text
+    assert [e.category for e in detect(read)] == ["DATE_NAISSANCE", "DATE"]

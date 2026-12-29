@@ -72,6 +72,7 @@ from deid_roundtrip.system import (
     to_clipboard,
 )
 from deid_roundtrip.word import LIST_NUMBERS
+from deid_roundtrip.words import composed
 
 PAGE = Path(__file__).with_name("page")
 TITLE = "Dépersonnaliser"
@@ -535,7 +536,7 @@ class Bridge:
 
     def read_question(self, text: str) -> dict:
         """Long: the local model looks for the names that the rules cannot know."""
-        self._wanted = text
+        text = self._wanted = composed(text)
 
         def read() -> None:
             if text == self._wanted:  # otherwise the person typed further: a newer one waits
@@ -562,6 +563,7 @@ class Bridge:
         return {"words": len(message.split())}
 
     def _prepare(self, text: str, documents: list, by_hand: list, readable: list):
+        text = composed(text)
         read = self._question and self._question[0] == text
         found = self._question[1].entities if read else detect(text)
         by_hand, readable = ([tuple(pair) for pair in pairs] for pairs in (by_hand, readable))

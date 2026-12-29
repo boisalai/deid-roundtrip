@@ -1,6 +1,7 @@
 """What the window shows and does, without opening it. Offline: the rules and a list of names."""
 
 import re
+import unicodedata
 from pathlib import Path
 from typing import get_args
 
@@ -435,6 +436,18 @@ def test_search_and_new_directory(originals, tmp_path, monkeypatch):
     assert view["path"] == str(tmp_path / "Copies") and "dossier_01" in view["verdict"]["text"]
     for name in ("", "../x", ".cache"):
         assert "refused" in bridge.new_directory("copies", str(tmp_path), name)
+
+
+def test_accents_written_as_two_characters_in_a_question_or_a_copy(dossier):  # noqa: F811
+    file = dossier.to_review / "document_1.txt"
+    text = file.read_text("utf-8") + "\nMme Bélanger signe."
+    file.write_text(unicodedata.normalize("NFD", text), encoding="utf-8")
+    bridge = Bridge()
+    bridge.open("document_1")
+    assert bridge.mask("PERSONNE", "Bélanger")["changed"]
+    question = unicodedata.normalize("NFD", "Que devait Mme Bélanger le 3 décembre 2026 ?")
+    shown = bridge.question(question, [], [], [])["text"]
+    assert "langer" not in shown and "2026" not in shown
 
 
 def test_a_watched_place_of_the_tool_is_told_in_the_window(bridge, dossier, clipboard):  # noqa: F811
