@@ -38,7 +38,7 @@ The application keeps a **label table** on the computer, which links each label 
 **De-identified is not anonymized.** In Quebec, the [private sector privacy Act](https://www.legisquebec.gouv.qc.ca/fr/document/lc/p-39.1) tells the two apart. The quotes are in French, word for word:
 
 - information is « dépersonnalisé lorsque ce renseignement ne permet plus d'identifier directement la personne concernée » (section 12): it no longer identifies the person directly;
-- it is anonymized only if it no longer makes it possible, « de façon irréversible, d'identifier directement ou indirectement cette personne » (section 23): nobody can go back, even indirectly.
+- it is anonymized only « lorsqu'il est, en tout temps, raisonnable de prévoir dans les circonstances qu'il ne permet plus, de façon irréversible, d'identifier directement ou indirectement cette personne » (section 23): as far as one can reasonably foresee, nobody can go back, even indirectly.
 
 The application de-identifies. The table makes it possible to go back, and the context can still point to someone. A de-identified copy therefore always calls for care. The [sanitization standard](sanitization.md) gives more details.
 

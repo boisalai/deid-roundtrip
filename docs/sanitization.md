@@ -77,7 +77,7 @@ A notary has one more duty, in section 14.1 of the *Loi sur le notariat* (RLRQ, 
 
 This page is a support for thinking, not a legal opinion. Whether a copy meets the law, and whether you may give it to a given AI, is for a jurist to say. This prototype is for fictitious data only.
 
-Sources, on LégisQuébec: [P-39.1](https://www.legisquebec.gouv.qc.ca/fr/document/lc/p-39.1), consulted on 2026-12-19 for section 12 and on 2026-12-01 for sections 2 and 23; [N-3](https://www.legisquebec.gouv.qc.ca/fr/document/lc/n-3), consulted on 2026-12-19.
+Sources, on LégisQuébec: [P-39.1](https://www.legisquebec.gouv.qc.ca/fr/document/lc/p-39.1), sections 2, 12 and 23, and [N-3](https://www.legisquebec.gouv.qc.ca/fr/document/lc/n-3), section 14.1. Every quote was compared with the official text on 2026-12-29.
 
 ## What was measured
 

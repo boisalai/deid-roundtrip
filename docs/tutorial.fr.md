@@ -38,7 +38,7 @@ L'application conserve sur l'ordinateur une **table des étiquettes**, qui relie
 **Dépersonnaliser n'est pas anonymiser.** Au Québec, la [Loi sur la protection des renseignements personnels dans le secteur privé](https://www.legisquebec.gouv.qc.ca/fr/document/lc/p-39.1) distingue les deux :
 
 - un renseignement est « dépersonnalisé lorsque ce renseignement ne permet plus d'identifier directement la personne concernée » (article 12) ;
-- il est anonymisé seulement s'il ne permet plus, « de façon irréversible, d'identifier directement ou indirectement cette personne » (article 23).
+- il est anonymisé seulement « lorsqu'il est, en tout temps, raisonnable de prévoir dans les circonstances qu'il ne permet plus, de façon irréversible, d'identifier directement ou indirectement cette personne » (article 23).
 
 L'application dépersonnalise. La table permet de revenir en arrière, et le contexte peut encore faire reconnaître quelqu'un. Une copie dépersonnalisée demande donc toujours de la prudence. La [norme d'assainissement](sanitization.md), en anglais, donne plus de détails.
 
