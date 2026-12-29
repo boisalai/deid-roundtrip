@@ -661,6 +661,7 @@ Consultez d'abord l'**Aide**, en bas à gauche de la fenêtre, puis ce tableau.
 | --- | --- |
 | Le modèle local ne répond pas | Ouvrir oMLX ou Ollama. Dans **Modèle local**, cliquer sur **Actualiser la liste** |
 | Un texte est trop long pour la mémoire du modèle | Augmenter la longueur du contexte dans Ollama, puis recommencer |
+| L'outil dit qu'il n'y a pas assez de mémoire libre | Fermer d'autres applications, surtout un autre modèle en marche, ou choisir un modèle plus petit |
 | La clé du serveur manque ou a changé | Vérifier le fichier `.env` du projet, puis rouvrir l'outil |
 | Un nom est encore lisible dans la copie | Le sélectionner, puis choisir son type |
 | La fenêtre refuse de masquer les mots sélectionnés | Une partie est déjà masquée, ou un mot est coupé. Sélectionner seulement le reste, en mots entiers |

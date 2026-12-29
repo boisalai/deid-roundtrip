@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import get_args
 
 import pytest
-from pydantic_ai.exceptions import UnexpectedModelBehavior
+from pydantic_ai.exceptions import ModelHTTPError, UnexpectedModelBehavior
 from pydantic_ai.models.test import TestModel
 from test_review import DEED, dossier, names  # noqa: F401 (dossier is a fixture)
 from test_word import word  # noqa: F401 (fixture)
@@ -645,3 +645,22 @@ def test_unusual_characters_in_a_pasted_question(dossier, clipboard, pasted, lab
     assert bridge.question(question, [], [], [])["text"] == expected
     bridge.give(question, [], [], [], True)
     assert f"[{label}_1] ?" in clipboard[0]
+
+
+@pytest.mark.parametrize(
+    ("status", "message", "expected"),
+    [
+        (507, "Model 'x' (34.44GB) does not fit", "Il n'y a pas assez de mémoire libre"),  # oMLX
+        (500, "model requires more system memory (34 GiB) than is available (17 GiB)",
+         "Il n'y a pas assez de mémoire libre"),  # Ollama
+        (500, "internal error", "Le modèle local n'a pas répondu"),
+    ],
+)  # fmt: skip
+def test_the_window_says_when_the_memory_is_full(dossier, monkeypatch, status, message, expected):  # noqa: F811
+    def fails(*args):
+        raise ModelHTTPError(status_code=status, model_name="x", body={"message": message})
+
+    bridge = Bridge("dossier_01")
+    monkeypatch.setattr(bridge, "_mask", fails)
+    refused = bridge.mask_file("dossier_01", "acte.txt")["refused"]
+    assert refused.startswith(expected) and "GB" not in refused

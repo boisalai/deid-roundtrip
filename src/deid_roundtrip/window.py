@@ -42,7 +42,14 @@ from deid_roundtrip.folder import (
 )
 from deid_roundtrip.language import ENGLISH, say
 from deid_roundtrip.llm_detector import LLMDetection, create_masking_agent, detect_with_llm
-from deid_roundtrip.local_model import ServerError, TextTooLong, build_model, list_models
+from deid_roundtrip.local_model import (
+    NotEnoughMemory,
+    ServerError,
+    TextTooLong,
+    build_model,
+    lacks_memory,
+    list_models,
+)
 from deid_roundtrip.masking import (
     LABEL,
     LABEL_TO_RESTORE,
@@ -155,6 +162,10 @@ REFUSALS = {
     "this place already holds copies": "Refusé : cet endroit contient déjà des copies du même nom.",
 }
 MODEL_TROUBLES = {
+    NotEnoughMemory: (
+        "Il n'y a pas assez de mémoire libre pour ce modèle. Fermez d'autres applications, ou "
+        "choisissez un modèle plus petit, puis recommencez."
+    ),
     TextTooLong: (
         "Ce texte est trop long pour la mémoire du modèle. Dans Ollama, augmentez la longueur du "
         "contexte, puis recommencez."
@@ -213,7 +224,8 @@ KINDS = {".docx": "Word", ".pdf": "PDF", ".txt": "texte", ".md": "texte"}
 
 def sentence(error: BaseException) -> str:
     if isinstance(error, AgentRunError):  # its message may quote the document
-        kinds = (french for kind, french in MODEL_TROUBLES.items() if isinstance(error, kind))
+        kind = NotEnoughMemory if lacks_memory(error) else type(error)
+        kinds = (french for known, french in MODEL_TROUBLES.items() if issubclass(kind, known))
         return say(
             next(kinds, "Le modèle local n'a pas répondu. Ouvrez oMLX ou Ollama, puis recommencez.")
         )

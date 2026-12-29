@@ -5,7 +5,7 @@ import os
 
 import pytest
 from conftest import private
-from pydantic_ai.exceptions import ModelConnectionError
+from pydantic_ai.exceptions import ModelConnectionError, ModelHTTPError
 from pydantic_ai.models.test import TestModel
 
 from deid_roundtrip import cli, documents, folder
@@ -97,6 +97,15 @@ def test_nothing_is_written_when_the_model_fails(deed, monkeypatch):
         cli.main(["mask", str(deed), "--folder", "dossier_01"])
     assert "Nothing was written" in str(stop.value) and "ROUSSEAU" not in str(stop.value)
     assert not folder.ROOT.exists()
+
+
+def test_the_command_says_when_the_memory_is_full(deed, monkeypatch):
+    def fails(text, agent):
+        raise ModelHTTPError(status_code=507, model_name="x", body={"message": "does not fit"})
+
+    monkeypatch.setattr(documents, "detect_with_llm", fails)
+    with pytest.raises(SystemExit, match="Nothing was written: not enough free memory"):
+        cli.main(["mask", str(deed), "--folder", "dossier_01"])
 
 
 def test_nothing_is_written_when_a_value_remains(deed):

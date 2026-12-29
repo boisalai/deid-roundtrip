@@ -23,7 +23,7 @@ from deid_roundtrip.app import AppError, build_app
 from deid_roundtrip.documents import mask_with_model
 from deid_roundtrip.folder import Folder, FolderBusy, FolderError
 from deid_roundtrip.llm_detector import create_masking_agent
-from deid_roundtrip.local_model import TextTooLong, build_model
+from deid_roundtrip.local_model import TextTooLong, build_model, lacks_memory
 from deid_roundtrip.masking import LABEL, Category, IncompleteMasking, LabelConflict
 from deid_roundtrip.review import Review, ReviewError
 from deid_roundtrip.window import show_window
@@ -158,6 +158,11 @@ def main(argv: list[str] | None = None) -> None:
             "Raise the context length in Ollama, then try again."
         ) from None
     except AgentRunError as error:  # its message may quote the document: only its name is shown
+        if lacks_memory(error):
+            raise SystemExit(
+                "Nothing was written: not enough free memory for this model. "
+                "Close other apps, or choose a smaller model, then try again."
+            ) from None
         raise SystemExit(
             f"Nothing was written: the local model gave no usable answer ({type(error).__name__}). "
             "Is the server of the model running (oMLX or Ollama), and is .env right?"

@@ -20,6 +20,7 @@ What each version brings. The window shows the latest one: click "Version" at th
 - An approved copy no longer shows **Matches** when its original has changed since, even if a newer copy was made and then deleted.
 - A line cut in the register, after a power failure for example, no longer blocks the folder.
 - In a dialog, ⌘Z no longer takes back a correction of the copy behind it.
+- When the memory is too full for the local model, the tool says so, instead of asking you to open oMLX or Ollama.
 - A folder whose table is damaged says so, and the other folders can still be opened. A folder duplicated in the Finder no longer stops the window from opening: the list leaves it aside.
 - Nothing new is written if a cloud, Syncthing or Git watches the folder `Depersonnalisation` itself, where the real values are. What is already there can still be read.
 - The window and a command, or two windows, can work on the same folder at once: each one waits its turn to write. If the other one takes too long, the tool says so and keeps your corrections.

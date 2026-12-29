@@ -18,7 +18,7 @@ from openai import (
     OpenAI,
     PermissionDeniedError,
 )
-from pydantic_ai.exceptions import AgentRunError
+from pydantic_ai.exceptions import AgentRunError, ModelHTTPError
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse
 from pydantic_ai.models.ollama import OllamaModel
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
@@ -38,6 +38,17 @@ class ServerError(Exception):
 
 class TextTooLong(AgentRunError):
     """The server would have cut the text, and the names in the missing part would stay readable."""
+
+
+class NotEnoughMemory(AgentRunError):
+    """The server runs, but the model does not fit in the free memory."""
+
+
+def lacks_memory(error: BaseException) -> bool:
+    """oMLX answers 507. Ollama answers 500: "model requires more system memory (…)"."""
+    if not isinstance(error, ModelHTTPError):
+        return False
+    return error.status_code == 507 or "more system memory" in str(error.body)
 
 
 def is_loopback(url: str) -> bool:

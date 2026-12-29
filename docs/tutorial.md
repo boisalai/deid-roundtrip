@@ -679,6 +679,7 @@ See the **Help** first, at the bottom left of the window, then this table.
 | --- | --- |
 | The local model does not answer | Open oMLX or Ollama. In **Local model**, click **Refresh the list** |
 | A text is too long for the memory of the model | Raise the context length in Ollama, then try again |
+| The tool says that there is not enough free memory | Close other apps, above all another model that is running, or choose a smaller model |
 | The key of the server is missing or has changed | Check the file `.env` of the project, then open the tool again |
 | A name is still readable in the copy | Select it, then select its type |
 | The window refuses to mask the selected words | Part of them is already masked, or a word is cut. Select only the rest, in whole words |

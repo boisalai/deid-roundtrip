@@ -342,6 +342,7 @@
   "Ce modèle n'est plus sur le serveur. Choisissez-en un autre.": "This model is no longer on the server. Choose another one.",
   "Le modèle a donné une réponse inutilisable. Recommencez, ou choisissez un autre modèle.": "The model gave an answer that cannot be used. Try again, or choose another model.",
   "Ce texte est trop long pour la mémoire du modèle. Dans Ollama, augmentez la longueur du contexte, puis recommencez.": "This text is too long for the memory of the model. In Ollama, raise the context length, then try again.",
+  "Il n'y a pas assez de mémoire libre pour ce modèle. Fermez d'autres applications, ou choisissez un modèle plus petit, puis recommencez.": "There is not enough free memory for this model. Close other apps, or choose a smaller model, then try again.",
   "Le modèle local n'a pas répondu. Ouvrez oMLX ou Ollama, puis recommencez.": "The local model did not answer. Open oMLX or Ollama, then try again.",
   "Numéros de liste remplacés par un tiret": "List numbers replaced with a dash",
   "Images non copiées": "Images not copied",
