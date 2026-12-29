@@ -24,7 +24,7 @@ from deid_roundtrip.documents import mask_with_model
 from deid_roundtrip.folder import Folder, FolderError
 from deid_roundtrip.llm_detector import create_masking_agent
 from deid_roundtrip.local_model import TextTooLong, build_model
-from deid_roundtrip.masking import Category, IncompleteMasking, LabelConflict
+from deid_roundtrip.masking import LABEL, Category, IncompleteMasking, LabelConflict
 from deid_roundtrip.review import Review, ReviewError
 from deid_roundtrip.window import show_window
 
@@ -40,7 +40,7 @@ def mask_command(document: Path, folder: str) -> None:
     agent = create_masking_agent(build_model())
     print("The local model is reading the document…", file=sys.stderr)
     copy, lost = mask_with_model(Folder(folder), document, agent)
-    counts = Counter(e.category for e in copy.masked.entities)
+    counts = Counter(n[1:].rpartition("_")[0] for n in LABEL.findall(copy.masked.text))
     detail = ", ".join(f"{category} {n}" for category, n in counts.most_common())
     print(f"Copy to review: {copy.path}")
     print(f"Masked: {counts.total()} passages" + (f" ({detail})" if detail else ""))

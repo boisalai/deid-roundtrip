@@ -11,6 +11,7 @@ from test_review import names
 from deid_roundtrip import documents, folder, locations
 from deid_roundtrip.documents import compare, files_in
 from deid_roundtrip.folder import Folder, FolderError
+from deid_roundtrip.masking import restore
 from deid_roundtrip.review import Review, ReviewError
 
 TEXT = "DOCUMENT FICTIF. Gilles ROUSSEAU vend à Lévis le lot 4 377 219."
@@ -85,6 +86,47 @@ def test_a_change_on_either_side_is_seen(dossier):
     Review(dossier, first).approve()
     assert "[PRIX_1]" in (dossier.approved / f"{first}.txt").read_text("utf-8")
     assert states(dossier)["Vente.txt"] == "match"
+
+
+def test_what_was_masked_by_hand_stays_masked_in_a_new_copy(dossier):
+    """Even what the folder does not look for in the other documents: a word in lower case, a
+    short number, a price that the rules do not see."""
+    file = original(dossier, "Vente.txt")
+    text = f"{TEXT} L'infirmière paie DEUX CENT QUATRE-VINGT-, app. 11."
+    file.write_text(text, encoding="utf-8")
+    name = dossier.mask_document(file, names).path.stem
+    review = Review(dossier, name)
+    review.mask("NUMERO", "infirmière")
+    review.mask("PRIX", "DEUX CENT QUATRE-VINGT-")
+    review.mask("NUMERO", "11")
+    review.mask("NUMERO", "vend")
+    expected = review.text
+    review.approve()
+
+    for _ in range(2):  # the second time, the last approval had nothing masked by hand
+        copy = dossier.mask_document(file, names, again=True)
+        assert copy.path.read_text("utf-8") == copy.masked.text == expected
+        assert restore(expected, copy.masked.labels) == text
+        Review(dossier, name).approve()
+
+
+def test_a_value_shown_since_is_not_masked_by_hand_again(dossier):
+    file = original(dossier, "Vente.txt")
+    review = Review(dossier, dossier.mask_document(file, names).path.stem)
+    review.mask("PERSONNE", "vend")
+    review.approve()
+    review = Review(dossier, dossier.mask_document(file, names, again=True).path.stem)
+    assert "vend" not in review.text
+    review.reveal("PERSONNE_2", mistake=True)
+    review.approve()
+    assert "vend" in dossier.mask_document(file, names, again=True).masked.text
+
+
+def test_a_word_masked_by_hand_stays_readable_in_the_other_documents(dossier):
+    review = Review(dossier, dossier.mask_document(original(dossier, "Vente.txt"), names).path.stem)
+    review.mask("NUMERO", "vend")
+    review.approve()
+    assert "vend" in dossier.mask_document(original(dossier, "Bail.md"), names).masked.text
 
 
 def test_an_original_that_moved_keeps_its_number(dossier, tmp_path):

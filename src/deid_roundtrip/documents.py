@@ -1,6 +1,5 @@
 """The originals of a folder facing their copies: which ones still match, and what is left to do."""
 
-import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -146,7 +145,4 @@ def find_moved_originals(folder: Folder, files: list[Path]) -> None:
 
 def read_register(folder: Folder) -> dict[str, dict]:
     """The last approval of each document, as `Review.approve` wrote it."""
-    if not folder.register_file.exists():
-        return {}
-    lines = folder.register_file.read_text(encoding="utf-8").splitlines()
-    return {line["document"]: line for line in map(json.loads, filter(None, lines))}
+    return {line["document"]: line for line in folder.approvals()}

@@ -244,3 +244,49 @@ def test_a_compound_name_goes_on_with_any_capital():
     text = "Mme Novák-Šimková signe."
     found, _ = entities_from_strings(text, [("PERSONNE", "Novák")])
     assert [text[e.start : e.end] for e in found] == ["Novák-Šimková"]
+
+
+# --- Characters that OCR confuses ---------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "passage", "masked"),
+    [
+        ("Appartement 11 de la ville de Gilles, elle. Il part.", "11",
+         "Appartement [NUMERO_1] de la ville de Gilles, elle. Il part."),
+        ("Lise Roy et Ilse Braun signent.", "Lise", "[NUMERO_1] Roy et Ilse Braun signent."),
+        ("Élie vend. Elle signe.", "Élie", "[NUMERO_1] vend. Elle signe."),
+        ("Le 110, un ballon.", "110", "Le [NUMERO_1], un ballon."),
+    ],
+)  # fmt: skip
+def test_an_ordinary_word_is_not_a_misread_one(text, passage, masked):
+    """By hand, by the model, then by the memory of the folder."""
+    by_hand = mask_passage(text, Labels(), "NUMERO", passage)
+    assert by_hand.text == masked and restore(by_hand.text, by_hand.labels) == text
+    if len(passage) > 2:  # below, only a person can ask for it
+        assert mask(text, detector=finds(("NUMERO", passage))).text == masked
+        assert mask(text, Labels(by_hand.labels.entries), nothing).text == masked
+
+
+@pytest.mark.parametrize(
+    ("name", "misread"),
+    [
+        ("Gilles", "Gi1les"),
+        ("Gilles", "GiIles"),
+        ("Gilles", "GlLLES"),
+        ("Denis", "DENlS"),
+        ("Leroi", "LEROl"),
+        ("Isabelle", "lsabelle"),
+        ("Olivier", "0livier"),
+        ("Wi11iam", "William"),
+        ("610", "61O"),
+        ("Gilles Roy", "GiIIes Roy"),
+        ("Élie Roy", "Élle Roy"),  # two words: no ordinary text looks like that
+        ("77, rue de la Côte", "77, rue de Ia Côte"),
+    ],
+)
+def test_a_misread_name_is_still_masked(name, misread):
+    text = f"Voir {name}, puis {misread}."
+    assert mask_passage(text, Labels(), "NUMERO", name).text == (
+        "Voir [NUMERO_1], puis [NUMERO_1]."
+    )

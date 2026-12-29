@@ -514,11 +514,10 @@ def classify(text: str, start: int, end: int) -> Category | None:
 
 # --- Text strings: names, addresses -------------------------------------------------------
 
-# A base letter stands for all its accented forms, which OCR often loses, and for the characters
-# OCR confuses with it ("61O" for "610", "Ia" for "la").
+# A base letter stands for all its accented forms, which OCR often loses.
 VARIANTS = {c: c + accented for c, accented in ACCENTS.items()}
-for _c, _confused in {"i": "l1", "l": "1i", "1": "1li", "o": "0", "0": "0o"}.items():
-    VARIANTS[_c] = VARIANTS.get(_c, "") + _confused
+# The characters OCR confuses with another one: "61O" for "610", "Ia" for "la".
+LOOK_ALIKES = {"i": "l1", "l": "1i", "1": "li", "o": "0", "0": "o"}
 # The apartment or office is part of the address, whether it follows ("300, rue X,
 # appartement 12") or precedes it ("l'appartement 804 du 455, rue X").
 _UNIT = r"(?:app(?:ar-?\s*tement)?\.?|apt\.?|bureau|local|suite|apartment|unit)\s+[\w-]+"
@@ -572,24 +571,48 @@ def address_bounds(text: str, start: int, end: int) -> tuple[int, int]:
 SHARP_S = re.escape(f"[{VARIANTS['s']}]{POSSIBLE_BREAK}[{VARIANTS['s']}]")
 
 
+def _spellings(word: str, look_alikes: dict[str, str]) -> str:
+    pieces = []
+    for i, c in enumerate(word):
+        if c == "-":
+            pieces.append(r"-\s*")
+        elif c == "'":
+            pieces.append("['’]")
+        elif c in VARIANTS or c in look_alikes:
+            pieces.append(f"[{VARIANTS.get(c, c)}{look_alikes.get(c, '')}]")
+        else:
+            pieces.append(re.escape(c))
+        if c.isalpha() and i + 1 < len(word) and word[i + 1].isalpha():
+            pieces.append(POSSIBLE_BREAK)
+    # "Strauß" reads "strauss" once normalized.
+    return re.sub(SHARP_S, lambda m: f"(?:{m.group()}|[ßẞ])", "".join(pieces))
+
+
+def _single_word(word: str) -> str:
+    """The spellings of a value of one word. "Élie" is one letter away from "elle", "11" from the
+    end of "ville": a look-alike only counts if the text shows that it was misread. That is a digit
+    among letters ("Gi1les"), a capital I after a small letter ("GiIles"), a small l among capitals
+    ("GlLLES"), or in place of the first I ("lsabelle")."""
+    exact, loose = _spellings(word, {}), _spellings(word, LOOK_ALIKES)
+    digits = sum(c.isdigit() for c in word)
+    if exact == loose or 0 < digits < len(word) / 2:  # "Wi11iam": the value itself was misread
+        return loose
+    last = len(word) - 1
+    character = rf"(?:[^\W_]{POSSIBLE_BREAK})"
+    misread = [rf"(?={character}{{0,{last}}}\d){character}{{0,{last}}}[^\W\d_]"]
+    if last:
+        misread.append(rf"{character}{{0,{last - 1}}}(?-i:[a-zß-ÿ]I|l[A-ZÀ-Þ]|[A-ZÀ-Þ]{{2}}l)")
+    if word[0] == "i":
+        misread.append("(?-i:l)")
+    return f"(?:{exact}|(?={loose})(?={'|'.join(misread)}){loose})"
+
+
 def text_pattern(value: str) -> re.Pattern:
     """Any spelling of a normalized value: case, accents, apostrophes, OCR line breaks."""
-    words = []
-    for word in value.split(" "):
-        pieces = []
-        for i, c in enumerate(word):
-            if c == "-":
-                pieces.append(r"-\s*")
-            elif c == "'":
-                pieces.append("['’]")
-            elif c in VARIANTS:
-                pieces.append(f"[{VARIANTS[c]}]")
-            else:
-                pieces.append(re.escape(c))
-            if c.isalpha() and i + 1 < len(word) and word[i + 1].isalpha():
-                pieces.append(POSSIBLE_BREAK)
-        # "Strauß" reads "strauss" once normalized.
-        words.append(re.sub(SHARP_S, lambda m: f"(?:{m.group()}|[ßẞ])", "".join(pieces)))
+    if value.isalnum():
+        words = [_single_word(value)]
+    else:
+        words = [_spellings(word, LOOK_ALIKES) for word in value.split(" ")]
     # A digit glued to a letter is the mark of a note ("Lévis.1Jean", "OUELLET2"): it does not
     # hide the name, nor does the "_" of a file name ("Vente_ROUSSEAU_Gilles.pdf"). Two letters or
     # two digits that touch belong to the same word.
@@ -1043,6 +1066,17 @@ def mask_passage(text: str, labels: Labels, category: Category, passage: str) ->
         pieces += [text[position:start], labels.add(category, value, text[start:end])]
         position = end
     return Masked("".join([*pieces, text[position:]]), labels, entities)
+
+
+def mask_again(masked: Masked, by_hand: Collection[str]) -> Masked:
+    """The labels that a person had put in an earlier copy of this document, put back."""
+    entries = [masked.labels.entries[n] for n in by_hand if n in masked.labels.entries]
+    text, labels = masked.text, masked.labels
+    # The longest first, as for `Review.hide`: "11" can also be inside "11, rue des Pins".
+    for entry in sorted(entries, key=lambda e: len(e.surface), reverse=True):
+        result = mask_passage(text, labels, entry.category, entry.surface)
+        text, labels = result.text, result.labels
+    return replace(masked, text=text, labels=labels)
 
 
 def reveal(text: str, labels: Labels, name: str) -> tuple[str, int]:

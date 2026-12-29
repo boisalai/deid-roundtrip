@@ -14,6 +14,7 @@ of the session can read these files.
 """
 
 import hashlib
+import json
 import os
 import re
 import tempfile
@@ -28,7 +29,16 @@ from threading import RLock
 from pydantic import BaseModel, ValidationError
 
 from deid_roundtrip.locations import watcher
-from deid_roundtrip.masking import Entity, LabelEntry, Labels, Masked, mask, restorable, restore
+from deid_roundtrip.masking import (
+    Entity,
+    LabelEntry,
+    Labels,
+    Masked,
+    mask,
+    mask_again,
+    restorable,
+    restore,
+)
 from deid_roundtrip.pdf import NotPdf, read_pdf
 from deid_roundtrip.word import NotWord, read_word
 from deid_roundtrip.words import plain_characters, plain_markdown
@@ -146,6 +156,7 @@ class Folder:
             table = self.read_table()
             name = table.name_of(original)
             masked = mask(text, Labels(table.labels), lambda _: found, table.mistakes)
+            masked = mask_again(masked, self.masked_by_hand(name))
             table.documents[name], table.fingerprints[name] = original, mark
             table.labels = masked.labels.entries
             table.lost.pop(name, None)
@@ -155,6 +166,24 @@ class Folder:
             path = self.to_review / f"{name}.txt"
             write_private(path, masked.text)
         return Copy(path, masked, left_out)
+
+    def approvals(self) -> list[dict]:
+        """The lines of the register, as `Review.approve` wrote them."""
+        if not self.register_file.exists():
+            return []
+        lines = self.register_file.read_text(encoding="utf-8").splitlines()
+        return [json.loads(line) for line in lines if line]
+
+    def masked_by_hand(self, document: str) -> list[str]:
+        """The labels a person put in this document, over all its approvals, but not the values
+        they made readable since."""
+        labels: dict[str, None] = {}
+        for line in self.approvals():
+            if line["document"] == document:
+                labels |= dict.fromkeys(line.get("masked", []))
+                for name in line.get("revealed", []):
+                    labels.pop(name, None)
+        return list(labels)
 
     def _refuse_second_copy(self, original: str) -> None:
         name = self.read_table().name_of(original)
