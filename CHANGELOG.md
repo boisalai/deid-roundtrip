@@ -12,6 +12,8 @@ What each version brings. The window shows the latest one: click "Version" at th
 - When a copy is made again, what you masked by hand in this document stays masked, even a single word in lower case or a short number.
 - When the model finds "Chantal Pépin" and forgets "Chantal" or "Pépin" alone, the tool looks for them, with their capital letter.
 - A name of two letters, such as "Li" or "Ng", is masked where it has its capital letter. One that is also a small word, such as "Le", is masked only after a title: "M. Le".
+- A social insurance number is masked however it is written, such as `046.454.286` or with a digit in each box. So is a phone number such as `418/555-0199`, a lot such as `4.377.219` and a price such as `1.500,00 $`.
+- A date of birth is recognized after "Date de naissance", "né à Lévis, le" or "DOB", and always stays masked. Before, it could take the label of a plain date, which you can show. The same day written elsewhere in the document stays masked too.
 - A link to a page is masked whole, since it can hold a name or open a file by itself. The address of a site alone, such as `www.exemple.ca`, stays readable.
 - An approved copy no longer shows **Matches** when its original has changed since, even if a newer copy was made and then deleted.
 - A line cut in the register, after a power failure for example, no longer blocks the folder.

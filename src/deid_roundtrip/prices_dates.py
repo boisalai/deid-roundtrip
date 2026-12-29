@@ -26,7 +26,7 @@ _SPACE = "[ \u00a0\u202f]"
 # "345 000,00" (a line break is possible between two groups), "345,000.00", "345000".
 _DIGITS = (
     r"(?:\d{1,3}(?:[ \u00a0\u202f\n]\d{3})+(?:[.,]\d{1,2})?(?!\d)"
-    r"|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d))"
+    r"|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?(?!\d)|\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?(?!\d)|\d+(?:[.,]\d{1,2})?(?!\d))"
 )
 _SCALE = (
     rf"(?:{_SPACE}?(?:(?-i:[kKM])|millions?|milliards?|billions?|thousand)\b(?:{_SPACE}de\b)?)?"

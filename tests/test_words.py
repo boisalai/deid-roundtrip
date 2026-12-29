@@ -60,7 +60,7 @@ def test_a_page_mark_does_not_cut_the_text():
         ("NAS : 046\n454 286", "NAS"),
         ("NAS :\n046-454-286", "NAS"),
         ("TPS 123 456 789\nRT 0001", "TAXE"),
-        ("née le 3 mars\n1984", "DATE"),  # masked whole, whatever the category
+        ("née le 3 mars\n1984", "DATE_NAISSANCE"),  # masked whole, whatever the category
         ("pour 345 000,00\n$", "PRIX"),
         ("le 14 mars\n2026", "DATE"),
     ],

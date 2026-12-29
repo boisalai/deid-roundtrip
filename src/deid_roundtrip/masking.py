@@ -287,9 +287,10 @@ EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}(?![\
 
 # North American number; at least one separator between groups, so that a run of 10 digits
 # (an NEQ, for instance) is not taken for a phone number.
-_GAP = r"(?:[ .-]?\n|[ .-])"
+_GAP = r"(?:[ .-]?\n| - |[ .-])"
 PHONE = re.compile(
-    rf"(?<![\d-])(?:\+?1{_GAP})?(?:\(\d{{3}}\)[ \n]?|\d{{3}}{_GAP})\d{{3}}{_GAP}\d{{4}}(?![\d-])"
+    rf"(?<![\d/-])(?:\+?1{_GAP})?(?:\(\d{{3}}\)[ \n]?|\d{{3}}(?:{_GAP}|/))\d{{3}}{_GAP}\d{{4}}"
+    r"(?![\d-])"
 )
 # Outside North America: "+33 6 39 98 01 23", or five pairs of digits as in France.
 FOREIGN_PHONE = re.compile(
@@ -306,8 +307,15 @@ POSTAL_CODE = re.compile(
 
 # The same separator twice, or a line break in place of one of them.
 SIN = re.compile(
-    r"(?<![\d\-])(?<!\d[,.])(\d{3})(?:([ \u00a0-]?)|-?\n)(\d{3})(?(2)(?:\2|-?\n)|[ \u00a0-])(\d{3})"
-    r"(?!\d|,\d)(?!\s?\$)"
+    r"(?<![\d\-])(?<!\d[,.])(\d{3})(?:([ \u00a0.-]?)|-?\n)(\d{3})"
+    r"(?(2)(?:\2|-?\n)|[ \u00a0.-])(\d{3})"
+    r"(?!\d|[,.]\d)(?!\s?\$)"
+)
+# After its name, in any form: "046/454/286", or a digit in each box.
+ANNOUNCED_SIN = re.compile(
+    r"(?:assurance sociale|\bNAS\b|\bN\.A\.S\.|social insurance|\bSIN\b|\bS\.I\.N\.)"
+    r"(?:[^.\n\d]|(?<=\bno)\.){0,40}\n?[ \t]*(\d(?:[\s./-]{0,3}\d){8})(?!\d|[,.]\d)",
+    re.IGNORECASE,
 )
 SIN_CONTEXT = re.compile(
     r"(?:assurance sociale|\bNAS\b|social insurance|\bSIN\b)[^.\n]{0,40}$", re.IGNORECASE
@@ -333,6 +341,24 @@ BIRTH = re.compile(
     r"(?=\s*(?:[,;.()\n]|$)|\s+(?:à|au|en|in|at)\s)",
     re.IGNORECASE,
 )
+# What announces a date of birth, right before a date that `find_dates` knows or before digits:
+# "Date de naissance de M. Roy :", "DOB", "né à Lévis, le", "nés respectivement le".
+_BIRTH_WORD = (
+    r"(?:\b(?:dates? de naissance|dates? of birth|birth ?dates?|DDN|DOB)\b|\bD\.D\.N\."
+    r"|\bD\.O\.B\.|(?<!lieu de )\bnaissance\s*:)"
+    r"(?:[^\d.;!?]|(?<=\bM)\.|(?<=\bM[er])\.){0,50}?"
+    r"|(?<!\w)(?:né(?:e|es|s|\(e\)(?:\(?s\)?)?)?|born)(?:\s+(?:respectivement|vers))?"
+    # The place: after a comma, only another place, with its capital.
+    r"(?:\s+(?:à|au|aux|en|in|at)\s(?:(?!\b(?:et|and|a|qui|who|died)\b|\bd[ée]c[ée]d|\bmari)"
+    r"(?:[^\d.;!?,]|,(?=\s*(?-i:[A-ZÀ-Ý])))){2,50}?)?(?:,?\s+(?:le|on|en|in|the)|\s*:)?\s*:?\s*"
+)
+BEFORE_BIRTH = re.compile(rf"(?:{_BIRTH_WORD})$", re.IGNORECASE)
+BIRTH_DIGITS = re.compile(
+    rf"(?:{_BIRTH_WORD})(\d{{1,4}}([-/. ])\d{{1,2}}\2\d{{2,4}}|\d{{8}}|\d{{6}})(?![\d/-])",
+    re.IGNORECASE,
+)
+# "nés le 3 mars 2010 et le 4 avril 2012"
+BETWEEN_BIRTHS = re.compile(r"\s*(?:,|et|and)?\s*(?:le|on)?\s*", re.IGNORECASE)
 MONTH = re.compile(
     r"\b(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre"
     r"|d[ée]cembre|january|february|march|april|may|june|july|august|september|october"
@@ -360,7 +386,7 @@ def passes_luhn(digits: str) -> bool:
 # "88 412,57").
 NUMBER = re.compile(
     r"(?<![\d\-])(?<!\d[,.])"
-    r"(?:\d{1,4}(?:-\d{1,4})+|\d{1,3}(?:[ \u00a0\u202f\n]\d{3})+|\d{1,10})"
+    r"(?:\d{1,4}(?:-\d{1,4})+|\d{1,3}(?:[ \u00a0\u202f\n]\d{3})+|\d{1,3}(?:\.\d{3})+|\d{1,10})"
     r"(?![\d\-])(?!,\d)(?![ \u00a0\u202f]\d{3}(?!\d))"
 )
 
@@ -706,10 +732,14 @@ def normalize(category: str, surface: str) -> str:
 def occurrence_pattern(category: str, value: str) -> re.Pattern:
     """Any spelling of the value: "4 377 219", "4377219", "g6p 0z3"…"""
     if category in NUMERIC:
-        separator = r"[\s().\-]{0,2}" if category == "TELEPHONE" else r"[ \u00a0\u202f\n\-]?"
+        separator = (
+            r"(?: - |[\s()./\-]{0,2})" if category == "TELEPHONE" else r"[ \u00a0\u202f\n.\-]?"
+        )
         body = separator.join(value)
         if category == "TELEPHONE":
             body = rf"(?:\+?1{separator}|\+)?{body}"
+        if category == "NAS":
+            body = r"[\s./\-]{0,3}".join(value)
         # Whole number: no adjacent digit, no neighbouring group of thousands, no decimals.
         return re.compile(rf"(?<!\d)(?<!\d[ \u00a0\u202f]){body}(?![ \u00a0\u202f]?\d)(?![,.]\d)")
     if category == "PRIX":
@@ -725,6 +755,23 @@ def occurrence_pattern(category: str, value: str) -> re.Pattern:
     if category in TEXTUAL:
         return text_pattern(value)
     return re.compile(rf"(?<![\w.+-]){re.escape(value)}(?![\w-])", re.IGNORECASE)
+
+
+def find_births(text: str, dates: list[tuple[int, int, str]]) -> list[tuple[int, int]]:
+    """The dates of birth, among the dates already found or in a form of their own."""
+    births: list[tuple[int, int]] = []
+    for start, end, _ in sorted(dates):
+        announced = BEFORE_BIRTH.search(text, max(0, start - 120), start)
+        if announced or any(BETWEEN_BIRTHS.fullmatch(text, e, start) for _, e in births):
+            births.append((start, end))
+    births += [m.span(1) for m in BIRTH_DIGITS.finditer(text)]
+    for m in BIRTH.finditer(text):
+        inside = {start for start, end, _ in dates if m.start(1) <= start and end <= m.end(1)}
+        # Two dates: a birth and a death, or two births. They were told apart above.
+        alone = all(start <= m.start(1) for start in inside)
+        if alone and (re.search(r"\d", m.group(1)) or MONTH.search(m.group(1))):
+            births.append(m.span(1))
+    return births
 
 
 def _direct_candidates(text: str) -> list[Entity]:
@@ -744,11 +791,17 @@ def _direct_candidates(text: str) -> list[Entity]:
         add(m.start(), m.end(), "TAXE")
     for m in COURT_FILE.finditer(text):
         add(m.start(), m.end(), "DOSSIER")
-    for m in BIRTH.finditer(text):
-        if re.search(r"\d", m.group(1)) or MONTH.search(m.group(1)):
-            add(m.start(1), m.end(1), "DATE_NAISSANCE")
-    for start, end, value in find_dates(text):  # after births, which win at the same place
-        found.append(Entity(start, end, "DATE", value))
+    dates = find_dates(text)
+    births = find_births(text, dates)
+    for start, end in births:
+        add(start, end, "DATE_NAISSANCE")
+    # The same day written otherwise: a plain date can be shown, a date of birth never.
+    days = {value for start, end, value in dates if (start, end) in births and "?" not in value}
+    for start, end, value in dates:  # after births, which win at the same place
+        if value in days:
+            add(start, end, "DATE_NAISSANCE")
+        else:
+            found.append(Entity(start, end, "DATE", value))
     for start, end, value in find_prices(text):
         found.append(Entity(*extend_price(text, start, end, value), "PRIX", value))
     for start, end, value in find_quebec_city(text):
@@ -760,6 +813,8 @@ def _direct_candidates(text: str) -> list[Entity]:
         context = SIN_CONTEXT.search(text[max(0, m.start() - 60) : m.start()])
         if context or (m.group(2) and passes_luhn(digits)):
             add(m.start(), m.end(), "NAS")
+    for m in ANNOUNCED_SIN.finditer(text):
+        add(m.start(1), m.end(1), "NAS")
     for m in NUMBER.finditer(text):
         start, end = extend(text, m.start(), m.end())
         category = classify(text, start, end)

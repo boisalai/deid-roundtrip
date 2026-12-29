@@ -72,6 +72,81 @@ def test_date_of_birth_after_ne_le():
         assert categories(text) == []
 
 
+@pytest.mark.parametrize(
+    ("text", "masked"),
+    [
+        ("Date de naissance : 14 mars 1980.", "Date de naissance : [DATE_NAISSANCE_1]."),
+        ("Date de naissance de M. Roy (aaaa-mm-jj)\n1980-03-14", "Date de naissance de M. Roy"
+         " (aaaa-mm-jj)\n[DATE_NAISSANCE_1]"),
+        ("Date de naissance : 14/03/80", "Date de naissance : [DATE_NAISSANCE_1]"),
+        ("DDN 19800314, DOB: 03/14/1980", "DDN [DATE_NAISSANCE_1], DOB: [DATE_NAISSANCE_2]"),
+        ("Date of birth: March 14, 1980", "Date of birth: [DATE_NAISSANCE_1]"),
+        ("Née le 3 mars\n1980 à Lévis.", "Née le [DATE_NAISSANCE_1] à Lévis."),
+        ("née le 14.03.1980", "née le [DATE_NAISSANCE_1]"),
+        ("Né(e) le : 14 mars 1980", "Né(e) le : [DATE_NAISSANCE_1]"),
+        ("né à Lévis, le 14 mars 1980, et", "né à Lévis, le [DATE_NAISSANCE_1], et"),
+        ("born in Lévis on March 14, 1980", "born in Lévis on [DATE_NAISSANCE_1]"),
+        ("née en mars 1980", "née en [DATE_NAISSANCE_1]"),
+        # The death is another date; the other child is another birth.
+        ("Né le 3 mars 1930 et décédé le 4 avril 2020 à Lévis.",
+         "Né le [DATE_NAISSANCE_1] et décédé le [DATE_1] à Lévis."),
+        ("nés respectivement le 3 mars 2010 et le 4 avril 2012",
+         "nés respectivement le [DATE_NAISSANCE_1] et le [DATE_NAISSANCE_2]"),
+        # The same day written otherwise would give the date of birth away.
+        ("Né le 14 mars 1980. Dossier ouvert (1980-03-14).",
+         "Né le [DATE_NAISSANCE_1]. Dossier ouvert ([DATE_NAISSANCE_2])."),
+        ("Marie Roy, née Tremblay, signe le 3 mars 2026.",
+         "Marie Roy, née Tremblay, signe le [DATE_1]."),
+        ("Mme Roy, née à Lévis, a comparu le 3 mars 2026.",
+         "Mme Roy, née à Lévis, a comparu le [DATE_1]."),
+        ("née à Lévis (Québec), Canada, le 14 mars 1980",
+         "née à Lévis (Québec), Canada, le [DATE_NAISSANCE_1]"),
+        ("Naissance : 14 mars 1980", "Naissance : [DATE_NAISSANCE_1]"),
+        ("Certificat de naissance délivré le 14 mars 2026.",
+         "Certificat de naissance délivré le [DATE_1]."),
+        ("né à Lévis, décédé le 3 mars 2026", "né à Lévis, décédé le [DATE_1]"),
+        ("Date de naissance : inconnue. Signé le 3 mars 2026.",
+         "Date de naissance : inconnue. Signé le [DATE_1]."),
+    ],
+)  # fmt: skip
+def test_a_date_of_birth_is_never_a_plain_date(text, masked):
+    result = mask(text)
+    assert result.text == masked and restore(masked, result.labels) == text
+
+
+@pytest.mark.parametrize(
+    ("text", "masked"),
+    [
+        ("NAS 046.454.286", "NAS [NAS_1]"),
+        ("NAS\t046\t454\t286", "NAS\t[NAS_1]"),
+        ("N.A.S. : 046/454/286", "N.A.S. : [NAS_1]"),
+        ("NAS : 0 4 6  4 5 4  2 8 6", "NAS : [NAS_1]"),
+        ("Numéro d'assurance sociale\n046454286", "Numéro d'assurance sociale\n[NAS_1]"),
+        ("SIN no. 046 454-287", "SIN no. [NAS_1]"),
+        ("Voir 046.454.286 au dossier.", "Voir [NAS_1] au dossier."),
+        ("Tél. 418/555-0199", "Tél. [TELEPHONE_1]"),
+        ("Tél. 418 - 555 - 0199", "Tél. [TELEPHONE_1]"),
+        # The same number in another form.
+        ("Le lot 4 377 219. Voir 4.377.219.", "Le lot [LOT_1]. Voir [LOT_1b]."),
+        ("lots 1.234.567 et 4.377.219 du cadastre", "lots [LOT_1] et [LOT_2] du cadastre"),
+        ("Tél. 418 555-0199 ou 418/555-0199.", "Tél. [TELEPHONE_1] ou [TELEPHONE_1b]."),
+        ("Prix : 100 000 $, soit 100.000 dollars.", "Prix : [PRIX_1], soit [PRIX_1b]."),
+        ("Solde de 1.500,00 $.", "Solde de [PRIX_1]."),
+        # No social insurance number.
+        ("L'adresse 192.168.100.200 et la version 046.454.286.1", None),
+        ("Le NAS du serveur a 12 disques et 4 ports.", None),
+        ("Surface de 1.500 m et rapport de 2.250", None),
+    ],
+)  # fmt: skip
+def test_numbers_in_unusual_forms(text, masked):
+    result = mask(text)
+    if masked is None:
+        assert not {"NAS", "TELEPHONE", "PRIX"} & {e.category for e in result.entities}
+    else:
+        assert result.text == masked
+    assert restore(result.text, result.labels) == text
+
+
 def test_sales_taxes_and_court_file():
     text = (
         "inscrite aux fichiers de la TPS et de la TVQ sous les numéros 123456789 RT0001 et "

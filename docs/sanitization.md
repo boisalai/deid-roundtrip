@@ -23,7 +23,7 @@ To sanitize a document is to remove what identifies people before the document l
 | `ADRESSE` | Civic number and street, with the apartment | No |
 | `CODE_POSTAL` | Postal code | No |
 | `TELEPHONE`, `COURRIEL` | Phone number, email | No |
-| `DATE_NAISSANCE` | Date of birth | No |
+| `DATE_NAISSANCE` | Date of birth, and the same day wherever the document writes it | No |
 | `NAS` | Social insurance number | No |
 | `IDENTIFIANT` | Health insurance, driver's licence, passport, bank account, card, password, licence plate, link to a web page | No |
 | `LOT`, `INSCRIPTION`, `MINUTE` | Lot, registration number at the land register, minute of a notary | No |
