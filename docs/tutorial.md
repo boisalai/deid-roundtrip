@@ -90,9 +90,9 @@ The parts build on each other. Reading them in order is recommended the first ti
    - on a Mac, with Spotlight: ⌘ + Space, then its name;
    - on Windows, in the Start menu;
    - on Linux, in the applications menu.
+5. Click **English**, at the bottom left. The window opens in French the first time, then keeps this choice.
 
 The pictures of this tutorial come from a Mac. The window has the same screens and the same buttons on Linux and Windows. On Windows, it has not been tried yet: the [README](../README.md#install) tells what was checked on each system.
-5. Click **English**, at the bottom left. The window opens in French the first time, then keeps this choice.
 
 The folder `~/Examples/Sale` contains five files. Each one illustrates a different case.
 

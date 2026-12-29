@@ -139,7 +139,7 @@ Everything goes to `~/Depersonnalisation/`, with one folder for each folder of o
 
 ### From an original to its copy
 
-Each original gives one copy, a text file with a number. The tool reads the subfolders of the originals, but it does not create them again: all the copies are at the same level.
+Each original that the tool can read gives one copy, a text file with a number. The tool reads the subfolders of the originals, but it does not create them again: all the copies are at the same level.
 
 Here is a folder of three documents. The first copy is approved, and the two others wait for your review:
 
@@ -156,12 +156,12 @@ Sale/                            ~/Depersonnalisation/Sale/
 
 | Original | Copy |
 | --- | --- |
-| `Deed of sale.docx` | `document_1.txt` |
-| `Email from the seller.txt` | `document_2.txt` |
-| `Annexes/Mandate.pdf` | `document_3.txt` |
+| `Annexes/Mandate.pdf` | `document_1.txt` |
+| `Deed of sale.docx` | `document_2.txt` |
+| `Email from the seller.txt` | `document_3.txt` |
 
 - **Why a number?** The name of a file or of a subfolder often holds the name of a client.
-- **Which number?** The numbers follow the order in which you mask the documents. A document keeps its number if you mask it again.
+- **Which number?** The numbers follow the order in which you mask the documents. If you mask them all at once, it is the alphabetical order of their paths, subfolders included. A document keeps its number if you mask it again.
 - **Which copy is which?** The **Documents** screen shows each original facing its copy. The link is kept in `table.json`.
 - **When does a copy move?** When you approve it, it goes from `to_review/` to `approved/`. `register.jsonl` gets one line for each approval.
 - **What does a copy hold?** Only text: the images and the layout stay in the original, which the tool never changes.
