@@ -27,6 +27,23 @@ class SystemRefusal(Exception):
     """The system did not do it; the message holds no text from the document."""
 
 
+def lock_file(descriptor: int) -> bool:
+    """Takes this open file for this program alone; False if another one has it. The system gives
+    it back when the file is closed, or when the program stops, even by accident."""
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            msvcrt.locking(descriptor, msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except (BlockingIOError, PermissionError):
+        return False
+    return True
+
+
 def open_path(path: Path) -> None:
     """A folder in the file manager, or a file in its usual app."""
     try:

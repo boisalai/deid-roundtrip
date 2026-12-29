@@ -21,7 +21,7 @@ from pydantic_ai.exceptions import AgentRunError
 from deid_roundtrip import __version__
 from deid_roundtrip.app import AppError, build_app
 from deid_roundtrip.documents import mask_with_model
-from deid_roundtrip.folder import Folder, FolderError
+from deid_roundtrip.folder import Folder, FolderBusy, FolderError
 from deid_roundtrip.llm_detector import create_masking_agent
 from deid_roundtrip.local_model import TextTooLong, build_model
 from deid_roundtrip.masking import LABEL, Category, IncompleteMasking, LabelConflict
@@ -94,7 +94,7 @@ def approve_command(document: str, folder: str) -> None:
                 return
             elif command:
                 correct(review, command)
-        except ReviewError as error:
+        except (ReviewError, FolderBusy) as error:  # the corrections are kept
             print(f"Refused: {error}.")
 
 

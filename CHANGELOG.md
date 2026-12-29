@@ -18,6 +18,7 @@ What each version brings. The window shows the latest one: click "Version" at th
 - In a dialog, ⌘Z no longer takes back a correction of the copy behind it.
 - A folder whose table is damaged says so, and the other folders can still be opened. A folder duplicated in the Finder no longer stops the window from opening: the list leaves it aside.
 - Nothing new is written if a cloud, Syncthing or Git watches the folder `Depersonnalisation` itself, where the real values are. What is already there can still be read.
+- The window and a command, or two windows, can work on the same folder at once: each one waits its turn to write. If the other one takes too long, the tool says so and keeps your corrections.
 - The place of the approved copies is checked down to the folder that receives them, even if it was already there or is a link.
 
 ## 0.5.0, 2026-12-25

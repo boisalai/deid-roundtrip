@@ -38,6 +38,7 @@ from deid_roundtrip.folder import (
     Table,
     read_document,
     same_name,
+    table_lock,
 )
 from deid_roundtrip.language import ENGLISH, say
 from deid_roundtrip.llm_detector import LLMDetection, create_masking_agent, detect_with_llm
@@ -123,6 +124,13 @@ REFUSALS = {
     "nothing here can open this": "Aucune application n'a pu ouvrir cet élément.",
     # folders
     "already exists: delete it": "Ce document a déjà une copie.",
+    "another window or command": (
+        "Une autre fenêtre ou une commande écrit dans vos dossiers. Réessayez dans un instant."
+    ),
+    "the table changed during the review": (
+        "Une autre fenêtre ou une commande a changé la table de ce dossier. Annulez vos "
+        "corrections, puis refaites-les."
+    ),
     "is damaged": "La table de ce dossier est abîmée. Rien n'a été changé.",
     "a folder name holds only": "Seulement des lettres, des chiffres et des tirets, sans espace.",
     "this folder does not exist": "Ce dossier n'existe pas ou plus.",
@@ -545,16 +553,17 @@ class Bridge:
         self, text: str, documents: list, by_hand: list, readable: list, confirmed: bool = False
     ) -> dict:
         """Puts the whole message in the clipboard; the person pastes it where they want."""
-        masked, checked = self._prepare(text, documents, by_hand, readable)
-        if not (checked or confirmed):
-            return {"refused": say("Le modèle local n'a pas encore relu cette question.")}
         self._folder.check_own_place()
-        message = compose(self._folder, masked.text, documents)
-        # Without its labels in the table, the answer could not be restored.
-        table = self._folder.read_table()
-        table.labels = masked.labels.entries
-        table.given = sorted({*table.given, *LABEL.findall(masked.text)})
-        self._folder.write_table(table)
+        with table_lock():
+            masked, checked = self._prepare(text, documents, by_hand, readable)
+            if not (checked or confirmed):
+                return {"refused": say("Le modèle local n'a pas encore relu cette question.")}
+            message = compose(self._folder, masked.text, documents)
+            # Without its labels in the table, the answer could not be restored.
+            table = self._folder.read_table()
+            table.labels = masked.labels.entries
+            table.given = sorted({*table.given, *LABEL.findall(masked.text)})
+            self._folder.write_table(table)
         to_clipboard(message)
         return {"words": len(message.split())}
 

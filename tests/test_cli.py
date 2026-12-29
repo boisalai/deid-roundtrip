@@ -37,7 +37,9 @@ def deed(tmp_path):
 
 def written() -> list[str]:
     return sorted(
-        p.relative_to(folder.ROOT).as_posix() for p in folder.ROOT.rglob("*") if p.is_file()
+        p.relative_to(folder.ROOT).as_posix()
+        for p in folder.ROOT.rglob("*")
+        if p.is_file() and (p.name != ".lock" or p.stat().st_size)  # it stays empty
     )
 
 
@@ -101,7 +103,7 @@ def test_nothing_is_written_when_a_value_remains(deed):
     deed.write_text("lot 4 377 219, plan 4377219", encoding="utf-8")
     with pytest.raises(IncompleteMasking):
         Folder("dossier_01").mask_document(deed, lambda text: [Entity(4, 13, "LOT", "4377219")])
-    assert not folder.ROOT.exists()
+    assert written() == [] and not Folder("dossier_01").path.exists()
 
 
 @pytest.mark.parametrize("name", ["../elsewhere", "a/b", "", ".", "dossier 01"])
@@ -125,7 +127,7 @@ def test_unreadable_documents_are_refused(tmp_path):
             cli.main(["mask", str(tmp_path / name), "--folder", "dossier_01"])
     with pytest.raises(SystemExit, match="cannot read"):
         cli.main(["mask", str(tmp_path / "absent.txt"), "--folder", "dossier_01"])
-    assert not folder.ROOT.exists()
+    assert written() == [] and not Folder("dossier_01").path.exists()
 
 
 def test_a_damaged_table_stops_everything(deed):

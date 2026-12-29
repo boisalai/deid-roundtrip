@@ -143,3 +143,5 @@
 - `approved/`: the copies a person has approved, the only ones to give to an AI.
 - `register.jsonl`: one line per approval.
 - `restored/`: the answers with the real values. They never go back to an AI.
+
+Beside the folders, `.lock` is always empty. A program takes it while it writes, so that the window and a command do not erase each other's labels.

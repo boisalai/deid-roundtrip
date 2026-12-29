@@ -9,13 +9,13 @@ from pydantic_ai import Agent
 
 from deid_roundtrip.folder import (
     READERS,
-    TABLE_LOCK,
     TEXT_FILES,
     Copy,
     Folder,
     FolderError,
     fingerprint,
     same_name,
+    table_lock,
 )
 from deid_roundtrip.llm_detector import LLMDetection, Renseignements, detect_with_llm
 from deid_roundtrip.locations import hidden
@@ -130,7 +130,9 @@ def compare(folder: Folder) -> list[Pair]:
 
 def find_moved_originals(folder: Folder, files: list[Path]) -> None:
     """An original that moved keeps its number: its fingerprint tells where it is now."""
-    with TABLE_LOCK:
+    if all(Path(path).exists() for path in folder.read_table().documents.values()):
+        return  # nothing to write, so no lock: looking at a folder creates nothing
+    with table_lock():
         table = folder.read_table()
         known = {same_name(path) for path in table.documents.values()}
         moved = {

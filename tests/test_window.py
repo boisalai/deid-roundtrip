@@ -303,7 +303,7 @@ def test_changing_the_directory_on_view(tmp_path):
     bridge.choose("source", first, True)
     # Nothing was masked: the new one takes its place.
     assert listed_in(bridge.choose("source", second)) == {"Deux": "Deux"}
-    assert [path.name for path in folder.ROOT.iterdir()] == ["Deux"]
+    assert [path.name for path in folder.ROOT.iterdir() if path.is_dir()] == ["Deux"]
     # A copy was made: its folder stays, and the new one is added.
     Folder("Deux").mask_document(Path(second) / "Acte.txt", lambda text: [])
     view = bridge.choose("source", third)

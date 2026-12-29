@@ -10,7 +10,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from deid_roundtrip.folder import Folder, append_private, write_private
+from deid_roundtrip.folder import Folder, append_private, table_lock, write_private
 from deid_roundtrip.masking import (
     LABEL,
     Category,
@@ -59,6 +59,8 @@ class Review:
         self.revealed: list[str] = []  # labels whose value is shown
         # The state before each correction, and the labels that correction added to the table.
         self._history: list[tuple[str, list[str], list[str], list[str]]] = []
+        # What the labels put by hand stood for: another program can take them out of the table.
+        self._meaning: dict[str, tuple[str, str]] = {}
 
     @property
     def corrected(self) -> bool:
@@ -94,6 +96,10 @@ class Review:
         would go on masking these words, unless a copy or a question to an AI uses them."""
         if not self._history:
             raise ReviewError("there is nothing to undo")
+        with table_lock():
+            self._undo()
+
+    def _undo(self) -> None:
         self.text, self.masked, self.revealed, added = self._history.pop()
         if not added:
             return
@@ -106,6 +112,10 @@ class Review:
 
     def _mask(self, category: Category, passages: list[str]) -> list[str]:
         self.folder.check_own_place()
+        with table_lock():
+            return self._mask_all(category, passages)
+
+    def _mask_all(self, category: Category, passages: list[str]) -> list[str]:
         before = (self.text, [*self.masked], [*self.revealed])
         known = set(self.folder.read_table().labels)
         added: list[str] = []
@@ -133,6 +143,7 @@ class Review:
         ]
         table.labels = result.labels.entries
         write_private(self.folder.table_file, table.model_dump_json(indent=2))
+        self._meaning |= {n: (table.labels[n].category, table.labels[n].value) for n in added}
         self.text = result.text
         self._note(self.masked, self.revealed, added)
         return added
@@ -167,10 +178,18 @@ class Review:
 
     def approve(self) -> Path:
         """One line in the register, then the copy moves to the approved ones."""
+        self.folder.check_own_place()
+        with table_lock():
+            return self._approve()
+
+    def _approve(self) -> Path:
         if not self.file.exists() or self.file.read_text(encoding="utf-8") != self._on_disk:
             raise ReviewError("the file changed during the review: quit and start again")
-        self.folder.check_own_place()
         table = self.folder.read_table()
+        for name in set(self._meaning) & {*LABEL.findall(self.text), *self.revealed}:
+            entry = table.labels.get(name)
+            if entry is None or (entry.category, entry.value) != self._meaning[name]:
+                raise ReviewError("the table changed during the review: quit and start again")
         if table.copies:
             self.folder.check_copies(Path(table.copies))  # Git or a cloud may watch it since
         directory = self.folder.approved

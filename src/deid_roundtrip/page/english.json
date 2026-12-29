@@ -323,6 +323,8 @@
   "Aucune application n'a pu ouvrir cet élément.": "No application could open this item.",
   "Aucune étiquette de ce dossier dans cette réponse.": "No label of this folder in this answer.",
   "Ce document a déjà une copie.": "This document already has a copy.",
+  "Une autre fenêtre ou une commande écrit dans vos dossiers. Réessayez dans un instant.": "Another window or a command is writing in your folders. Try again in a moment.",
+  "Une autre fenêtre ou une commande a changé la table de ce dossier. Annulez vos corrections, puis refaites-les.": "Another window or a command changed the table of this folder. Undo your corrections, then make them again.",
   "La table de ce dossier est abîmée. Rien n'a été changé.": "The table of this folder is damaged. Nothing was changed.",
   "Seulement des lettres, des chiffres et des tirets, sans espace.": "Only letters, digits and dashes, without spaces.",
   "Ce dossier n'existe pas ou plus.": "This folder does not exist, or no longer does.",

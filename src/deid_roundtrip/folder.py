@@ -18,9 +18,10 @@ import json
 import os
 import re
 import tempfile
+import time
 import unicodedata
-from collections.abc import Callable
-from contextlib import suppress
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from itertools import count
 from pathlib import Path
@@ -40,6 +41,7 @@ from deid_roundtrip.masking import (
     restore,
 )
 from deid_roundtrip.pdf import NotPdf, read_pdf
+from deid_roundtrip.system import lock_file
 from deid_roundtrip.word import NotWord, read_word
 from deid_roundtrip.words import plain_characters, plain_markdown
 
@@ -48,13 +50,44 @@ FOLDER_NAME = re.compile(r"[\w-]+")
 TEXT_FILES = {".txt", ".md"}
 READERS = {".docx": read_word, ".pdf": read_pdf}
 
-# Taken to read the table, complete it and write it: in the window, a document can be masked while
-# a person corrects another one.
+# One action at a time in the window, where a document can be masked while a person corrects another
+# one. It says nothing to the other programs: see `table_lock`.
 TABLE_LOCK = RLock()
+LOCK_WAIT = 10.0  # seconds; the others only write, which takes far less
+_locked: list[int] = []  # the file that `table_lock` holds, while it does
 
 
 class FolderError(Exception):
     """The command cannot go on; the message holds no text from the document."""
+
+
+class FolderBusy(FolderError):
+    """Another program is writing in the folders: nothing was changed, and it can be tried again."""
+
+
+@contextmanager
+def table_lock() -> Iterator[None]:
+    """Taken to read a table, complete it and write it, by one program at a time: the window and a
+    command would otherwise erase each other's labels. Never held while the model reads."""
+    with TABLE_LOCK:
+        if _locked:  # already taken, by the action that calls this one
+            yield
+            return
+        ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
+        descriptor = os.open(ROOT / ".lock", os.O_RDWR | os.O_CREAT, 0o600)  # stays empty
+        try:
+            limit = time.monotonic() + LOCK_WAIT
+            while not lock_file(descriptor):
+                if time.monotonic() > limit:
+                    raise FolderBusy("another window or command is writing in the folders")
+                time.sleep(0.02)
+            _locked.append(descriptor)
+            try:
+                yield
+            finally:
+                _locked.clear()
+        finally:
+            os.close(descriptor)
 
 
 class Table(BaseModel):
@@ -151,7 +184,7 @@ class Folder:
         mark = fingerprint(source)
         text, left_out = read_document(source)
         found = detector(text)  # it can take a minute: the table is only read afterwards
-        with TABLE_LOCK:
+        with table_lock():
             if not again:
                 self._refuse_second_copy(original)
             table = self.read_table()
@@ -200,7 +233,7 @@ class Folder:
 
     def keep_lost(self, name: str, lost: list[tuple[str, str]]) -> None:
         """What the model saw but the code did not find: the person who reviews must look."""
-        with TABLE_LOCK:
+        with table_lock():
             table = self.read_table()
             table.lost[name] = lost
             self.write_table(table)
@@ -223,7 +256,7 @@ class Folder:
     def set_source(self, directory: Path) -> None:
         directory = self.check_source(directory)
         self.check_own_place()
-        with TABLE_LOCK:
+        with table_lock():
             table = self.read_table()
             table.source = str(directory)
             self.write_table(table)
@@ -231,7 +264,7 @@ class Folder:
     def discard(self) -> None:
         """Forgets a folder in which nothing was masked: its table only holds two places. As soon
         as it holds a document or a label, it stays."""
-        with TABLE_LOCK:
+        with table_lock():
             table, approved = self.read_table(), self.approved
             if not self.table_file.exists() or table.documents or table.labels:
                 return
@@ -265,7 +298,7 @@ class Folder:
         """The approved copies go to a folder of that place that bears the name of this one, since
         every folder has its own "document_1". Those already approved move there."""
         chosen = self.check_copies(directory)
-        with TABLE_LOCK:
+        with table_lock():
             table = self.read_table()
             before = self.approved
             table.copies = str(chosen) if chosen else None
@@ -290,13 +323,17 @@ class Folder:
 
     def restore_text(self, text: str, name: str | None = None) -> Restored:
         """The same for an answer that was pasted: it gets the next number, "answer_1.md"."""
+        self.check_own_place()
+        with table_lock():
+            return self._restore_text(text, name)
+
+    def _restore_text(self, text: str, name: str | None) -> Restored:
         if name is None:
             numbers = (n for n in count(1) if not (self.restored / f"answer_{n}.md").exists())
             name = f"answer_{next(numbers)}.md"
         path = self.restored / name
         if path.exists():
             raise FolderError(f"{path} already exists: delete it, or rename your file")
-        self.check_own_place()
         labels = Labels(self.read_table().labels)
         found, left = restorable(text, labels)
         if not found:
