@@ -166,7 +166,10 @@ def written_form(category: str, surface: str) -> str:
     """
     if category in TEXTUAL:
         lower = category in NAMES and surface == surface.lower()
-        letters = re.sub(r"[\W_]", "", surface)
+        joined = re.sub(r"-\s*", "", surface)
+        letters = " ".join(
+            re.sub(r"[^\w\s]|_", "", joined).split()
+        )  # "Jean Pierre" keeps its space
         if category != "NUMERO":  # a code, or words masked by hand
             letters = letters.lower()
         return "_" * ("_" in surface) + " " * lower + letters
@@ -205,6 +208,11 @@ class LabelEntry:
     surface: str  # original form, the one that is restored
 
 
+def without_hyphens(value: str) -> str:
+    """ "jean-pierre roy" and "jean pierre roy" are one person, under one number."""
+    return re.sub(r"(?<=[^\W\d_])-(?=[^\W\d_])", " ", value)
+
+
 @dataclass
 class Labels:
     """The label table of a folder. It holds the real values: it never leaves the machine."""
@@ -221,7 +229,7 @@ class Labels:
             number, suffix = re.search(r"_(\d+)([a-z]*)\]$", name).groups()
             self._names[e.category, e.value, written_form(e.category, e.surface), number] = name
             if not suffix:  # "[PERSONNE_1b]" can be a part of the name that holds number 1
-                self._numbers[e.category, e.value] = number
+                self._numbers[e.category, without_hyphens(e.value)] = number
             self._counts[e.category] = max(int(number), self._counts.get(e.category, 0))
             self.expect(e.category, e.value, e.surface)
 
@@ -247,7 +255,7 @@ class Labels:
         """
         self.expect(category, value, surface)
         whole = self._whole_name(category, value)
-        if whole and (category, whole) not in self._numbers:
+        if whole and (category, without_hyphens(whole)) not in self._numbers:
             self.add(category, whole, self._people[category, whole])
         number = self._number(category, whole or value)
         key = (category, value, written_form(category, surface), number)
@@ -260,6 +268,7 @@ class Labels:
         return name
 
     def _number(self, category: Category, value: str) -> str:
+        value = without_hyphens(value)
         if (category, value) not in self._numbers:
             self._counts[category] = self._counts.get(category, 0) + 1
             self._numbers[category, value] = str(self._counts[category])
@@ -577,6 +586,12 @@ REST_OF_STREET = re.compile(r"\s*[^\d,;()\n]{1,40}(?=,)")
 OCR_NUMBER = re.compile(r"\b(?=[\dol]*\d)[\dol]+\b")
 
 
+def without_punctuation(string: str) -> str:
+    """A string given by the LLM, without what stood around it: "Gilles Rousseau,", "« Roy »". The
+    period of an abbreviation stays: "INC.", "BEAUDRY R."."""
+    return re.sub(r"(?<=[^\W\d_]{5})\.$", "", string.strip(' \t\r\n,;:«»“”"'))
+
+
 def normalize_text(surface: str) -> str:
     """Form that ignores case, accents, the kind of apostrophe and line breaks.
 
@@ -608,7 +623,8 @@ def _spellings(word: str, look_alikes: dict[str, str]) -> str:
     pieces = []
     for i, c in enumerate(word):
         if c == "-":
-            pieces.append(r"-\s*")
+            between_letters = word[i - 1 : i].isalpha() and word[i + 1 : i + 2].isalpha()
+            pieces.append(r"(?:-\s*|\s+)" if between_letters else r"-\s*")  # "Jean Pierre"
         elif c == "'":
             pieces.append("['’]")
         elif c in VARIANTS or c in look_alikes:
@@ -652,7 +668,11 @@ def text_pattern(value: str) -> re.Pattern:
     neighbour = {True: r"\d", False: r"[^\W\d_]"}
     start = f"(?<!{neighbour[value[0].isdigit()]})" if re.match(r"\w", value) else ""
     end = f"(?!{neighbour[value[-1].isdigit()]})" if re.search(r"\w$", value) else ""
-    return re.compile(start + r"[\s_]+".join(words) + end, re.IGNORECASE)
+    parts, pattern = value.split(" "), words[0]
+    for before, after, word in zip(parts, parts[1:], words[1:], strict=False):
+        letters = before[-1:].isalpha() and after[:1].isalpha()  # "Anne Marie" is "Anne-Marie"
+        pattern += (r"(?:[\s_]+|-)" if letters else r"[\s_]+") + word
+    return re.compile(start + pattern + end, re.IGNORECASE)
 
 
 # What follows a hyphen that the LLM took for the end of the name: "TREMBLAY-" or "TREMBLAY" for

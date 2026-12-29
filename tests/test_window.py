@@ -626,3 +626,22 @@ def test_the_page_calls_only_what_exists():
     called = set(re.findall(r'(?:(?:call|change)\("|pywebview\.api\.)(\w+)', page))
     exposed = {name for name in vars(Bridge) if not name.startswith("_")}
     assert called == exposed
+
+
+@pytest.mark.parametrize(
+    ("pasted", "label"),
+    [
+        ("418\u00a0555-0199", "TELEPHONE"),  # as Word and many web pages write it
+        ("418\u2011555\u20110199", "TELEPHONE"),
+        ("G6P\u20110Z3", "CODE_POSTAL"),
+        ("4\u2007377\u2007219", "LOT"),
+        ("gilles\u200b.roy@exemple.ca", "COURRIEL"),
+    ],
+)
+def test_unusual_characters_in_a_pasted_question(dossier, clipboard, pasted, label):  # noqa: F811
+    bridge = Bridge("dossier_01")
+    question = f"Le lot {pasted} ?" if label == "LOT" else f"Voir {pasted} ?"
+    expected = f"{question.split()[0]}{' lot' * (label == 'LOT')} [{label}_1] ?"
+    assert bridge.question(question, [], [], [])["text"] == expected
+    bridge.give(question, [], [], [], True)
+    assert f"[{label}_1] ?" in clipboard[0]

@@ -32,6 +32,24 @@ def test_raised_letters_in_unicode():
     assert [text[e.start : e.end] for e in detect(text)] == ["1er mars 2026"]
 
 
+@pytest.mark.parametrize(
+    ("typed", "plain"),
+    [
+        ("La\ufb01tte, Du\ufb04ey, Jo\ufb00re", "Lafitte, Duffley, Joffre"),
+        ("D\u02bcAmours, D\u2018Amours, D`Amours", "D’Amours, D’Amours, D’Amours"),
+        ("Jean\u2013Pierre Roy\u2013\nCôté", "Jean-Pierre Roy-\nCôté"),
+        ("418\u2013555\u20130199", "418-555-0199"),
+        ("418 \u2013 555 \u2013 0199", "418 - 555 - 0199"),
+        # A dash, or quotation marks: they stay.
+        ("Le prix \u2013 élevé \u2013 baisse.", "Le prix \u2013 élevé \u2013 baisse."),
+        ("Oui\u2014non.", "Oui\u2014non."),
+        ("Il dit \u2018oui\u2019 et `non`.", "Il dit \u2018oui\u2019 et `non`."),
+    ],
+)  # fmt: skip
+def test_unusual_characters_become_plain(typed, plain):
+    assert plain_characters(typed) == plain
+
+
 def test_what_gives_structure_stays():
     text = "# Titre\n\n* un\n* deux\n\n***\n\n| a | b |\n| --- | --- |\n\n5 * 3 = 15, a == b\n"
     assert plain_markdown(text) == text

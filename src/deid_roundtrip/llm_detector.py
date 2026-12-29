@@ -41,6 +41,7 @@ from deid_roundtrip.masking import (
     entities_from_strings,
     normalize_text,
     text_pattern,
+    without_punctuation,
 )
 from deid_roundtrip.places import READABLE_PLACES
 from deid_roundtrip.words import COMMON_WORDS
@@ -204,7 +205,7 @@ class LLMDetection:
 
 def detect_with_llm(text: str, agent: Agent[None, Renseignements]) -> LLMDetection:
     output = agent.run_sync(wrap(TEXT_TO_EXAMINE, text)).output
-    strings = [(r.categorie, r.texte) for r in output.renseignements]
+    strings = [(r.categorie, without_punctuation(r.texte)) for r in output.renseignements]
     found, rejected = entities_from_strings(text, strings)
     abbreviated = [
         (c, form) for c, t in strings if c in NAMES

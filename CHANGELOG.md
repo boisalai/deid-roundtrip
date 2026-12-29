@@ -14,6 +14,8 @@ What each version brings. The window shows the latest one: click "Version" at th
 - A name of two letters, such as "Li" or "Ng", is masked where it has its capital letter. One that is also a small word, such as "Le", is masked only after a title: "M. Le".
 - A social insurance number is masked however it is written, such as `046.454.286` or with a digit in each box. So is a phone number such as `418/555-0199`, a lot such as `4.377.219` and a price such as `1.500,00 $`.
 - A date of birth is recognized after "Date de naissance", "né à Lévis, le" or "DOB", and always stays masked. Before, it could take the label of a plain date, which you can show. The same day written elsewhere in the document stays masked too.
+- In a question that you paste, a phone number or a postal code with a no-break space or hyphen, as Word and many web pages write them, no longer stays readable.
+- A name written with a joined "ﬁ", an unusual apostrophe or a long dash is masked like the others: these characters become plain letters, apostrophes and hyphens in the copy. "Jean-Pierre Roy" is also found as "Jean Pierre Roy".
 - A link to a page is masked whole, since it can hold a name or open a file by itself. The address of a site alone, such as `www.exemple.ca`, stays readable.
 - An approved copy no longer shows **Matches** when its original has changed since, even if a newer copy was made and then deleted.
 - A line cut in the register, after a power failure for example, no longer blocks the folder.

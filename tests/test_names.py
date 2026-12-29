@@ -372,3 +372,31 @@ def test_two_letters_masked_by_hand():
     for passage, category in (("Li", "PERSONNE"), ("11", "NUMERO"), ("ab", "NUMERO")):
         text = f"Voir {passage} ici."
         assert mask_passage(text, Labels(), category, passage).text == f"Voir [{category}_1] ici."
+
+
+# --- Hyphens ------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "name", "masked"),
+    [
+        ("Jean-Pierre Roy signe. Jean Pierre Roy part.", "Jean-Pierre Roy",
+         "[PERSONNE_1] signe. [PERSONNE_1b] part."),
+        ("Anne Marie Roy signe. Anne-Marie ROY part.", "Anne Marie Roy",
+         "[PERSONNE_1] signe. [PERSONNE_1b] part."),
+        # A line break is no other way of writing.
+        ("Jean-Pierre Roy, Jean-\nPierre Roy, Jean-Pierre\nRoy", "Jean-Pierre Roy",
+         "[PERSONNE_1], [PERSONNE_1], [PERSONNE_1]"),
+    ],
+)  # fmt: skip
+def test_a_name_with_or_without_its_hyphen(text, name, masked):
+    result = mask(text, detector=people(name))
+    assert result.text == masked
+    assert restore(masked, result.labels) == text.replace("-\n", "-").replace("\n", " ")
+
+
+def test_a_name_without_its_hyphen_in_another_document():
+    first = mask("Jean-Pierre Roy signe.", detector=people("Jean-Pierre Roy"))
+    second = mask("Jean Pierre Roy part.", first.labels, people("Jean Pierre Roy"))
+    assert second.text == "[PERSONNE_1b] part."
+    assert mask("Jean Pierre Roy part.", first.labels, nothing).text == "[PERSONNE_1b] part."

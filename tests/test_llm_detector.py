@@ -233,6 +233,21 @@ def test_a_shorter_form_is_masked_even_if_the_llm_forgets_it(names, text, masked
     assert detect_with_llm(text, agent).lost() == []
 
 
+@pytest.mark.parametrize(
+    "name", ["Gilles Rousseau,", "« Gilles Rousseau »", "Gilles Rousseau.", " Gilles Rousseau :"]
+)
+def test_punctuation_given_with_a_name(name):
+    text = "Gilles Rousseau, vendeur. Gilles Rousseau signe. M. Rousseau part. FIN INC. vend."
+    output = {"renseignements": [
+        {"categorie": "PERSONNE", "texte": name}, {"categorie": "SOCIETE", "texte": "FIN INC."},
+    ]}  # fmt: skip
+    agent = create_masking_agent(TestModel(custom_output_args=output))
+    assert mask(text, detector=llm_detector(agent)).text == (
+        "[PERSONNE_1], vendeur. [PERSONNE_1] signe. M. [PERSONNE_1b] part. [SOCIETE_1] vend."
+    )
+    assert detect_with_llm(text, agent).lost() == []
+
+
 def test_a_company_or_a_place_has_no_shorter_form():
     text = "La Caisse des Cèdres prête à Rivière-Ouelle Sud. La Caisse attend. Sud du Québec."
     output = {"renseignements": [

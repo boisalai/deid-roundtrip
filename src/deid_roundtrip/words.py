@@ -79,7 +79,15 @@ PLAIN_CHARACTERS = str.maketrans(
     | dict.fromkeys("\u2010\u2011", "-")
     | dict.fromkeys("\u00ad\u200b\u200c\u200d\u2060\ufeff", None)
     | dict(zip("ᵉʳᵒˢ", "eros", strict=True))  # "1ᵉʳ mars", "Mᵉ", "nᵒ"
+    | {
+        0xFB00 + i: letters
+        for i, letters in enumerate(["ff", "fi", "fl", "ffi", "ffl", "st", "st"])
+    }
 )
+# "DʼAmours", "Jean–Pierre", "418–555–0199": inside a word or a number only. Elsewhere, these are
+# quotation marks and dashes.
+ODD_APOSTROPHE = re.compile(r"(?<=[^\W\d_])[\u02b9\u02bc\u2018\u201b\u2032\uff07`](?=[^\W\d_])")
+ODD_HYPHEN = re.compile(r"(?<=\w)[\u2012\u2013\u2212](?=\n?\w)|(?<=\d )[\u2012\u2013\u2212](?= \d)")
 
 
 def composed(text: str) -> str:
@@ -89,7 +97,9 @@ def composed(text: str) -> str:
 
 
 def plain_characters(text: str) -> str:
-    return composed(text.translate(PLAIN_CHARACTERS))
+    """For a document, and for a question that a person pastes."""
+    text = composed(text.translate(PLAIN_CHARACTERS))
+    return ODD_HYPHEN.sub("-", ODD_APOSTROPHE.sub("’", text))
 
 
 # Signs of Markdown that stand between a value and the word that announces it: "le lot
