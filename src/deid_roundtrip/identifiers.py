@@ -1,5 +1,5 @@
-"""Numbers that identify a person: health insurance, driver's licence, passport, bank account, card,
-password. Rules only.
+"""What identifies a person: health insurance, driver's licence, passport, bank account, card,
+password, link to a page. Rules only.
 
 Two ways to find them:
 - a fixed form, enough by itself: "ROUG 8403 0312", a card number, an IBAN;
@@ -51,6 +51,19 @@ _BYTE = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 IP_ADDRESS = re.compile(rf"(?<![\w.])(?:{_BYTE}\.){{3}}{_BYTE}(?!\.?\w)")
 IP_WORD = re.compile(r"\bIP\b[^\d\n]{0,20}$")
 
+# A link to a page: "https://exemple.ca/clients/gilles-rousseau?id=4821". It can hold a name, or
+# open a file by itself. The address of a site alone stays readable: "www.exemple.ca". Without
+# "https" nor "www", the usual endings only: "M.Roy/Mme Côté" is no link.
+_IN_LINK = r"[^\s<>\"«»“”|\[\]]"
+_ENDINGS = "ca|com|org|net|info|fr|gov|edu|eu|io|co|me|app|quebec|be|ly|gl|gle"
+_SITE = rf"(?:(?:https?://|ftp://|www\.)(?:(?![/?#]){_IN_LINK})+|(?:[a-z\d-]+\.)+(?:{_ENDINGS}))"
+# In a PDF, a long link goes on after the end of the line; it is then cut after one of these signs.
+LINK = re.compile(
+    rf"(?<![\w@./-])(?:{_SITE}[/?#](?={_IN_LINK}*\w){_IN_LINK}+(?:(?<=[/_=&?%-])\n{_IN_LINK}+)*"
+    rf"|(?:https?|ftp)://[^\s/?#@]+@{_IN_LINK}+)",  # a user name, and often a password
+    re.IGNORECASE,
+)
+
 PASSWORD = re.compile(
     r"\b(?:mots? de passe|mdp|passwords?|passcode|code d['’]acc[èe]s|access code)\b"
     r"[^:\n.]{0,40}?(?P<sign>:|\best\b|\bis\b)\s*"
@@ -93,9 +106,19 @@ ANNOUNCED = [
 YEARS = re.compile(r"(?:19|20)\d\d-(?:19|20)\d\d")
 
 
+def end_of_link(text: str, start: int, end: int) -> int:
+    """Without the punctuation of the sentence, nor the parenthesis around the link."""
+    while text[end - 1] in ".,;:!?'’*" or (
+        text[end - 1] == ")" and text.count(")", start, end) > text.count("(", start, end)
+    ):
+        end -= 1
+    return end
+
+
 def find_identifiers(text: str) -> list[Span]:
-    """What a fixed form is enough to recognize, and passwords."""
+    """What a fixed form is enough to recognize, links and passwords."""
     found = [m.span() for pattern in FIXED_FORMS for m in pattern.finditer(text)]
+    found += [(m.start(), end_of_link(text, *m.span())) for m in LINK.finditer(text)]
     for m in IP_ADDRESS.finditer(text):
         # "article 108.1.3.1" has the same form, and a statute stays readable: the word "IP" is
         # needed, or two parts above 99.

@@ -111,6 +111,9 @@
    - Checked on Linux: the tests, the window from end to end in both languages, the icon. In a container, with a stand-in for the model.
    - Checked for Windows: the tests with the Python of Windows, in Wine, except those of the connection to the model, which the emulator cannot run. The script that makes the shortcut was only read by PowerShell on Linux.
    - Never tried: the window on Windows, the tool on a real Linux or Windows computer, and Qwen4 with Ollama, whose detection is not measured.
+11. **What Presidio taught us** (MIT license, its documentation read on 2026-12-28; no code taken).
+   - [x] Links: the rules already found the cards, IBAN, IP addresses, passports and licences that were tried, but no web link. A name stayed readable in a link when it was also written elsewhere. A link to a page is now masked whole; the address of a site alone stays readable.
+   - Known limits: a name in the address of the site itself ("www.gilles-rousseau.ca") is left to the model and to the reader, and so is the end of a link that a PDF cuts without any sign.
 
 ## It works if
 

@@ -581,7 +581,7 @@ Click **Français**, at the bottom left, to change to French. Click **English** 
 | `DATE`, `DATE_NAISSANCE` | Date, date of birth |
 | `PRIX` | Price |
 | `NAS` | Social insurance number |
-| `IDENTIFIANT` | Health insurance, licence, passport, account, password |
+| `IDENTIFIANT` | Health insurance, licence, passport, account, password, link to a web page |
 | `LOT`, `INSCRIPTION`, `MINUTE` | Lot, registration at the land register, notarial minute |
 | `NEQ`, `TAXE`, `DOSSIER` | Enterprise number, tax number, court file |
 | `NUMERO` | Any other number, and what is masked as **Other** |

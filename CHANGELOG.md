@@ -10,6 +10,7 @@ What each version brings. The window shows the latest one: click "Version" at th
 - Masking "11" no longer touches "ville", nor "Élie" the word "elle". A misread name, such as "Gi1les", is still found.
 - Two ways of writing that differ by an accent or a misread character, such as "Côté" and "Cote" or "2O1" and "201", have two labels: `[PERSONNE_1]` and `[PERSONNE_1b]`. Each one comes back as it was.
 - When a copy is made again, what you masked by hand in this document stays masked, even a single word in lower case or a short number.
+- A link to a page is masked whole, since it can hold a name or open a file by itself. The address of a site alone, such as `www.exemple.ca`, stays readable.
 - An approved copy no longer shows **Matches** when its original has changed since, even if a newer copy was made and then deleted.
 - A line cut in the register, after a power failure for example, no longer blocks the folder.
 - In a dialog, ⌘Z no longer takes back a correction of the copy behind it.

@@ -25,7 +25,7 @@ To sanitize a document is to remove what identifies people before the document l
 | `TELEPHONE`, `COURRIEL` | Phone number, email | No |
 | `DATE_NAISSANCE` | Date of birth | No |
 | `NAS` | Social insurance number | No |
-| `IDENTIFIANT` | Health insurance, driver's licence, passport, bank account, card, password, licence plate | No |
+| `IDENTIFIANT` | Health insurance, driver's licence, passport, bank account, card, password, licence plate, link to a web page | No |
 | `LOT`, `INSCRIPTION`, `MINUTE` | Lot, registration number at the land register, minute of a notary | No |
 | `NEQ`, `TAXE`, `DOSSIER` | Enterprise number, tax number, court file | No |
 | `NUMERO` | Any other number of a person or a file, and what you mask by hand as "Other" | No |
@@ -41,6 +41,7 @@ To sanitize a document is to remove what identifies people before the document l
 - Provinces and Canada.
 - Professions, ages and civil status.
 - A year alone, a rate, an area.
+- The address of a site alone: "www.exemple.ca". A link to a page of this site is masked, even a page of LégisQuébec: the tool cannot tell which page gives someone away.
 
 The AI needs these words to understand the text. But **they can identify someone when they are put together**. "Infirmière" says little. "The only nurse on the island, 42 years old" can be enough. The tool does not see this. You do, when you read the copy: select the words and mask them.
 

@@ -2,7 +2,14 @@
 
 import pytest
 
-from deid_roundtrip.masking import Labels, detect, mask, restore
+from deid_roundtrip.masking import (
+    Labels,
+    combine,
+    detect,
+    entities_from_strings,
+    mask,
+    restore,
+)
 
 
 def found(text: str) -> list[tuple[str, str]]:
@@ -62,13 +69,57 @@ def test_identifiers(text, number):
         "Le véhicule est immatriculé au Québec depuis 2019.",
         "Les années 2021 2022 2023 2024.",
         "L'article 108.1.3.1 du règlement et la clause 10.2.1.13 du contrat.",
-        "Voir https://exemple.ca/fra/1504798011685/1542989671051",
+        "La loi est sur https://www.exemple.gouv.qc.ca, ou sur http://exemple.ca/.",
+        "Notre site : www.exemple.ca. Un autre : exemple.com.",
+        "L'acheteur et/ou M.Roy/Mme Côté, le 1.2/3 et le km/h.",
         "Le mot de passe est obligatoire. Mot de passe : voir le courriel.",
         "Mon passeport est expiré depuis 2024.",
     ],
 )
 def test_what_only_looks_like_an_identifier(text):
     assert found(text) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "link"),
+    [
+        ("Voir https://exemple.ca/clients/gilles-rousseau?id=4821.",
+         "https://exemple.ca/clients/gilles-rousseau?id=4821"),
+        ("Photos (https://photos.exemple.ca/a/Xk29fQz7), merci.",
+         "https://photos.exemple.ca/a/Xk29fQz7"),
+        ("Profil : www.linkedin.com/in/melanie-ouellet-4b21 !",
+         "www.linkedin.com/in/melanie-ouellet-4b21"),
+        ("Profil LinkedIn.com/in/melanie-ouellet", "LinkedIn.com/in/melanie-ouellet"),
+        ("Plan : <https://exemple.ca/?dossier=roy>", "https://exemple.ca/?dossier=roy"),
+        ("[Le plan](https://exemple.ca/plan_(roy))", "https://exemple.ca/plan_(roy)"),
+        ("« https://exemple.ca/#roy »", "https://exemple.ca/#roy"),
+        ("https://roy:Erable2026@exemple.ca", "https://roy:Erable2026@exemple.ca"),
+        ("Lien : https://exemple.ca/clients/\ngilles-rousseau et la suite.",
+         "https://exemple.ca/clients/\ngilles-rousseau"),
+        ("Lien : https://exemple.ca/gilles-\nrousseau/acte.pdf.",
+         "https://exemple.ca/gilles-\nrousseau/acte.pdf"),
+        ("Lien : https://exemple.ca/roy\nMerci.", "https://exemple.ca/roy"),
+        ("Article https://exemple.ca/fra/1504798011685/1542989671051",
+         "https://exemple.ca/fra/1504798011685/1542989671051"),
+    ],
+)  # fmt: skip
+def test_a_link_to_a_page_is_masked_whole(text, link):
+    assert found(text) == [("IDENTIFIANT", link)]
+    result = mask(text)
+    assert link not in result.text and restore(result.text, result.labels) == text
+
+
+def test_a_name_in_a_link_is_masked_with_it():
+    """The name is written elsewhere too: before, it stayed readable in the link."""
+    text = "Gilles Rousseau signe. Dossier : https://exemple.ca/clients/gilles-rousseau?id=4821."
+
+    def model(text):
+        strings = [("PERSONNE", "Gilles Rousseau"), ("PERSONNE", "gilles-rousseau")]
+        return combine(text, detect(text), entities_from_strings(text, strings)[0])
+
+    result = mask(text, detector=model)
+    assert result.text == "[PERSONNE_1] signe. Dossier : [IDENTIFIANT_1]."
+    assert restore(result.text, result.labels) == text
 
 
 def test_what_another_rule_found_stays_its_own():
