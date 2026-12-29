@@ -6,7 +6,12 @@ The application **Dépersonnaliser** removes from a document what identifies peo
 
 The replacement and the restoration take place on your computer. The public AI receives only the de-identified copy.
 
-> **Fictitious documents only.** The application is a prototype. It must never receive a real client document. Every document in this tutorial is invented.
+> [!WARNING]
+> **This is a prototype for personal use, not a product for professional practice.** Use it with fictitious data only: it must never receive a real client document. Every document in this tutorial is invented.
+>
+> **A de-identified (pseudonymized) document is still personal information.** It is not anonymized: the label table makes the process reversible, and the context alone can still identify someone. Privacy law and professional secrecy therefore continue to apply to it.
+>
+> The software comes with no guarantee that every identifying detail is found. Nothing here is legal advice.
 
 ## Why de-identify a document
 

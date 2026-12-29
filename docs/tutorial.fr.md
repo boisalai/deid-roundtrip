@@ -6,7 +6,12 @@ L'application **Dépersonnaliser** sert à retirer d'un document ce qui identifi
 
 Le remplacement et la restauration se font sur votre ordinateur. L'IA publique reçoit seulement la copie dépersonnalisée.
 
-> **Documents fictifs seulement.** L'application est un prototype. Elle ne doit recevoir aucun document réel de client. Tous les documents de ce tutoriel sont inventés.
+> [!WARNING]
+> **Cette application est un prototype pour usage personnel, et non un produit destiné à la pratique professionnelle.** Utilisez-la seulement avec des données fictives : elle ne doit recevoir aucun document réel de client. Tous les documents de ce tutoriel sont inventés.
+>
+> **Un document dépersonnalisé (pseudonymisé) demeure un renseignement personnel.** Il n'est pas anonymisé : la table des étiquettes rend le procédé réversible, et le contexte seul peut encore faire reconnaître quelqu'un. Les lois sur la protection des renseignements personnels et le secret professionnel continuent donc de s'y appliquer.
+>
+> Rien ne garantit que l'application trouve tous les renseignements qui identifient une personne. Ce tutoriel ne constitue pas un avis juridique.
 
 ## Pourquoi dépersonnaliser un document
 
