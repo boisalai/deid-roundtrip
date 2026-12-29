@@ -5,8 +5,9 @@ other details to mask, each copied exactly as written, with its category. It giv
 the code locates each string in the text (masking.entities_from_strings) and rejects those it
 cannot find. The rules keep the numbers; both detections are merged.
 
-The code completes what the model forgets: abbreviated names ("BEAUDRY R."), an address cut at the
-end of a line ("22, rue⏎"), other civic numbers on the same street.
+The code completes what the model forgets: abbreviated names ("BEAUDRY R."), a first or a last name
+alone ("Chantal" for "Chantal Pépin"), an address cut at the end of a line ("22, rue⏎"), other civic
+numbers on the same street.
 
 The prompt, its tag and the output schema (Renseignements) stay in French: the documents are in
 French, and the detection scores were measured with them. Changing any of them means measuring
@@ -19,6 +20,7 @@ Library use:
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import combinations
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -30,13 +32,18 @@ from pydantic_ai.models.openai import OpenAIChatModelSettings
 
 from deid_roundtrip.local_model import ROOM_FOR_THE_ANSWER
 from deid_roundtrip.masking import (
+    MIN_STRING_LENGTH,
+    NAMES,
+    TITLES,
     Entity,
     combine,
     detect,
     entities_from_strings,
     normalize_text,
+    text_pattern,
 )
 from deid_roundtrip.places import READABLE_PLACES
+from deid_roundtrip.words import COMMON_WORDS
 
 # Annotation rules from data/README.md, passed on to the model.
 CATEGORIES = (
@@ -106,6 +113,45 @@ def abbreviated_forms(name: str) -> list[str]:
     return [f for i in sorted(initials) for f in (f"{last_name} {i}", f"{i} {last_name}")]
 
 
+def shorter_forms(text: str, name: str, found: list[Entity]) -> list[str]:
+    """ "Chantal Pépin" -> "Chantal", "Pépin", if the text also holds them alone.
+
+    The model sometimes gives the whole name and forgets the first name alone. With a capital
+    letter only, or "Rose Lafleur" would mask every rose; a name given in lower case is searched in
+    lower case, but for the ordinary words.
+    """
+    words = name.split()
+    lower = name == name.lower()
+
+    def alone(form: str) -> bool:
+        return any(
+            (lower or m.group()[0].isupper())
+            and not any(e.start < m.end() and m.start() < e.end for e in found)
+            for m in text_pattern(normalize_text(form)).finditer(text)
+        )
+
+    def says_who(word: str) -> bool:
+        value = normalize_text(word)
+        return (
+            len(value) >= MIN_STRING_LENGTH
+            and value[0].isalpha()
+            and not value.endswith(".")
+            and value not in TITLES
+            and (word[0].isupper() or (lower and value not in COMMON_WORDS))
+        )
+
+    # "Marie Josée" and "De La Durantaye" too, for a name of several words.
+    parts = [
+        words[i:j] for i, j in combinations(range(len(words) + 1), 2) if 0 < j - i < len(words)
+    ]
+    forms = (
+        " ".join(part)
+        for part in parts
+        if says_who(part[-1]) and (lower or part[0][0].isupper()) and part[0].lower() not in TITLES
+    )
+    return [form for form in forms if alone(form)]
+
+
 # Output schema sent to the model: part of the prompt, hence in French.
 class Renseignement(BaseModel):
     categorie: Literal[
@@ -161,10 +207,14 @@ def detect_with_llm(text: str, agent: Agent[None, Renseignements]) -> LLMDetecti
     strings = [(r.categorie, r.texte) for r in output.renseignements]
     found, rejected = entities_from_strings(text, strings)
     abbreviated = [
-        (c, form) for c, t in strings if c in ("PERSONNE", "PROFESSIONNEL")
+        (c, form) for c, t in strings if c in NAMES
         for form in abbreviated_forms(t)
     ]  # fmt: skip
     found += entities_from_strings(text, abbreviated)[0]  # absent ones: nothing to report
+    shorter = [
+        (c, form) for c, t in strings if c in NAMES for form in shorter_forms(text, t, found)
+    ]
+    found += entities_from_strings(text, shorter)[0]
     return LLMDetection(combine(text, detect(text), found), strings, rejected)
 
 

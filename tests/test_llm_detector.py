@@ -1,5 +1,6 @@
 """Strings given by an LLM. Offline: TestModel plays Qwen4."""
 
+import pytest
 from pydantic_ai import capture_run_messages
 from pydantic_ai.models.test import TestModel
 
@@ -191,6 +192,54 @@ def test_abbreviated_form_masked_even_if_the_llm_forgets_it():
         "BEAUDRY R.",
     ]
     assert detection.rejected == []
+
+
+@pytest.mark.parametrize(
+    ("names", "text", "masked"),
+    [
+        (["Roland Pépin", "Chantal Pépin"],
+         "Roland Pépin et Chantal Pépin. Chantal est liquidatrice. La maison des Pépin est vendue.",
+         "[PERSONNE_1] et [PERSONNE_2]. [PERSONNE_2b] est liquidatrice. La maison des [PERSONNE_3]"
+         " est vendue."),
+        (["Nathalie Côté"], "Nathalie Côté habite à côté. Côté conteste.",
+         "[PERSONNE_1] habite à côté. [PERSONNE_1b] conteste."),
+        (["Gilles ROUSSEAU"], "Gilles ROUSSEAU signe. M. Rousseau part, puis Gilles revient.",
+         "[PERSONNE_1] signe. M. [PERSONNE_1b] part, puis [PERSONNE_1c] revient."),
+        (["marc tremblay"], "marc tremblay vend. marc est pressé.",
+         "[PERSONNE_1] vend. [PERSONNE_1b] est pressé."),
+        (["Marie Josée De La Durantaye"],
+         "Marie Josée De La Durantaye. Marie Josée signe, Mme De La Durantaye aussi.",
+         "[PERSONNE_1]. [PERSONNE_1b] signe, Mme [PERSONNE_1c] aussi."),
+        # The word alone never has a capital: it is the ordinary word.
+        (["Rose Lafleur"], "Rose Lafleur achète une rose et une cerise.",
+         "[PERSONNE_1] achète une rose et une cerise."),
+        (["Rose Lafleur"], "Rose Lafleur. Rose achète une rose.",
+         "[PERSONNE_1]. [PERSONNE_1b] achète une rose."),
+        # Not in the list of ordinary words: in doubt, mask.
+        (["Cerise Lafleur"], "Cerise Lafleur. Cerise mange une cerise.",
+         "[PERSONNE_1]. [PERSONNE_1b] mange une [PERSONNE_1c]."),
+        (["Mme Anne Roy", "M. Li Wu"], "Mme Anne Roy et M. Li Wu. Mme Hall et M. Hall partent.",
+         "[PERSONNE_1] et [PERSONNE_2]. Mme Hall et M. Hall partent."),
+    ],
+)  # fmt: skip
+def test_a_shorter_form_is_masked_even_if_the_llm_forgets_it(names, text, masked):
+    output = {"renseignements": [{"categorie": "PERSONNE", "texte": n} for n in names]}
+    agent = create_masking_agent(TestModel(custom_output_args=output))
+    result = mask(text, detector=llm_detector(agent))
+    assert result.text == masked and restore(result.text, result.labels) == text
+    assert detect_with_llm(text, agent).lost() == []
+
+
+def test_a_company_or_a_place_has_no_shorter_form():
+    text = "La Caisse des Cèdres prête à Rivière-Ouelle Sud. La Caisse attend. Sud du Québec."
+    output = {"renseignements": [
+        {"categorie": "SOCIETE", "texte": "Caisse des Cèdres"},
+        {"categorie": "LIEU", "texte": "Rivière-Ouelle Sud"},
+    ]}  # fmt: skip
+    agent = create_masking_agent(TestModel(custom_output_args=output))
+    assert mask(text, detector=llm_detector(agent)).text == (
+        "La [SOCIETE_1] prête à [LIEU_1]. La Caisse attend. Sud du Québec."
+    )
 
 
 def test_the_text_is_framed_as_data():
