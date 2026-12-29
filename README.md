@@ -2,14 +2,19 @@
 
 De-identify a document on your own computer before you give it to a public AI, such as Claude or ChatGPT. Then restore the real values in the answer.
 
+> [!WARNING]
+> **This is a prototype for personal use, not a product for professional practice.** Use it with fictitious data only.
+>
+> **A de-identified (pseudonymized) document is still personal information.** It is not anonymized: the label table makes the process reversible, and the context alone can still identify someone. Privacy law and professional secrecy therefore continue to apply to it.
+>
+> The software comes with no guarantee that every identifying detail is found. Nothing here is legal advice.
+
 ![The review screen: the real values on the left, the copy with its labels on the right](docs/images/en/approve.png)
 
 1. **Mask.** The tool replaces names, addresses, places, numbers, prices and dates with labels such as `[PERSONNE_1]`.
 2. **Approve.** You read the copy, correct it and approve it.
 3. **Ask.** You give the approved copy to an AI. The tool plays no part in this step.
 4. **Restore.** The tool puts the real values back in the answer.
-
-> Prototype, fictitious data only. De-identified is not anonymized: the label table makes the process reversible, and the context can still identify someone. This is not legal advice.
 
 **Where to go next**
 
