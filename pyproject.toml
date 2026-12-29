@@ -1,6 +1,6 @@
 [project]
 name = "deid-roundtrip"
-version = "0.5.0"
+version = "0.6.0"
 description = "De-identify a document locally, then restore the real values in the answer (prototype, fictitious data)"
 readme = "README.md"
 authors = [

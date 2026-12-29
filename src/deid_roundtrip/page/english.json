@@ -67,9 +67,10 @@
 
   "Nouveau dossier": "New folder",
   "Contient": "Holds",
-  "L'application s'ouvre aussi sous Linux et Windows. Sous Windows, c'est encore à l'essai.": "The application also opens on Linux and Windows. On Windows, it is still experimental.",
-  "Le modèle local peut venir d'Ollama, et non seulement d'oMLX.": "The local model can come from Ollama, not only from oMLX.",
-  "Un modèle d'Ollama qui fonctionne sur Internet est refusé.": "A model of Ollama that runs on the Internet is refused.",
+  "Les noms, les numéros et les dates de naissance sont mieux reconnus, même écrits de façon inhabituelle.": "Names, numbers and dates of birth are recognized better, even when written in an unusual way.",
+  "Une question collée depuis Word ou un site Web est masquée comme un document.": "A question pasted from Word or a web page is masked like a document.",
+  "Ce que vous masquez à la main reste masqué quand vous refaites la copie.": "What you mask by hand stays masked when you make the copy again.",
+  "La fenêtre et une commande peuvent travailler en même temps dans le même dossier.": "The window and a command can work in the same folder at the same time.",
   "Plusieurs dossiers": "Several folders",
   "Changer cet endroit": "Change this place",
   "Seulement les documents déjà masqués.": "Only the documents already masked.",

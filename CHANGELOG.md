@@ -2,29 +2,39 @@
 
 What each version brings. The window shows the latest one: click "Version" at the bottom left.
 
-## Next
+## 0.6.0, 2026-12-29
+
+This version comes from a full check of the tool: what could stay readable, come back wrong, or leave this computer.
+
+**What is masked**
+
+- Names with any accent of the Latin alphabets, such as García or Dvořák, even when a program wrote the accent as a character of its own.
+- A first or a last name alone: "Chantal" or "Pépin", when the model only gave "Chantal Pépin".
+- Names of two letters, such as "Li". One that is also a small word, such as "Le", only after a title: "M. Le".
+- Names with a joined "ﬁ", an unusual apostrophe or a long dash. These characters become plain ones in the copy. "Jean Pierre Roy" is found as "Jean-Pierre Roy".
+- Numbers in unusual forms: `046.454.286` for a social insurance number, `418/555-0199` for a phone, `4.377.219` for a lot, `1.500,00 $` for a price.
+- A date of birth after "Date de naissance", "né à Lévis, le" or "DOB". It always stays masked, wherever the document writes that day. Before, it could take the label of a plain date, which you can show.
+- A link to a page, which can hold a name or open a file by itself. The address of a site alone, such as `www.exemple.ca`, stays readable.
+- A question that you paste, like a document: a phone number copied from Word or a web page could stay readable.
+
+**What you mask by hand, and what comes back**
+
+- Masking "11" no longer touches "ville", nor "Élie" the word "elle". A misread name, such as "Gi1les", is still found.
+- "Côté" and "Cote", or "2O1" and "201", have two labels: `[PERSONNE_1]` and `[PERSONNE_1b]`. Each one comes back as it was.
+- What you masked by hand stays masked when you make the copy again.
+- In a dialog, ⌘Z no longer takes back a correction of the copy behind it.
+
+**Folders and files**
+
+- Nothing new is written if a cloud, Syncthing or Git watches the folder `Depersonnalisation`, where the real values are. What is already there can still be read. The place of the approved copies is checked too, down to the folder that receives them.
+- The window and a command, or two windows, can work on the same folder at once: each one waits its turn to write.
+- An approved copy no longer shows **Matches** when its original has changed since, even if a newer copy was made and then deleted.
+- A damaged folder, a folder duplicated in the Finder or a line cut in the register no longer blocks the others.
+
+**Messages**
 
 - The dialogs name the file they speak of, and each button says what it does.
-- Names with any accent of the Latin alphabets are masked, such as García or Dvořák. Before, only the accents of French were known, even when masking by hand.
-- Accents that a program wrote as two characters no longer hide a name or a date.
-- Masking "11" no longer touches "ville", nor "Élie" the word "elle". A misread name, such as "Gi1les", is still found.
-- Two ways of writing that differ by an accent or a misread character, such as "Côté" and "Cote" or "2O1" and "201", have two labels: `[PERSONNE_1]` and `[PERSONNE_1b]`. Each one comes back as it was.
-- When a copy is made again, what you masked by hand in this document stays masked, even a single word in lower case or a short number.
-- When the model finds "Chantal Pépin" and forgets "Chantal" or "Pépin" alone, the tool looks for them, with their capital letter.
-- A name of two letters, such as "Li" or "Ng", is masked where it has its capital letter. One that is also a small word, such as "Le", is masked only after a title: "M. Le".
-- A social insurance number is masked however it is written, such as `046.454.286` or with a digit in each box. So is a phone number such as `418/555-0199`, a lot such as `4.377.219` and a price such as `1.500,00 $`.
-- A date of birth is recognized after "Date de naissance", "né à Lévis, le" or "DOB", and always stays masked. Before, it could take the label of a plain date, which you can show. The same day written elsewhere in the document stays masked too.
-- In a question that you paste, a phone number or a postal code with a no-break space or hyphen, as Word and many web pages write them, no longer stays readable.
-- A name written with a joined "ﬁ", an unusual apostrophe or a long dash is masked like the others: these characters become plain letters, apostrophes and hyphens in the copy. "Jean-Pierre Roy" is also found as "Jean Pierre Roy".
-- A link to a page is masked whole, since it can hold a name or open a file by itself. The address of a site alone, such as `www.exemple.ca`, stays readable.
-- An approved copy no longer shows **Matches** when its original has changed since, even if a newer copy was made and then deleted.
-- A line cut in the register, after a power failure for example, no longer blocks the folder.
-- In a dialog, ⌘Z no longer takes back a correction of the copy behind it.
 - When the memory is too full for the local model, the tool says so, instead of asking you to open oMLX or Ollama.
-- A folder whose table is damaged says so, and the other folders can still be opened. A folder duplicated in the Finder no longer stops the window from opening: the list leaves it aside.
-- Nothing new is written if a cloud, Syncthing or Git watches the folder `Depersonnalisation` itself, where the real values are. What is already there can still be read.
-- The window and a command, or two windows, can work on the same folder at once: each one waits its turn to write. If the other one takes too long, the tool says so and keeps your corrections.
-- The place of the approved copies is checked down to the folder that receives them, even if it was already there or is a link.
 
 ## 0.5.0, 2026-12-25
 

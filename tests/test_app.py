@@ -51,7 +51,8 @@ def test_the_app_holds_no_key(project, tmp_path):
     ("gone", "said"),
     [(".env", "le fichier .env"), (".venv/bin/python", "uv sync"), ("", "uv run deid app")],
 )
-def test_what_is_missing_is_told(project, tmp_path, gone, said):
+def test_what_is_missing_is_told(project, tmp_path, monkeypatch, gone, said):
+    monkeypatch.setenv("HOME", str(tmp_path))  # not the language chosen on this computer
     made = app.build_app(tmp_path / "Applications", project)
     if gone:
         (project / gone).unlink()

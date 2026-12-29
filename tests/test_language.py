@@ -177,6 +177,7 @@ def test_the_version_is_the_same_everywhere(capsys):
     assert re.search(r"^## (\S+),", (root / "CHANGELOG.md").read_text("utf-8"), re.M).group(1) == (
         __version__
     )
+    assert f"This is version {__version__}." in (root / "README.md").read_text("utf-8")
     assert read_page().count(f"Version {__version__}") == 2
     with pytest.raises(SystemExit):
         cli.main(["--version"])

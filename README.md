@@ -16,7 +16,7 @@ De-identify a document on your own computer before you give it to a public AI, s
 - [Tutorial](docs/tutorial.md), also [in French](docs/tutorial.fr.md): why and how to de-identify a document, on a fictitious case, with pictures.
 - [Sanitization standard](docs/sanitization.md): what is masked, what stays readable, and what the tool does not promise.
 - [Plan](docs/plan.md): what was decided, measured and left for later.
-- [Changelog](CHANGELOG.md): what each version brings. This is version 0.5.0.
+- [Changelog](CHANGELOG.md): what each version brings. This is version 0.6.0.
 
 ## Install
 
