@@ -227,7 +227,8 @@ def test_a_name_with_any_accent_is_masked(name):
     found, rejected = entities_from_strings(text, [("PERSONNE", name)])
     assert len(found) == 2 and not rejected
     by_hand = mask_passage(text, Labels(), "PERSONNE", name)
-    assert by_hand.text == "Mme [PERSONNE_1] signe, puis [PERSONNE_1] paie."
+    capitals = "[PERSONNE_1b]" if "ß" in name else "[PERSONNE_1]"  # STRAUSS: other letters
+    assert by_hand.text == f"Mme [PERSONNE_1] signe, puis {capitals} paie."
     alone = f"Mme {name} signe."
     again = mask(alone, Labels(by_hand.labels.entries), lambda _: [])
     assert again.text == "Mme [PERSONNE_1] signe." and restore(again.text, again.labels) == alone
@@ -287,6 +288,42 @@ def test_an_ordinary_word_is_not_a_misread_one(text, passage, masked):
 )
 def test_a_misread_name_is_still_masked(name, misread):
     text = f"Voir {name}, puis {misread}."
-    assert mask_passage(text, Labels(), "NUMERO", name).text == (
-        "Voir [NUMERO_1], puis [NUMERO_1]."
-    )
+    result = mask_passage(text, Labels(), "NUMERO", name)
+    assert result.text == "Voir [NUMERO_1], puis [NUMERO_1b]."
+    assert restore(result.text, result.labels) == text
+
+
+# --- Each way of writing comes back as it was ---------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "category", "passage", "masked"),
+    [
+        ("Casier 2O1 et casier 201.", "NUMERO", "2O1",
+         "Casier [NUMERO_1] et casier [NUMERO_1b]."),
+        ("M. Côté signe. Cote officielle : 12.", "PERSONNE", "Côté",
+         "M. [PERSONNE_1] signe. [PERSONNE_1b] officielle : 12."),
+        ("Mme Muñoz, ou Munoz.", "PERSONNE", "Muñoz", "Mme [PERSONNE_1], ou [PERSONNE_1b]."),
+        ("Mme Strauß, ou Strauss.", "PERSONNE", "Strauß", "Mme [PERSONNE_1], ou [PERSONNE_1b]."),
+        ("Code aB7, code AB7.", "NUMERO", "aB7", "Code [NUMERO_1], code [NUMERO_1b]."),
+        ("L'infirmière. Infirmière à Lévis.", "NUMERO", "infirmière",
+         "L'[NUMERO_1]. [NUMERO_1b] à Lévis."),
+    ],
+)  # fmt: skip
+def test_two_ways_of_writing_have_two_labels(text, category, passage, masked):
+    result = mask_passage(text, Labels(), category, passage)
+    assert result.text == masked and restore(masked, result.labels) == text
+    # The same labels in the next copy, once the table was read again.
+    assert mask_passage(text, Labels(result.labels.entries), category, passage).text == masked
+
+
+def test_capitals_and_line_breaks_do_not_make_another_label():
+    text = "Gérard PELLETIER, GÉRARD PELLETIER, Gérard\nPelletier et GÉRARD PELLE-\nTIER."
+    result = mask_passage(text, Labels(), "PERSONNE", "Gérard Pelletier")
+    assert result.text == "[PERSONNE_1], [PERSONNE_1], [PERSONNE_1] et [PERSONNE_1]."
+
+
+def test_a_table_made_before_keeps_its_labels():
+    table = {"[PERSONNE_1]": LabelEntry("PERSONNE", "munoz", "Muñoz")}
+    result = mask("Muñoz, puis MUNOZ.", Labels(table), nothing)
+    assert result.text == "[PERSONNE_1], puis [PERSONNE_1b]."

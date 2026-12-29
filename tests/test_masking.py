@@ -18,7 +18,6 @@ from deid_roundtrip.masking import (
     entities_from_strings,
     form_suffix,
     mask,
-    normalize_text,
     rejoin_split_words,
     restore,
     verify,
@@ -359,7 +358,7 @@ def test_deed_masked_then_restored(deed, annotations):
         if a.category in TEXTUAL and a.context is None and a.text in result.text
     ]
     before, after = (
-        re.sub(r"[\s-]", "", normalize_text(t)) for t in (text, restore(result.text, result.labels))
+        re.sub(r"[\s-]", "", t).lower() for t in (text, restore(result.text, result.labels))
     )
     assert after == before
 

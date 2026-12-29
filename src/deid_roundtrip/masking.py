@@ -9,8 +9,8 @@ occurrence of a detected value is masked, and verification blocks the output if 
 Labels are numbered per folder, in order of appearance: [PERSONNE_1], [PERSONNE_2], [PRIX_1]. The
 same value gets the same number in every document of the folder. Each way of writing a number, a
 price or a date has its own label: "TROIS CENT MILLE DOLLARS (300 000 $)" is [PRIX_1], "300 000 $"
-is [PRIX_1b], so the restored text is identical. A name keeps a single label, whatever its case.
-Category names stay in French because the documents are in French.
+is [PRIX_1b], so the restored text is identical. A name keeps a single label, whatever its case,
+but not whatever its accents. Category names stay in French because the documents are in French.
 
 Library use:
     first = mask(text)                        # first.text, first.labels
@@ -156,13 +156,17 @@ def is_part_of(short: str, whole: str) -> bool:
 def written_form(category: str, surface: str) -> str:
     """What tells two ways of writing a value apart; line breaks and kinds of space do not count.
 
-    Nearly always empty for names, addresses and places: "Gérard PELLETIER" and "GÉRARD PELLETIER"
-    share a label. But not "gérard_pelletier" nor "gérard pelletier": a file name or an ordinary
-    word taken for a name must come back as it was.
+    "Gérard PELLETIER" and "GÉRARD PELLETIER" share a label: capitals do not count in a name, an
+    address or a place. But a file name or an ordinary word taken for a name must come back as it
+    was: "gérard_pelletier" and "gérard pelletier" have their own label. So do "Côté" and "Cote",
+    and the codes "2O1" and "201".
     """
     if category in TEXTUAL:
         lower = category in NAMES and surface == surface.lower()
-        return "_" * ("_" in surface) + "a" * lower
+        letters = re.sub(r"[\W_]", "", surface)
+        if category != "NUMERO":  # a code, or words masked by hand
+            letters = letters.lower()
+        return "_" * ("_" in surface) + " " * lower + letters
     return " ".join(rejoin_split_words(surface).split())
 
 

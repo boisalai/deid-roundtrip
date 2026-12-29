@@ -8,6 +8,7 @@ What each version brings. The window shows the latest one: click "Version" at th
 - Names with any accent of the Latin alphabets are masked, such as García or Dvořák. Before, only the accents of French were known, even when masking by hand.
 - Accents that a program wrote as two characters no longer hide a name or a date.
 - Masking "11" no longer touches "ville", nor "Élie" the word "elle". A misread name, such as "Gi1les", is still found.
+- Two ways of writing that differ by an accent or a misread character, such as "Côté" and "Cote" or "2O1" and "201", have two labels: `[PERSONNE_1]` and `[PERSONNE_1b]`. Each one comes back as it was.
 - When a copy is made again, what you masked by hand in this document stays masked, even a single word in lower case or a short number.
 - Nothing new is written if a cloud, Syncthing or Git watches the folder `Depersonnalisation` itself, where the real values are. What is already there can still be read.
 - The place of the approved copies is checked down to the folder that receives them, even if it was already there or is a link.
